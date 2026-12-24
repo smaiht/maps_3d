@@ -437,9 +437,12 @@ def net(d):
         OJ = json.load(open(f, encoding='utf8')); N['B'] = [b for b in N['B'] if not OJ.get(str(b['id']), {}).get('gone')]      # снесённые
         for i, o in OJ.items():
             if o.get('gone'): continue
+            if 'p' not in o:
+                if int(i) in B: B[int(i)]['z'] += o.get('dz', 0)
+                continue
             p = Polygon(o['p']); h = [float(Z[int(round(y))+3072, int(round(x))+3584]) for x, y in o['p']]; lo, hi = min(h), max(h); b = B.get(int(i))
-            if b: b.update(g=p, lo=min(lo, b['lo']))
-            else: N['B'].append(dict(id=int(i), t={'building': 'yes'}, g=p, z=lo+min(.62*(hi-lo), 1.9)+.3, lo=lo, hi=hi))
+            if b: b.update(g=p, lo=min(lo, b['lo']), z=b['z']+o.get('dz', 0))
+            else: N['B'].append(dict(id=int(i), t={'building': 'yes'}, g=p, z=lo+min(.62*(hi-lo), 1.9)+.3+o.get('dz', 0), lo=lo, hi=hi))
     return N
 
 

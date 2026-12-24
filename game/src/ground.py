@@ -62,7 +62,7 @@ def zfun(G, F, W):
 def moved(d):
     """Дома с новым контуром или снесённые (data/outlines.json): прежние места и новые."""
     f = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'outlines.json'); J = json.load(open(f, encoding='utf8')) if os.path.exists(f) else {}; B = {str(b['id']): b['g'] for b in pickle.load(open(d+'/net.pkl', 'rb'))['B']}
-    return [B[i] for i in J if i in B], [Polygon(o['p']).buffer(0) for o in J.values() if not o.get('gone')]
+    return [B[i] for i, o in J.items() if i in B and ('p' in o or 'gone' in o)], [Polygon(o['p']).buffer(0) for o in J.values() if 'p' in o]
 
 
 def shift(parts, d):
