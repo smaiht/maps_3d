@@ -118,6 +118,7 @@ def measured(M, w, H, ops, mat, col, st, r, lod, z0=0., low=None):
         k, ww, y, h = o['k'], o['w'], o['y'], o['h']
         if k in 'wWan':
             x0, x1, y0, y1 = max(.03, x-ww/2), min(w.L-.03, x+ww/2), max(z0+.05, y), min(H-.05, y+h)
+            if y >= H-.15 and not lod: window_box(M, w, x, y, ww, h, {**st, 'cc': st.get('cc', (.94, .93, .9))}, r); continue      # окно во фронтоне
             if x1-x0 < .2 or y1-y0 < .2: continue
             s = {**st, 'frame': C(o, st['frame'])}; s = {**s, 'cc': st['c1']} if 'c1' in st and y0 < 2.2 else s; s = {**s, 'div': o.get('div', 'B' if k == 'W' else s.get('div', 'T'))}; window(M, w, (x0+x1)/2, y0, x1-x0, y1-y0, {**s, 'case': None} if k == 'a' else s, r, lod)
             if k == 'a':                                                                 # углы над аркой закрыты стеной
@@ -158,6 +159,8 @@ def measured(M, w, H, ops, mat, col, st, r, lod, z0=0., low=None):
                 M.face('plaster', (G(t1_, 1, y), G(t0_, 1, y), G(t0_, 1, zc), G(t1_, 1, zc)), c); M.face('paint', (G(t1_, 1.08, zc-.25), G(t0_, 1.08, zc-.25), G(t0_, 1.08, zc), G(t1_, 1.08, zc)), c); M.face('paint', (G(t1_, 1.08, zc), G(t0_, 1.08, zc), G(t0_, 1, zc), G(t1_, 1, zc)), c); M.face('paint', (G(t0_, 1.08, zc-.25), G(t1_, 1.08, zc-.25), G(t1_, 1, zc-.25), G(t0_, 1, zc-.25)), c)
                 for a, b in zip(lat, lat[1:]): q0, q1, h0, h1 = math.cos(a), math.cos(b), zc+R_*.95*math.sin(a), zc+R_*.95*math.sin(b); M.face('seam', (G(t1_, q0, h0), G(t0_, q0, h0), G(t0_, q1, h1), G(t1_, q1, h1)) if q1 > 1e-6 else (G(t1_, q0, h0), G(t0_, q0, h0), G(t0_, 0, h1)), (.8, .84, .88))
         elif k == 'I': d = o.get('d', .3); q = min(ww, .3)/2; c = C(o, (.42, .38, .34)); M.box('paint', w.o, w.t, w.n, x-q, x+q, y, y+h*.55, d-q, d+q, c, back=True); M.box('paint', w.o, w.t, w.n, x-q*.5, x+q*.5, y+h*.55, y+h, d-q*.5, d+q*.5, c, back=True)      # шпиль, флагшток
+        elif k == 's':                                                                     # отлив: скатный козырёк вдоль стены, верх рамки у стены, низ на выносе d
+            d = o.get('d', .55); a, b = x-ww/2, x+ww/2; c = C(o, (.5, .3, .26)); e = min(d, .5); roof_slope(M, 'seam', c, (P(a-.1, y, d), P(b+.1, y, d), P(b-e*.4, y+h), P(a+e*.4, y+h)), .05 if not lod else 0); not lod and M.face('soffit', (P(a, y+.0, .0), P(b, y+.0, .0), P(b, y-.02, d), P(a, y-.02, d))[::-1], (.6, .56, .5))
         elif k == 'P':                                                                     # крыльцо: площадка с выносом d, верх по обмеру, ступени вниз до земли
             d = o.get('d', 1.2); c = C(o, (.66, .64, .6)); top = y+h; n_ = max(1, int(round(h/.16))); [M.box('concrete', w.o, w.t, w.n, x-ww/2-.28*j*(ww < 4), x+ww/2+.28*j*(ww < 4), z0-1.4, top-.16*j, 0, d+.3*j, c, bottom=False) for j in range(n_ if not lod else 1)]
         elif k == 'b':
@@ -197,6 +200,15 @@ def rects(p):
     return [Polygon([tuple(c+u*x+v*y) for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]) for x0, x1, y0, y1 in out if min(x1-x0, y1-y0) > 1.6]
 
 
+def gambrel(M, p, z, pitch, mat, col, wmat, wcol, o=.45, lod=0, bx=.58, bz=.66):
+    """Ломаная мансардная крыша: крутой скат до bx полуширины и bz высоты, дальше пологий."""
+    c, u, v, L, W = mrr(p); h = W/2*pitch; Q = lambda a, b, zz: (*(c+u*a+v*b), zz); a, b = L/2+o, W/2; th = 0 if lod else .1; k = b*bx; zk = z+h*bz
+    for s in (-1, 1): E0, E1, K0, K1, R0, R1 = Q(-a*s, -(b+o*.8)*s, z-.12), Q(a*s, -(b+o*.8)*s, z-.12), Q(-a*s, -(k+.1)*s, zk+.08), Q(a*s, -(k+.1)*s, zk+.08), Q(-a*s, 0, z+h+.08), Q(a*s, 0, z+h+.08); roof_slope(M, mat, col, (E0, E1, K1, K0), th); roof_slope(M, mat, col, (K0, K1, R1, R0), th)
+    for s in (-1, 1):
+        A, B, K1, T, K0 = Q(s*L/2, -b*s, z), Q(s*L/2, b*s, z), Q(s*L/2, k*s, zk), Q(s*L/2, 0, z+h), Q(s*L/2, -k*s, zk); M.face(wmat, (A, B, K1, T, K0), wcol, ((0, z), (W, z), (b+k, zk), (b, z+h), (b-k, zk)))
+    return h
+
+
 def hip(M, p, z, pitch, mat, col, o=.5, lod=0):
     c, u, v, L, W = mrr(p); Q = lambda a, b, zz: (*(c+u*a+v*b), zz); a, b = L/2+o, W/2+o; h = b*pitch; k = max(0, a-b); th = 0 if lod else .1; e = z+.02
     roof_slope(M, mat, col, (Q(-a, -b, e), Q(a, -b, e), Q(k, 0, e+h), Q(-k, 0, e+h)) if k > .05 else (Q(-a, -b, e), Q(a, -b, e), Q(0, 0, e+h)), th); roof_slope(M, mat, col, (Q(a, b, e), Q(-a, b, e), Q(-k, 0, e+h), Q(k, 0, e+h)) if k > .05 else (Q(a, b, e), Q(-a, b, e), Q(0, 0, e+h)), th); roof_slope(M, mat, col, (Q(a, -b, e), Q(a, b, e), Q(k, 0, e+h)), th); roof_slope(M, mat, col, (Q(-a, b, e), Q(-a, -b, e), Q(-k, 0, e+h)), th); return h
@@ -208,7 +220,7 @@ def chimney(M, x, y, z0, z1, w=.5, mat='brick', col=(.66, .4, .31)):
 
 def closed(p, body, shape, z0, H, pitch, rh):
     """Замкнутый объём с общими вершинами: коробка с двускатной или вальмовой крышей, иначе выдавленный контур."""
-    M = Mesh(); W_, R_ = (.8, .78, .74), (.5, .45, .42)
+    M = Mesh(); W_, R_ = (.8, .78, .74), (.5, .45, .42); shape = 'gable' if shape == 'gambrel' else shape
     if shape in ('gable', 'hip'):
         c, u, v, L, W = mrr(body); v = v if u[0]*v[1]-u[1]*v[0] > 0 else -v; Q = lambda a, b, z: (*(c+u*a+v*b), z); a, b = L/2, W/2; C = [(-a, -b), (a, -b), (a, b), (-a, b)]; B, T = [Q(*q, z0) for q in C], [Q(*q, H) for q in C]; h = H+b*pitch; k = a if shape == 'gable' else max(0., a-b); M.face('wall', B[::-1], W_)
         for j in range(4): M.face('wall', (B[j], B[(j+1) % 4], T[(j+1) % 4], T[j]), W_)
@@ -316,11 +328,12 @@ def build(b, ctx):
         if best is None or dd < best[0]: best = (dd, k)
     front = best[1] if best else 0
     if 'gd' in sv: ROT[0] = False; par = abs(float(mrr(body)[1] @ WS[front].n)) > .7; ROT[0] = par != (str(sv['gd']) == '1')      # gd=1 фронтон на улицу, gd=0 конёк вдоль улицы
+    if 'ga' in sv: ROT[0] = False; g_ = math.radians(float(sv['ga'])); ROT[0] = abs(float(mrr(body)[1] @ np.array([math.sin(g_), math.cos(g_)]))) < .7      # ga=48 фронтон глядит на азимут 48, для угловых домов
     fc = ctx['FAC'].get(ky, {}); MS = {}; H = float(fc.get('H', H)); fh = H/n if 'H' in fc else fh; rows = [(sill0+k*fh, min(wh, fh-sill0-.35)) for k in range(n)] if 'H' in fc else rows
     for o in fc.get('o', []):                                                              # обмер по панораме: каждая запись к своей стене
         q = np.array([o['X'], o['Y']])-c0; an = math.radians(o['a']); nv = np.array([math.sin(an), math.cos(an)]); k = min(range(len(WS)), key=lambda k: abs((q-WS[k].o)@WS[k].n)+max(0, -((q-WS[k].o)@WS[k].t), (q-WS[k].o)@WS[k].t-WS[k].L)+20*(WS[k].n@nv < .8)); MS.setdefault(k, []).append((float((q-WS[k].o)@WS[k].t), o))
     info = dict(kind=kind, fl=fl, seen=seen, lv=bool(lv)); zp = min(0., base+.6+float(sv['ph'])) if 'ph' in sv else 0.      # ph: видимая высота цоколя над землёй
-    low1 = (float(sv.get('h1', fh)), sv.get('m1', wmat), rgb(sv['w1'])) if 'w1' in sv and n > 1 else None      # низ другой: каменный этаж под деревянным
+    low1 = (min(float(sv.get('h1', fh)), H), sv.get('m1', wmat), rgb(sv['w1'])) if 'w1' in sv and (n > 1 or 'h1' in sv) else None      # низ другой: каменный этаж под деревянным
     for lod in (0, 1):
         M = Mesh(); r = np.random.default_rng(i % (2**31)+7)
         for k, w in enumerate(WS):
@@ -361,6 +374,7 @@ def build(b, ctx):
         # крыша
         def roof(M, lod):
             if shape == 'gable': return gable(M, body, H, pitch, rmat, rcol, wmat if kind != 'ind' else 'prof', wcol, ov, st if kind == 'house' else None, r, lod)
+            if shape == 'gambrel': return gambrel(M, body, H, pitch, rmat, rcol, wmat, wcol, ov, lod)
             if shape == 'hip': return hip(M, body, H, pitch, rmat, rcol, ov, lod)
             if shape == 'mono': c_, u_, v_, L_, W_ = mrr(body); Q = lambda a, b_, z: (*(c_+u_*a+v_*b_), z); a, b_ = L_/2+ov, W_/2+ov; roof_slope(M, rmat, rcol, (Q(-a, -b_, H-.05), Q(a, -b_, H-.05), Q(a, b_, H+W_*.16), Q(-a, b_, H+W_*.16)), .12 if not lod else 0); [M.face(wmat, f, wcol) for f in ((Q(L_/2, -W_/2, H), Q(L_/2, W_/2, H), Q(L_/2, W_/2, H+W_*.15)), (Q(-L_/2, W_/2, H), Q(-L_/2, -W_/2, H), Q(-L_/2, W_/2, H+W_*.15)), (Q(L_/2, W_/2, H), Q(-L_/2, W_/2, H), Q(-L_/2, W_/2, H+W_*.15), Q(L_/2, W_/2, H+W_*.15)))]; return W_*.16
             if shape == 'multi':
