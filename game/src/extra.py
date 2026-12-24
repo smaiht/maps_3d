@@ -296,4 +296,4 @@ def street_things(N):
     say('осевая', nd, 'зебры', nz, 'перила, м', nr)
 
 
-HERE_ = os.path.dirname(os.path.abspath(__file__)); YD = pickle.load(open(D+'/yards.pkl', 'rb')); import obs; [YD.__setitem__(k_, YD[k_][obs.free(YD[k_])]) for k_ in ('WP', 'SH', 'BD', 'GH') if len(YD[k_])]; fences(YD); poles(YD); bridge_rail(N, YD); yards_things(YD); woodpiles(YD); street_things(N); embankment(N) if N.get('REV') else None; railings(N); outskirts(N)
+HERE_ = os.path.dirname(os.path.abspath(__file__)); YD = pickle.load(open(D+'/yards.pkl', 'rb')); import obs; [YD.__setitem__(k_, YD[k_][obs.free(YD[k_])]) for k_ in ('WP', 'SH', 'BD', 'GH') if len(YD[k_])]; YD = obs.poles(YD, lambda x, y: float(GZ(x, y))); fences(YD); poles(YD); bridge_rail(N, YD); yards_things(YD); woodpiles(YD); street_things(N); embankment(N) if N.get('REV') else None; railings(N); outskirts(N)

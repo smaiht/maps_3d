@@ -107,7 +107,7 @@ def measured(M, w, H, ops, mat, col, st, r, lod, z0=0.):
     """Стена с проёмами по обмеру панорамы (data/facades.json, пишет tools/fas.py). ops: (x вдоль стены, запись)."""
     hole = []; C = lambda o, d: rgb(o['c']) if 'c' in o else d
     for x, o in ops:
-        if o['k'] in 'wWan': hole.append((max(.03, x-o['w']/2), min(w.L-.03, x+o['w']/2), max(z0+.05, o['y']), min(H-.05, o['y']+o['h'])))
+        if o['k'] in 'wWane': hole.append((max(.03, x-o['w']/2), min(w.L-.03, x+o['w']/2), max(z0+.05, o['y']), min(H-.05, o['y']+o['h'])))
     hole = [q for q in hole if q[1]-q[0] > .2 and q[3]-q[2] > .2]; ys = sorted({z0, H, *[q[2] for q in hole], *[q[3] for q in hole]}); P = lambda x, z, d=0.: (*(w.o+w.t*x+w.n*d), z)
     for a, b in zip(ys, ys[1:]):
         x = 0.
@@ -135,6 +135,8 @@ def measured(M, w, H, ops, mat, col, st, r, lod, z0=0.):
         elif k == 'M':                                                                     # домик на крыше над стеной: чердачное окно, мезонин
             t_ = max(y+h, H+.6); g_ = ww*.22; M.box(mat, w.o, w.t, w.n, x-ww/2, x+ww/2, H-.4, t_, -3.2, -.25, C(o, col), bottom=False); A, B, T = P(x-ww/2-.2, t_, -.05), P(x+ww/2+.2, t_, -.05), P(x, t_+g_, -.05); A2, B2, T2 = P(x-ww/2-.2, t_, -4.), P(x+ww/2+.2, t_, -4.), P(x, t_+g_, -4.); roof_slope(M, 'seam', (.8, .84, .88), (A, A2, T2, T), .06); roof_slope(M, 'seam', (.8, .84, .88), (B2, B, T, T2), .06); M.face(mat, (P(x-ww/2, t_, -.25), P(x+ww/2, t_, -.25), P(x, t_+g_, -.25)), C(o, col))
             if not lod: a, b, z0, z1 = x-ww*.24, x+ww*.24, H+(t_-H)*.3, t_-.12; M.box('paint', w.o, w.t, w.n, a-.07, b+.07, z0-.07, z1+.07, -.25, -.2, (.94, .93, .9)); M.face('glass', (P(a, z0, -.19), P(b, z0, -.19), P(b, z1, -.19), P(a, z1, -.19)), (1, 1, 1), ((.02, .02), (.23, .02), (.23, .48), (.02, .48)))
+        elif k == 'e':                                                                     # пустой проём стройки или заброшенного дома
+            a, b, c, e = max(.03, x-ww/2), min(w.L-.03, x+ww/2), max(z0+.05, y), min(H-.05, y+h); d = -.38; M.face('soil', (P(a, c, d), P(b, c, d), P(b, e, d), P(a, e, d)), (.05, .05, .05)); [M.face(mat, q, tuple(.7*v for v in col)) for q in ((P(a, c), P(b, c), P(b, c, d), P(a, c, d)), (P(b, c), P(b, e), P(b, e, d), P(b, c, d)), (P(b, e), P(a, e), P(a, e, d), P(b, e, d)), (P(a, e), P(a, c), P(a, c, d), P(a, e, d)))]
         elif k == 't' and not lod:                                                         # надпись
             import kit; g_ = kit.glyphs(o['s'], o.get('f', 'sans'), h)
             if g_.is_empty: continue
@@ -269,7 +271,7 @@ def build(b, ctx):
         if 'cw' in sv: st['cw'] = float(sv['cw'])                                          # ширина обрамления окна
         if 'ww' in sv: ww = float(sv['ww'])
         if 'wh' in sv: wh = float(sv['wh'])
-    rc = (sv.get('roof') or ctx['ROOF'].get(str(i))) if 'roof' not in ob else None; q9 = np.random.default_rng(i % (2**31)+99).random(3)
+    rc = sv.get('roof') or (ctx['ROOF'].get(str(i)) if 'roof' not in ob else None); q9 = np.random.default_rng(i % (2**31)+99).random(3)
     if rc is None and 'roof' not in ob and kind in ('house', 'town') and not seen:           # где сверху не смотрел, доли как в осмотренных кварталах
         cut = (.60, .78) if kind == 'house' else (.45, .80); rc = 's' if q9[0] < cut[0] else 'g' if q9[0] < cut[1] else 'krdnbkdo'[int(q9[1]*8)]
     if rc: rmat, rcol, flat_ = roofing(rc, q9[2], kind); shape = 'flat' if flat_ and kind not in ('house',) else ('hip' if rect else 'multi') if shape == 'flat' and not flat_ and kind in ('block', 'big') and rc in 'grdnbkto' else shape; pitch = min(pitch, .38) if kind in ('block', 'big') else pitch; ov = .5 if kind in ('block', 'big') and shape != 'flat' else ov
@@ -311,7 +313,7 @@ def build(b, ctx):
             if wmat in ('boards', 'logs', 'siding') and kind in ('house', 'town'): cc = tuple(min(1, q*1.12) for q in wcol) if wmat != 'siding' else (.95, .95, .92); M.box('paint', w.o, w.t, w.n, -.06, .1, 0, H, 0, .035, cc); M.box('paint', w.o, w.t, w.n, w.L-.1, w.L+.06, 0, H, 0, .035, cc)
             if wmat == 'logs' and w.L > 3:                                                # выпуски сруба
                 for x in (0., w.L): M.box('logs', w.o, w.t, w.n, x-.13, x+.13, 0, H-.1, 0, .16, wcol)
-            if kind == 'town' and wmat != 'boards':
+            if kind == 'town' and wmat != 'boards' and str(sv.get('kar', 1)) != '0':
                 M.box('paint', w.o, w.t, w.n, -.22, w.L+.22, H-.34, H-.02, 0, .22, (.95, .94, .9)); [M.box('paint', w.o, w.t, w.n, -.08, w.L+.08, q*fh+.18, q*fh+.34, 0, .08, (.95, .94, .9)) for q in range(1, n)] if near or seen else None
             if kind == 'block':
                 M.box('concrete', w.o, w.t, w.n, -.02, w.L+.02, H, H+.55, -.25, .02, (.8, .8, .78), back=True)
@@ -399,9 +401,21 @@ def church(b, ctx):
     z = max(p[2] for p in M.v); S = closed(max(bc.polys(g), key=lambda q: q.area), None, 'flat', base, min(9, z*.4), 0, 0); return 'church', [M, M, S], dict(kind='church', h=round(z, 1), seen=bool(sp.get('o')), name=sp.get('name', '')), c0
 
 
+def net(d):
+    """Сеть и дома с карты плюс поправки data/outlines.json: новые контуры и дома, которых на карте нет (номера -1, -2...)."""
+    N = pickle.load(open(d+'/net.pkl', 'rb')); f = os.path.join(HERE, '..', 'data', 'outlines.json')
+    if os.path.exists(f):
+        Z = np.load(d+'/relief.npy', mmap_mode='r'); B = {b['id']: b for b in N['B']}
+        for i, o in json.load(open(f, encoding='utf8')).items():
+            p = Polygon(o['p']); h = [float(Z[int(round(y))+3072, int(round(x))+3584]) for x, y in o['p']]; lo, hi = min(h), max(h); b = B.get(int(i))
+            if b: b.update(g=p, lo=min(lo, b['lo']))
+            else: N['B'].append(dict(id=int(i), t={'building': 'yes'}, g=p, z=lo+min(.62*(hi-lo), 1.9)+.3, lo=lo, hi=hi))
+    return N
+
+
 G_ = {}
 def init(d, osm):
-    import landmarks as LM; N = pickle.load(open(d+'/net.pkl', 'rb')); G_.update(B={b['id']: b for b in N['B']}, OBS=json.load(open(os.path.join(HERE, '..', '..', 'src', 'observed.json'), encoding='utf8')), LM=LM, SV=json.load(open(os.path.join(HERE, '..', 'data', 'survey.json'))) if os.path.exists(os.path.join(HERE, '..', 'data', 'survey.json')) else {}, ROOF=json.load(open(os.path.join(HERE, '..', 'data', 'roofs.json'))) if os.path.exists(os.path.join(HERE, '..', 'data', 'roofs.json')) else {}, HG=json.load(open(d+'/hgt.json')) if os.path.exists(d+'/hgt.json') else {}, geoms=[b['g'] for b in N['B']], ids=[b['id'] for b in N['B']]); G_['PARTS'] = json.load(open(os.path.join(HERE, '..', 'data', 'parts.json'), encoding='utf8')) if os.path.exists(os.path.join(HERE, '..', 'data', 'parts.json')) else {}; G_['FAC'] = json.load(open(os.path.join(HERE, '..', 'data', 'facades.json'), encoding='utf8')) if os.path.exists(os.path.join(HERE, '..', 'data', 'facades.json')) else {}; G_['tree'] = shapely.STRtree(G_['geoms']); G_['st'] = shapely.STRtree([LineString(N['X'][w['i']]) for w in N['W'] if w['drive'] and w['k'] != 'service' and w['k'] != 'track'])
+    import landmarks as LM; N = net(d); G_.update(B={b['id']: b for b in N['B']}, OBS=json.load(open(os.path.join(HERE, '..', '..', 'src', 'observed.json'), encoding='utf8')), LM=LM, SV=json.load(open(os.path.join(HERE, '..', 'data', 'survey.json'))) if os.path.exists(os.path.join(HERE, '..', 'data', 'survey.json')) else {}, ROOF=json.load(open(os.path.join(HERE, '..', 'data', 'roofs.json'))) if os.path.exists(os.path.join(HERE, '..', 'data', 'roofs.json')) else {}, HG=json.load(open(d+'/hgt.json')) if os.path.exists(d+'/hgt.json') else {}, geoms=[b['g'] for b in N['B']], ids=[b['id'] for b in N['B']]); G_['PARTS'] = json.load(open(os.path.join(HERE, '..', 'data', 'parts.json'), encoding='utf8')) if os.path.exists(os.path.join(HERE, '..', 'data', 'parts.json')) else {}; G_['FAC'] = json.load(open(os.path.join(HERE, '..', 'data', 'facades.json'), encoding='utf8')) if os.path.exists(os.path.join(HERE, '..', 'data', 'facades.json')) else {}; G_['tree'] = shapely.STRtree(G_['geoms']); G_['st'] = shapely.STRtree([LineString(N['X'][w['i']]) for w in N['W'] if w['drive'] and w['k'] != 'service' and w['k'] != 'track'])
 
 
 def pack(M):
@@ -433,7 +447,7 @@ def one(i):
 
 
 def main():
-    t0 = time.time(); osm, d = sys.argv[1:3]; N = pickle.load(open(d+'/net.pkl', 'rb')); ids = [b['id'] for b in N['B']]; out, bad = {}, []
+    t0 = time.time(); osm, d = sys.argv[1:3]; N = net(d); ids = [b['id'] for b in N['B']]; out, bad = {}, []
     if len(sys.argv) > 4 and sys.argv[3] == '--near':                                      # только дома вокруг точки, поверх общей сборки
         x, y, R_ = map(float, sys.argv[4].split(',')); init(d, osm); out = dict(one(b['id']) for b in N['B'] if math.hypot(b['g'].centroid.x-x, b['g'].centroid.y-y) < R_); bad = [(i, q) for i, q in out.items() if isinstance(q, str)]; [print(*q) for q in bad[:3]]; pickle.dump({i: q for i, q in out.items() if not isinstance(q, str)}, open(d+'/houses_near.pkl', 'wb'), 4); print(round(time.time()-t0, 1), 'домов рядом', len(out), 'ошибок', len(bad)); return
     with ProcessPoolExecutor(int(os.environ.get('USTYUG_JOBS', 4)), mp_context=__import__('multiprocessing').get_context('spawn'), initializer=init, initargs=(d, osm)) as ex:

@@ -7323,5 +7323,88 @@
 "case": "none",
 "ph": ".2",
 "pl": "#b9b2a4"
+},
+"75802491": {
+"fl": 2,
+"mat": "boards",
+"wall": "#7f7c68",
+"roof": "s",
+"shape": "hip",
+"frame": "#eceae4",
+"cc": "#5b4a40",
+"pl": "#8a857a"
+},
+"630242418": {
+"fl": 2,
+"mat": "plaster",
+"wall": "#e6dcc4",
+"roof": "#a98d7c",
+"shape": "hip",
+"case": "trim",
+"cw": ".1",
+"ph": ".25",
+"pl": "#77736c"
+},
+"630242416": {
+"fl": 2,
+"mat": "boards",
+"wall": "#b98f33",
+"roof": "g"
+},
+"775466157": {
+"fl": 1,
+"mat": "boards",
+"wall": "#cfa548",
+"roof": "f",
+"shape": "flat",
+"cw": ".16"
+},
+"630242412": {
+"fl": 1,
+"mat": "brick",
+"wall": "#ece9e3",
+"roof": "g",
+"ph": ".2"
+},
+"888819489": {
+"fl": 2,
+"mat": "brick",
+"wall": "#a97c60",
+"roof": "k",
+"shape": "none",
+"kind": "town",
+"ph": ".1",
+"kar": "0"
+},
+"167985363": {
+"fl": 2,
+"mat": "plaster",
+"wall": "#7cc4b4",
+"roof": "#5a2a33",
+"shape": "hip",
+"ph": ".15",
+"pl": "#9fb5ae"
+},
+"630242414": {
+"fl": 3,
+"mat": "boards",
+"wall": "#77716a",
+"roof": "#6b4030",
+"shape": "gable",
+"gd": "1",
+"cc": "#6d675f",
+"frame": "#5d574f",
+"ph": ".05",
+"pl": "#5f5a54"
+},
+"-1": {
+"fl": 1,
+"mat": "boards",
+"wall": "#5a3a30",
+"roof": "#4a3a34",
+"shape": "flat",
+"kind": "town",
+"case": "none",
+"ph": ".1"
 }
 }

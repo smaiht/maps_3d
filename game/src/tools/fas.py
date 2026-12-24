@@ -4,13 +4,15 @@
 Дом:   @ID                 дальше речь об этом доме (номер OSM)
        E60,1450            левый и правый край фасада на экране: поправка положения (по желанию); E,500 или E60, если виден один край; E,500/315 стена, глядящая на азимут 315
        t#ffffff=МАКСИ^.3:x0,y0,x1,y1   надпись в этих пределах, пробел пишется _
+       X12:165,545;917,535   новый контур: фасад по земле слева направо и глубина 12 м. Если карта врёт. Нет дома на карте: @-1, @-2...
        C1865               разрезать контур поперёк стены на этом x, дальше части зовутся ID/1, ID/2 (с запада на восток)
        H900,75             пиксель карниза -> высота стены
-       w255,370,345,475    проём x0,y0,x1,y1; +440+575 повторить с центром на этих x. Виды: w окно, W витрина, a окно с аркой, n узкое, d дверь, D двойная дверь, G ворота, R перила балкона (^вынос), M домик на крыше
+       w255,370,345,475    проём x0,y0,x1,y1; +440+575 повторить с центром на этих x. Виды: w окно, W витрина, a окно с аркой, n узкое, e пустой проём стройки, d дверь, D двойная дверь, G ворота, R перила балкона (^вынос), M домик на крыше
        d#5b3a28:x0,y0,...  цвет; b#ffffff^.2:x0,y0,x1,y1  накладка (вывеска, пилястра, пояс, козырёк), ^вынос в метрах
 Земля: Tbirch,14:240,550   ствол у земли, высота; + так же. Виды: linden birch spruce shrub poplar pine willow rowan
        Ziron#222222,1.1:500,490;700,490    забор по точкам у земли: iron prof boards picket mesh wall
        Sasphalt:x,y;x,y;x,y   покрытие площадки многоугольником: asphalt gravel dirt concrete paving
+       Obeton:285,622      столб у земли: beton или wood
        Qasphalt,9          полоса покрытия шириной 9 м по оси ближайшей улицы
        K                   в пределах видимости стереть условные деревья, заборы, сараи и поленницы (до 35 м, K50 до 50 м)
 Повторный запуск с той же точки заменяет прежние записи этой точки. hc=2.5 высота камеры, снято=2025-08 дата панорамы для журнала. ? в конце: только показать."""
@@ -35,7 +37,7 @@ def main(a=None):
     for q in list(a):
         if q.startswith('hc='): hc = float(q[3:]); a.remove(q)
         elif q.startswith('снято='): shot = q[6:]; a.remove(q)
-    if not CACHE: CACHE.update(N=pickle.load(open(D+'net.pkl', 'rb')), Z=np.load(D+'relief.npy', mmap_mode='r'))
+    if not CACHE: CACHE.update(N=BG.net(D), Z=np.load(D+'relief.npy', mmap_mode='r'))
     N, Z = CACHE['N'], CACHE['Z']; gz = lambda x, y: float(Z[int(round(y))+3072, int(round(x))+3584]); B = {b['id']: b for b in N['B']}
     C = np.array([(lon-46.3034)*54514.63, (lat-60.7603)*111425.064]); Cz = gz(*C)+hc; f = W_/2/math.tan(math.radians(span/2)); A, P = math.radians(az), math.radians(pt); F = np.array([math.sin(A)*math.cos(P), math.cos(A)*math.cos(P), math.sin(P)]); R = np.array([math.cos(A), -math.sin(A), 0]); U = np.cross(R, F); key = f'{lon:.6f},{lat:.6f},{az:.0f}'
     ray = lambda x, y: F+R*(x-W_/2)/f+U*(H_/2-y)/f
@@ -48,29 +50,39 @@ def main(a=None):
     PF = _ROOT+'/game/data/parts.json'; PJ = load(PF); FJ, GJ = load(FA), load(GR); cur = None; E = None; new = {}; gnew = []; say = []
     def wall(x, y):
         """Ближайшая стена дома, в которую смотрит пиксель. -> стена, сдвиг вдоль неё, высота над полом."""
-        d = ray(x, y); best = None
+        d = ray(x, y); best = None; near_ = None
         for w in walls:
             dn = float(d[:2]@w.n)
             if dn > -1e-6: continue
             s = float((w.o-C)@w.n)/dn; u = float((C+d[:2]*s-w.o)@w.t); out = max(0, -u, u-w.L)
+            if s > 0 and (near_ is None or out < near_[0]): near_ = (out, w, u, Cz+d[2]*s-b['z'])
             if s > 0 and out < (12 if E is not None and w is E[2] else 2.5) and (best is None or out*40+s < best[0]): best = (out*40+s, w, u, Cz+d[2]*s-b['z'])
-        if best is None: raise SystemExit(f'пиксель {x},{y} не попадает в дом {cur}')
+        if best is None:
+            if near_ is None: raise SystemExit(f'дом {cur} не смотрит на камеру, пиксель {x},{y}')
+            t_ = f'  ВНИМАНИЕ {cur}: пиксель {x:.0f},{y:.0f} мимо стены на {near_[0]:.1f} м, нужен край фасада E'; t_ in say or say.append(t_); best = near_
         return best[1:]
     def along(w, x, y): d = ray(x, y); s = float((w.o-C)@w.n)/min(float(d[:2]@w.n), -1e-3); return float((C+d[:2]*s-w.o)@w.t)
     def fix(w, u): return u if E is None else (u-E[0])/(E[1]-E[0])*w.L if E[2] is w else u
     for it in a[1:]:
         if it[0] == '@':
-            cur = it[1:]; i_, _, k_ = cur.partition('/'); b = B[int(i_)]; g = body_of(BG.split(b['g'], PJ[i_])[int(k_)-1] if k_ else b['g']); walls = BG.walls_of(Polygon(BG.bc.ccw(BG.bc.ring(g.exterior.coords)))); E = None; new.setdefault(cur, dict(o=[])); continue
+            cur = it[1:]; i_, _, k_ = cur.partition('/'); b = B.get(int(i_)); new.setdefault(cur, dict(o=[])); E = None; walls = []
+            if b is None: continue                                                          # дома нет на карте: дальше должен идти X
+            g = body_of(BG.split(b['g'], PJ[i_])[int(k_)-1] if k_ else b['g']); walls = BG.walls_of(Polygon(BG.bc.ccw(BG.bc.ring(g.exterior.coords)))); E = None; new.setdefault(cur, dict(o=[])); continue
+        if it[0] == 'X':                                                                    # новый контур: линия фасада по земле и глубина
+            q, pp = it[1:].split(':'); p0, p1 = (ground(*map(float, s_.split(','))) for s_ in pp.split(';')); t_ = (p1-p0)/np.hypot(*(p1-p0)); n_ = np.array([t_[1], -t_[0]])*float(q); P4 = [[round(float(c), 2) for c in s_] for s_ in (p0, p1, p1-n_, p0-n_)]; OF = _ROOT+'/game/data/outlines.json'; OJ = load(OF); OJ[cur] = dict(p=P4, v=key); h_ = [gz(*s_) for s_ in P4]; b = B.get(int(cur)) or dict(id=int(cur), t={'building': 'yes'}, z=min(h_)+min(.62*(max(h_)-min(h_)), 1.9)+.3, lo=min(h_)); b['g'] = Polygon(P4)
+            if int(cur) not in B: N['B'].append(b)
+            g = body_of(b['g']); walls = BG.walls_of(Polygon(BG.bc.ccw(BG.bc.ring(g.exterior.coords)))); say.append(f'  {cur} новый контур {np.hypot(*(p1-p0)):.1f} x {float(q):.1f} м, до фасада {np.hypot(*((p0+p1)/2-C)):.1f} м'); dry or json.dump(OJ, open(OF, 'w', encoding='utf8'), indent=0); continue
         if it[0] == 'C':                                                                    # разрез контура поперёк стены в этом месте
             w, u, _ = wall(float(it[1:]), 300); q = w.o+w.t*u; PJ.setdefault(cur, []).append([[round(float(c), 2) for c in q], [round(float(c), 2) for c in q-w.n*10]]); say.append(f'  {cur} разрез на {u:.1f} м стены, части: '+', '.join(f'{cur}/{k+1} {p.area:.0f} м2' for k, p in enumerate(BG.split(b['g'], PJ[cur])))); dry or json.dump(PJ, open(PF, 'w', encoding='utf8'), indent=0); continue
         if it[0] == 'K': cap = float(it[1:] or 35); gnew.append(dict(k='clear', p=[[round(float(q), 1) for q in p] for p in sector(C, az, span, cap, N)])); continue
         m = re.match(r'^([A-Za-z]+)(#[0-9a-fA-F]{6})?(?:=([^:^]+))?(?:\^([\d.]+))?(?:,([\d.]+))?:?(.*)$', it); k, col, txt, dep, hh, rest = m.groups()
-        if hh and k[0] not in 'TZSQ' or k in ('E', 'H') or not col and not dep and not txt and k[0] not in 'TZSQ': rest = it[len(k):].lstrip(':')
+        if hh and k[0] not in 'TZSQO' or k in ('E', 'H') or not col and not dep and not txt and k[0] not in 'TZSQO': rest = it[len(k):].lstrip(':')
         if k == 'E':
             rest, _, side = rest.partition('/'); walls_ = walls; walls = [q for q in walls if not side or abs((math.degrees(math.atan2(q.n[0], q.n[1]))-float(side)+180) % 360-180) < 40]; x0, x1 = (float(q) if q else None for q in rest.split(',')); one = x0 is None or x1 is None; w = max(walls, key=lambda q: q.L) if side else wall(x1-60 if x0 is None else x0+60 if x1 is None else (x0+x1)/2, 300)[0]; walls = walls_; d0, d1 = ray(x1 if x0 is None else x0, 300), ray(x0 if x1 is None else x1, 300); uu = [float((C+d[:2]*(float((w.o-C)@w.n)/float(d[:2]@w.n))-w.o)@w.t) for d in (d0, d1)]; uu = [uu[1]-w.L, uu[1]] if x0 is None else [uu[0], uu[0]+w.L] if x1 is None else uu; E = (*uu, w); say.append(f'  {cur} край фасада: по контуру 0..{w.L:.1f}, на экране {uu[0]:.1f}..{uu[1]:.1f}'); continue
         if k == 'H': w, u, z = wall(*map(float, rest.split(','))); new[cur]['H'] = round(z, 2); say.append(f'  {cur} карниз {z:.2f} м'); continue
         if k[0] == 'Q':                                                                     # полоса покрытия по оси ближайшей улицы
             W = [w for w in N['W'] if w['drive']]; j = min(range(len(W)), key=lambda j: LineString(N['X'][W[j]['i']]).distance(Point(*C))); g = LineString(N['X'][W[j]['i']]).buffer(float(hh)/2, cap_style=2).simplify(.1); gnew.append(dict(k='area', t=k[1:], p=[[round(float(c), 1) for c in q] for q in g.exterior.coords])); say.append(f"  полоса {k[1:]} {hh} м: {W[j]['name']} {g.area:.0f} м2"); continue
+        if k[0] == 'O': X = ground(*map(float, rest.split(','))); gnew.append(dict(k='pole', t=k[1:] or 'beton', p=[round(float(c), 1) for c in X])); say.append(f'  столб {X[0]:.0f},{X[1]:.0f}'); continue
         if k[0] in 'TZS':
             if k[0] == 'T':
                 p0, *more = rest.split('+'); x, y = map(float, p0.split(',')); pts = [(x, y)]+[tuple(map(float, q.split(','))) if ',' in q else (float(q), y) for q in more]

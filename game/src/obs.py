@@ -5,15 +5,35 @@ _F = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'gro
 KIND = dict(linden=0, birch=1, spruce=2, shrub=3, poplar=4, pine=5, willow=6, rowan=7)
 CLR = shapely.union_all([Polygon(o['p']).buffer(.3) for o in J if o['k'] == 'clear']) if any(o['k'] == 'clear' for o in J) else Polygon(); shapely.prepare(CLR)
 free = lambda P: ~shapely.contains_xy(CLR, P[:, 0], P[:, 1])
+CLT = CLR.buffer(4.5); shapely.prepare(CLT)                                             # деревьям с запасом: крона шире ствола
 
 
 def trees(P, gz):
     """P: x y z высота поворот вид."""
-    P = P[free(P)] if len(P) else P; r = np.random.default_rng(5); T = [o for o in J if o['k'] == 'tree']; seen = []; out = []
+    P = P[~shapely.contains_xy(CLT, P[:, 0], P[:, 1])] if len(P) else P; r = np.random.default_rng(5); T = [o for o in J if o['k'] == 'tree']; seen = []; out = []
     for o in T:
         if any((o['p'][0]-a)**2+(o['p'][1]-b)**2 < 2.5 for a, b in seen): continue                # одно дерево из двух точек съёмки
         seen.append(o['p']); out.append((*o['p'], gz(*o['p'])-.08, o['h'], r.uniform(0, 6.283), KIND[o['t']]))
     return np.concatenate([P, np.array(out)]) if out else P
+
+
+def poles(Y, gz):
+    """Столбы на увиденных местах; провода перекидываются на соседние."""
+    PO, WI, DR = np.array(Y['PO'], float), list(Y['WI']), list(Y['DR']); N = [o for o in J if o['k'] == 'pole']
+    if not len(PO) or CLR.is_empty: return Y
+    keep = free(PO); ix = np.cumsum(keep)-1; near = PO[keep]; WI = [(int(ix[a]), int(ix[b])) for a, b in WI if keep[a] and keep[b]]; DR = [(int(ix[d[0]]), *d[1:]) for d in DR if keep[d[0]]]; add = []
+    for o in N:
+        if any(np.hypot(o['p'][0]-a[0], o['p'][1]-a[1]) < 4 for a in add): continue
+        j = np.argmin(np.hypot(PO[:, 0]-o['p'][0], PO[:, 1]-o['p'][1])); add.append((*o['p'], gz(*o['p']), PO[j, 3], float(o['t'] == 'wood'), PO[j, 5]))
+    if add:
+        A = np.concatenate([near, np.array(add)])
+        for k in range(len(near), len(A)):
+            u = np.array([np.cos(A[k, 3]), np.sin(A[k, 3])]); d = A[:, :2]-A[k, :2]; l = np.hypot(*d.T); s = d@u
+            for sg in (1, -1):
+                c = np.flatnonzero((s*sg > 8) & (l < 62) & (np.abs(d@[-u[1], u[0]]) < 14))
+                if len(c): m = int(c[np.argmin(l[c])]); (min(k, m), max(k, m)) in WI or WI.append((min(k, m), max(k, m)))
+        near = A
+    return {**Y, 'PO': near, 'WI': WI, 'DR': DR}
 
 
 def fences(F):

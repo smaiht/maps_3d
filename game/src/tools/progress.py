@@ -5,7 +5,7 @@ from collections import defaultdict
 from shapely.geometry import LineString
 sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); import views
 rd = lambda f: json.load(open(_ROOT+'/'+f, encoding='utf8')) if _os.path.exists(_ROOT+'/'+f) else {}
-N = pickle.load(open(_ROOT+'/work/g/w/net.pkl', 'rb')); SV, OB, RF, FA, GR, VW = rd('game/data/survey.json'), rd('src/observed.json'), rd('game/data/roofs.json'), rd('game/data/facades.json'), rd('game/data/ground.json'), views.load()
+sys.path[:0] = [_ROOT+'/game/src', _ROOT+'/src']; import bldg; N = bldg.net(_ROOT+'/work/g/w'); SV, OB, RF, FA, GR, VW = rd('game/data/survey.json'), rd('src/observed.json'), rd('game/data/roofs.json'), rd('game/data/facades.json'), rd('game/data/ground.json'), views.load()
 sys.path.insert(0, _ROOT+'/src'); import landmarks as LM
 norm = lambda s: ' '.join(sorted(s.replace('ё', 'е').split())); L, nm = defaultdict(list), {}
 for w in N['W']:
