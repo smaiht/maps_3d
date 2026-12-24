@@ -1,12 +1,17 @@
 """Обмер по панораме: что отмечено на экране, переводится в метры на стене и на земле.
+  fas.py game/data/obmer/УЛИЦА.txt [?]     основной способ: файл улицы, строки те же, см. функцию book. Можно пересчитать заново в любой момент
   fas.py "lon,lat,азимут,наклон[,угол=117.2]" ЭЛЕМЕНТ ...          размер картинки 2000 x 705 (панель панорамы), пиксели x вправо, y вниз
 Дом:   @ID                 дальше речь об этом доме (номер OSM)
-       E60,1450            левый и правый край фасада на экране: поправка положения (по желанию)
+       E60,1450            левый и правый край фасада на экране: поправка положения (по желанию); E,500 или E60, если виден один край; E,500/315 стена, глядящая на азимут 315
+       t#ffffff=МАКСИ^.3:x0,y0,x1,y1   надпись в этих пределах, пробел пишется _
+       C1865               разрезать контур поперёк стены на этом x, дальше части зовутся ID/1, ID/2 (с запада на восток)
        H900,75             пиксель карниза -> высота стены
-       w255,370,345,475    проём x0,y0,x1,y1; +440+575 повторить с центром на этих x. Виды: w окно, W витрина, a окно с аркой, n узкое, d дверь, D двойная дверь, G ворота
+       w255,370,345,475    проём x0,y0,x1,y1; +440+575 повторить с центром на этих x. Виды: w окно, W витрина, a окно с аркой, n узкое, d дверь, D двойная дверь, G ворота, R перила балкона (^вынос), M домик на крыше
        d#5b3a28:x0,y0,...  цвет; b#ffffff^.2:x0,y0,x1,y1  накладка (вывеска, пилястра, пояс, козырёк), ^вынос в метрах
 Земля: Tbirch,14:240,550   ствол у земли, высота; + так же. Виды: linden birch spruce shrub poplar pine willow rowan
        Ziron#222222,1.1:500,490;700,490    забор по точкам у земли: iron prof boards picket mesh wall
+       Sasphalt:x,y;x,y;x,y   покрытие площадки многоугольником: asphalt gravel dirt concrete paving
+       Qasphalt,9          полоса покрытия шириной 9 м по оси ближайшей улицы
        K                   в пределах видимости стереть условные деревья, заборы, сараи и поленницы (до 35 м, K50 до 50 м)
 Повторный запуск с той же точки заменяет прежние записи этой точки. hc=2.5 высота камеры, снято=2025-08 дата панорамы для журнала. ? в конце: только показать."""
 import os as _os; _ROOT = _os.path.abspath(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../..'))
@@ -21,13 +26,17 @@ def body_of(g):
     p = Polygon(max(BG.bc.polys(g), key=lambda q: q.area).exterior); p = p.simplify(.12) if p.simplify(.12).is_valid else p; _, _, L, W = BG.bc.mrr(p); return p.minimum_rotated_rectangle if p.area/max(L*W, 1e-6) > .88 else p
 
 
-def main():
-    a = sys.argv[1:]; dry = a[-1] == '?'; a = a[:-1] if dry else a; v = [float(q) for q in a[0].split(',')]; lon, lat, az, pt = v[:4]; span = v[4] if len(v) > 4 else 117.2; hc = 2.5
+CACHE = {}
+def main(a=None):
+    a = list(a or sys.argv[1:])
+    if a[0].endswith('.txt'): return book(a)
+    dry = a[-1] == '?'; a = a[:-1] if dry else a; v = [float(q) for q in a[0].split(',')]; lon, lat, az, pt = v[:4]; span = v[4] if len(v) > 4 else 117.2; hc = 2.5
     shot = ''
     for q in list(a):
         if q.startswith('hc='): hc = float(q[3:]); a.remove(q)
         elif q.startswith('снято='): shot = q[6:]; a.remove(q)
-    N = pickle.load(open(D+'net.pkl', 'rb')); Z = np.load(D+'relief.npy', mmap_mode='r'); gz = lambda x, y: float(Z[int(round(y))+3072, int(round(x))+3584]); B = {b['id']: b for b in N['B']}
+    if not CACHE: CACHE.update(N=pickle.load(open(D+'net.pkl', 'rb')), Z=np.load(D+'relief.npy', mmap_mode='r'))
+    N, Z = CACHE['N'], CACHE['Z']; gz = lambda x, y: float(Z[int(round(y))+3072, int(round(x))+3584]); B = {b['id']: b for b in N['B']}
     C = np.array([(lon-46.3034)*54514.63, (lat-60.7603)*111425.064]); Cz = gz(*C)+hc; f = W_/2/math.tan(math.radians(span/2)); A, P = math.radians(az), math.radians(pt); F = np.array([math.sin(A)*math.cos(P), math.cos(A)*math.cos(P), math.sin(P)]); R = np.array([math.cos(A), -math.sin(A), 0]); U = np.cross(R, F); key = f'{lon:.6f},{lat:.6f},{az:.0f}'
     ray = lambda x, y: F+R*(x-W_/2)/f+U*(H_/2-y)/f
     def ground(x, y):
@@ -36,7 +45,7 @@ def main():
             if d[2] > -1e-3: raise SystemExit(f'точка {x},{y} выше горизонта, на земле её нет')
             q = C+d[:2]*(z-Cz)/d[2]; z = gz(*q)
         return q
-    FJ, GJ = load(FA), load(GR); cur = None; E = None; new = {}; gnew = []; say = []
+    PF = _ROOT+'/game/data/parts.json'; PJ = load(PF); FJ, GJ = load(FA), load(GR); cur = None; E = None; new = {}; gnew = []; say = []
     def wall(x, y):
         """Ближайшая стена дома, в которую смотрит пиксель. -> стена, сдвиг вдоль неё, высота над полом."""
         d = ray(x, y); best = None
@@ -44,37 +53,58 @@ def main():
             dn = float(d[:2]@w.n)
             if dn > -1e-6: continue
             s = float((w.o-C)@w.n)/dn; u = float((C+d[:2]*s-w.o)@w.t); out = max(0, -u, u-w.L)
-            if s > 0 and out < 2.5 and (best is None or out*4+s < best[0]): best = (out*4+s, w, u, Cz+d[2]*s-b['z'])
+            if s > 0 and out < (12 if E is not None and w is E[2] else 2.5) and (best is None or out*40+s < best[0]): best = (out*40+s, w, u, Cz+d[2]*s-b['z'])
         if best is None: raise SystemExit(f'пиксель {x},{y} не попадает в дом {cur}')
         return best[1:]
+    def along(w, x, y): d = ray(x, y); s = float((w.o-C)@w.n)/min(float(d[:2]@w.n), -1e-3); return float((C+d[:2]*s-w.o)@w.t)
     def fix(w, u): return u if E is None else (u-E[0])/(E[1]-E[0])*w.L if E[2] is w else u
     for it in a[1:]:
         if it[0] == '@':
-            cur = it[1:]; b = B[int(cur)]; g = body_of(b['g']); walls = BG.walls_of(Polygon(BG.bc.ccw(BG.bc.ring(g.exterior.coords)))); E = None; new.setdefault(cur, dict(o=[])); continue
+            cur = it[1:]; i_, _, k_ = cur.partition('/'); b = B[int(i_)]; g = body_of(BG.split(b['g'], PJ[i_])[int(k_)-1] if k_ else b['g']); walls = BG.walls_of(Polygon(BG.bc.ccw(BG.bc.ring(g.exterior.coords)))); E = None; new.setdefault(cur, dict(o=[])); continue
+        if it[0] == 'C':                                                                    # разрез контура поперёк стены в этом месте
+            w, u, _ = wall(float(it[1:]), 300); q = w.o+w.t*u; PJ.setdefault(cur, []).append([[round(float(c), 2) for c in q], [round(float(c), 2) for c in q-w.n*10]]); say.append(f'  {cur} разрез на {u:.1f} м стены, части: '+', '.join(f'{cur}/{k+1} {p.area:.0f} м2' for k, p in enumerate(BG.split(b['g'], PJ[cur])))); dry or json.dump(PJ, open(PF, 'w', encoding='utf8'), indent=0); continue
         if it[0] == 'K': cap = float(it[1:] or 35); gnew.append(dict(k='clear', p=[[round(float(q), 1) for q in p] for p in sector(C, az, span, cap, N)])); continue
-        m = re.match(r'^([A-Za-z]+)(#[0-9a-fA-F]{6})?(?:\^([\d.]+))?(?:,([\d.]+))?:?(.*)$', it); k, col, dep, hh, rest = m.groups()
-        if hh and k[0] not in 'TZ' or k in ('E', 'H') or not col and not dep and k[0] not in 'TZ': rest = it[len(k):].lstrip(':')
-        if k == 'E': x0, x1 = map(float, rest.split(',')); w, u0, _ = wall((x0+x1)/2, 300); d0, d1 = ray(x0, 300), ray(x1, 300); uu = [float((C+d[:2]*(float((w.o-C)@w.n)/float(d[:2]@w.n))-w.o)@w.t) for d in (d0, d1)]; E = (*uu, w); say.append(f'  {cur} край фасада: по контуру 0..{w.L:.1f}, на экране {uu[0]:.1f}..{uu[1]:.1f}'); continue
+        m = re.match(r'^([A-Za-z]+)(#[0-9a-fA-F]{6})?(?:=([^:^]+))?(?:\^([\d.]+))?(?:,([\d.]+))?:?(.*)$', it); k, col, txt, dep, hh, rest = m.groups()
+        if hh and k[0] not in 'TZSQ' or k in ('E', 'H') or not col and not dep and not txt and k[0] not in 'TZSQ': rest = it[len(k):].lstrip(':')
+        if k == 'E':
+            rest, _, side = rest.partition('/'); walls_ = walls; walls = [q for q in walls if not side or abs((math.degrees(math.atan2(q.n[0], q.n[1]))-float(side)+180) % 360-180) < 40]; x0, x1 = (float(q) if q else None for q in rest.split(',')); one = x0 is None or x1 is None; w = max(walls, key=lambda q: q.L) if side else wall(x1-60 if x0 is None else x0+60 if x1 is None else (x0+x1)/2, 300)[0]; walls = walls_; d0, d1 = ray(x1 if x0 is None else x0, 300), ray(x0 if x1 is None else x1, 300); uu = [float((C+d[:2]*(float((w.o-C)@w.n)/float(d[:2]@w.n))-w.o)@w.t) for d in (d0, d1)]; uu = [uu[1]-w.L, uu[1]] if x0 is None else [uu[0], uu[0]+w.L] if x1 is None else uu; E = (*uu, w); say.append(f'  {cur} край фасада: по контуру 0..{w.L:.1f}, на экране {uu[0]:.1f}..{uu[1]:.1f}'); continue
         if k == 'H': w, u, z = wall(*map(float, rest.split(','))); new[cur]['H'] = round(z, 2); say.append(f'  {cur} карниз {z:.2f} м'); continue
-        if k[0] == 'T' or k[0] == 'Z':
+        if k[0] == 'Q':                                                                     # полоса покрытия по оси ближайшей улицы
+            W = [w for w in N['W'] if w['drive']]; j = min(range(len(W)), key=lambda j: LineString(N['X'][W[j]['i']]).distance(Point(*C))); g = LineString(N['X'][W[j]['i']]).buffer(float(hh)/2, cap_style=2).simplify(.1); gnew.append(dict(k='area', t=k[1:], p=[[round(float(c), 1) for c in q] for q in g.exterior.coords])); say.append(f"  полоса {k[1:]} {hh} м: {W[j]['name']} {g.area:.0f} м2"); continue
+        if k[0] in 'TZS':
             if k[0] == 'T':
                 p0, *more = rest.split('+'); x, y = map(float, p0.split(',')); pts = [(x, y)]+[tuple(map(float, q.split(','))) if ',' in q else (float(q), y) for q in more]
                 for q in pts: X = ground(*q); gnew.append(dict(k='tree', t=k[1:], h=float(hh or 10), p=[round(float(c), 1) for c in X])); say.append(f'  дерево {k[1:]} {X[0]:.0f},{X[1]:.0f} в {np.hypot(*(X-C)):.0f} м')
+            elif k[0] == 'S': X = [ground(*map(float, q.split(','))) for q in rest.split(';')]; gnew.append(dict(k='area', t=k[1:], p=[[round(float(c), 1) for c in q] for q in X])); say.append(f'  площадка {k[1:]} {Polygon(X).area:.0f} м2')
             else: X = [ground(*map(float, q.split(','))) for q in rest.split(';')]; gnew.append(dict(k='fence', t=k[1:], c=col or '#555555', h=float(hh or 1.2), p=[[round(float(c), 1) for c in q] for q in X])); say.append(f'  забор {k[1:]} длина {sum(np.hypot(*(X[i+1]-X[i])) for i in range(len(X)-1)):.1f} м')
             continue
         p0, *more = rest.split('+'); x0, y0, x1, y1 = map(float, p0.split(',')); xs = [(x0+x1)/2]+[float(q) for q in more]; w0 = None
         for j, xc in enumerate(xs):
-            if j == 0: w, ua, _ = wall(x0+1, (y0+y1)/2); _, ub, _ = wall(x1-1, (y0+y1)/2) if wall(x1-1, (y0+y1)/2)[0] is w else (w, w.L, 0); ua, ub = fix(w, ua), fix(w, ub); ww = abs(ub-ua); uc = (ua+ub)/2; zt, zb = wall((x0+x1)/2, y0)[2], wall((x0+x1)/2, y1)[2]
+            if j == 0: w = wall(xc, (y0+y1)/2)[0]; ua, ub = fix(w, along(w, x0, (y0+y1)/2)), fix(w, along(w, x1, (y0+y1)/2)); ww = abs(ub-ua); uc = (ua+ub)/2; zt, zb = wall((x0+x1)/2, y0)[2], wall((x0+x1)/2, y1)[2]
             else: w, uc, _ = wall(xc, (y0+y1)/2); uc = fix(w, uc)
             uc = float(np.clip(uc, min(ww/2, w.L/2), max(w.L-ww/2, w.L/2))); q = w.o+w.t*uc; o = dict(k=k, X=round(float(q[0]), 2), Y=round(float(q[1]), 2), a=round(math.degrees(math.atan2(w.n[0], w.n[1])) % 360), y=round(zb, 2), w=round(ww, 2), h=round(zt-zb, 2), v=key)
             if col: o['c'] = col
             if dep: o['d'] = float(dep)
+            if txt: o['s'] = txt.replace('_', ' ')
             new[cur]['o'].append(o)
         say.append(f'  {cur} {k} x{len(xs)}: {ww:.2f} x {zt-zb:.2f} м, низ {zb:.2f}, вдоль стены {uc:.1f} из {w.L:.1f}')
     for i, q in new.items(): e = FJ.setdefault(i, dict(o=[])); e['o'] = [o for o in e['o'] if o.get('v') != key]+q['o']; e.update({k: q[k] for k in q if k != 'o'})
     if gnew: GJ[key] = gnew
     print(f'точка {C[0]:.0f},{C[1]:.0f}'); print('\n'.join(say))
     if not dry: import views; views.log(lon, lat, az, pt, shot, new); json.dump(FJ, open(FA, 'w', encoding='utf8'), ensure_ascii=False, indent=0); json.dump(GJ, open(GR, 'w', encoding='utf8'), ensure_ascii=False, indent=0) if gnew else None
+
+
+def book(a):
+    """Файл улицы: 'точка lon,lat,аз,накл снято=...' начинает вид, дальше строками его элементы, 'дом ID|...' как в sv.py, // заметка."""
+    V, SV_ = [], []
+    for l in open(a[0], encoding='utf8'):
+        l = l.split('//')[0].strip()
+        if not l: continue
+        if l.startswith('точка '): V.append(l.split()[1:])
+        elif l.startswith('дом '): SV_.append('id:'+l[4:].strip())
+        else: V[-1] += l.split()
+    for v in V: main(v+a[1:])
+    if SV_ and a[-1] != '?': import subprocess; subprocess.run([sys.executable, _ROOT+'/game/src/tools/sv.py', *SV_], check=True)
 
 
 def sector(C, az, span, cap, N):

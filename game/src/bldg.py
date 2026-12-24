@@ -5,7 +5,7 @@ import json, math, os, pickle, sys, time
 import numpy as np, shapely, mapbox_earcut as earcut
 from concurrent.futures import ProcessPoolExecutor
 from shapely.geometry import LineString, Point, Polygon, box
-HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.join(HERE, '..', '..', 'src')]
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.join(HERE, '..', '..', 'src')]; sys.path.append(os.path.join(HERE, '..', '..', 'v3', 'src'))
 import build_city as bc
 rgb = lambda h: tuple(int(h[i:i+2], 16)/255 for i in (1, 3, 5))
 
@@ -76,7 +76,7 @@ def window(M, w, x, y, ww, h, st, r, lod=0):
     if st.get('sill'): M.box('zinc', w.o, w.t, w.n, a-.04, b+.04, c-.05, c, 0, .09, (.8, .82, .83), bottom=False, ends=False)
     cs = st.get('case')
     if cs:
-        k, t_ = (.13, .04) if cs == 'wood' else (.14, .05); cc = st['cc']; B = lambda x0, x1, y0, y1, dd: M.box('paint', w.o, w.t, w.n, x0, x1, y0, y1, 0, dd, cc, top=y1 > e, bottom=y1 > e or y0 < c-.1)
+        k, t_ = (.13, .04) if cs == 'wood' else (.14, .05); k = st.get('cw', k); cc = st['cc']; B = lambda x0, x1, y0, y1, dd: M.box('paint', w.o, w.t, w.n, x0, x1, y0, y1, 0, dd, cc, top=y1 > e, bottom=y1 > e or y0 < c-.1)
         B(a-k, a, c-.02, e, t_); B(b, b+k, c-.02, e, t_); B(a-k-.03, b+k+.03, e, e+.2, t_+.03); B(a-k-.03, b+k+.03, c-.14, c-.02, t_+.02)
         if st.get('carve'): M.face('paint', (P(a-k, e+.25, .03), P(b+k, e+.25, .03), P(x, e+.25+ww*.22, .03)), cc)
 
@@ -103,12 +103,12 @@ def gable(M, p, z, pitch, mat, col, wmat, wcol, o=.45, win=None, r=None, lod=0, 
     return h
 
 
-def measured(M, w, H, ops, mat, col, st, r, lod):
+def measured(M, w, H, ops, mat, col, st, r, lod, z0=0.):
     """Стена с проёмами по обмеру панорамы (data/facades.json, пишет tools/fas.py). ops: (x вдоль стены, запись)."""
     hole = []; C = lambda o, d: rgb(o['c']) if 'c' in o else d
     for x, o in ops:
-        if o['k'] in 'wWan': hole.append((max(.03, x-o['w']/2), min(w.L-.03, x+o['w']/2), max(.05, o['y']), min(H-.05, o['y']+o['h'])))
-    hole = [q for q in hole if q[1]-q[0] > .2 and q[3]-q[2] > .2]; ys = sorted({0., H, *[q[2] for q in hole], *[q[3] for q in hole]}); P = lambda x, z, d=0.: (*(w.o+w.t*x+w.n*d), z)
+        if o['k'] in 'wWan': hole.append((max(.03, x-o['w']/2), min(w.L-.03, x+o['w']/2), max(z0+.05, o['y']), min(H-.05, o['y']+o['h'])))
+    hole = [q for q in hole if q[1]-q[0] > .2 and q[3]-q[2] > .2]; ys = sorted({z0, H, *[q[2] for q in hole], *[q[3] for q in hole]}); P = lambda x, z, d=0.: (*(w.o+w.t*x+w.n*d), z)
     for a, b in zip(ys, ys[1:]):
         x = 0.
         for x0, x1 in [*sorted((q[0], q[1]) for q in hole if q[2] < b-1e-6 and q[3] > a+1e-6), (w.L, w.L)]:
@@ -117,7 +117,7 @@ def measured(M, w, H, ops, mat, col, st, r, lod):
     for x, o in ops:
         k, ww, y, h = o['k'], o['w'], o['y'], o['h']
         if k in 'wWan':
-            x0, x1, y0, y1 = max(.03, x-ww/2), min(w.L-.03, x+ww/2), max(.05, y), min(H-.05, y+h)
+            x0, x1, y0, y1 = max(.03, x-ww/2), min(w.L-.03, x+ww/2), max(z0+.05, y), min(H-.05, y+h)
             if x1-x0 < .2 or y1-y0 < .2: continue
             s = {**st, 'frame': C(o, st['frame'])}; s = {**s, 'div': o.get('div', 'B' if k == 'W' else s.get('div', 'T'))}; window(M, w, (x0+x1)/2, y0, x1-x0, y1-y0, {**s, 'case': None} if k == 'a' else s, r, lod)
             if k == 'a':                                                                 # углы над аркой закрыты стеной
@@ -125,9 +125,22 @@ def measured(M, w, H, ops, mat, col, st, r, lod):
                 for (a0, b0), (a1, b1) in zip(T, T[1:]):
                     cx = x1 if (a0+a1)/2 > c else x0; M.face(mat, (P(cx, y1), P(a1, b1), P(a0, b0)), col); M.face('paint', (P(a0, b0), P(a1, b1), P(a1, b1, d), P(a0, b0, d)), (.86, .85, .82))
         elif k in 'dDG':
-            c = C(o, rgb('#5b3a28') if k == 'd' else (.93, .93, .91) if k == 'D' else rgb('#5a4a40')); M.box('paint', w.o, w.t, w.n, x-ww/2-.1, x+ww/2+.1, y, y+h+.1, 0, .07, (.93, .92, .89)); M.box('wood' if k == 'd' else 'paint' if k == 'D' else 'iron', w.o, w.t, w.n, x-ww/2, x+ww/2, y, y+h, .07, .1, c)
+            u_ = o.get('d', 0.); c = C(o, rgb('#5b3a28') if k == 'd' else (.93, .93, .91) if k == 'D' else rgb('#5a4a40')); M.box('paint', w.o, w.t, w.n, x-ww/2-.1, x+ww/2+.1, y, y+h+.1, u_, u_+.07, (.93, .92, .89)); M.box('wood' if k == 'd' else 'paint' if k == 'D' else 'iron', w.o, w.t, w.n, x-ww/2, x+ww/2, y, y+h, u_+.07, u_+.1, c)
             if k == 'D' and not lod:                                                     # двойная остеклённая
                 for s in (-1, 1): a, b = sorted((x+s*.09, x+s*(ww/2-.1))); M.face('glass', (P(a, y+h*.3, .105), P(b, y+h*.3, .105), P(b, y+h*.92, .105), P(a, y+h*.92, .105)), (1, 1, 1), ((.02, .02), (.23, .02), (.23, .48), (.02, .48)))
+        elif k == 'R' and not lod:                                                         # кованые перила на выносе d
+            d = o.get('d', 1.1); c = C(o, (.05, .05, .05)); n_ = max(2, int(ww/.16)); [M.box('iron', w.o, w.t, w.n, x-ww/2+ww*j/n_-.009, x-ww/2+ww*j/n_+.009, y, y+h, d-.02, d, c, back=True) for j in range(n_+1)]
+            for z in (y+.04, y+h-.04): M.box('iron', w.o, w.t, w.n, x-ww/2, x+ww/2, z, z+.04, d-.04, d, c, back=True); [M.box('iron', w.o, w.t, w.n, x+s-.02, x+s+.02, z, z+.04, 0, d, c, back=True) for s in (-ww/2, ww/2)]
+            for s in (-ww/2, ww/2): [M.box('iron', w.o, w.t, w.n, x+s-.009, x+s+.009, y, y+h, q, q+.018, c, back=True) for q in np.arange(.1, d-.05, .16)]
+        elif k == 'M':                                                                     # домик на крыше над стеной: чердачное окно, мезонин
+            t_ = max(y+h, H+.6); g_ = ww*.22; M.box(mat, w.o, w.t, w.n, x-ww/2, x+ww/2, H-.4, t_, -3.2, -.25, C(o, col), bottom=False); A, B, T = P(x-ww/2-.2, t_, -.05), P(x+ww/2+.2, t_, -.05), P(x, t_+g_, -.05); A2, B2, T2 = P(x-ww/2-.2, t_, -4.), P(x+ww/2+.2, t_, -4.), P(x, t_+g_, -4.); roof_slope(M, 'seam', (.8, .84, .88), (A, A2, T2, T), .06); roof_slope(M, 'seam', (.8, .84, .88), (B2, B, T, T2), .06); M.face(mat, (P(x-ww/2, t_, -.25), P(x+ww/2, t_, -.25), P(x, t_+g_, -.25)), C(o, col))
+            if not lod: a, b, z0, z1 = x-ww*.24, x+ww*.24, H+(t_-H)*.3, t_-.12; M.box('paint', w.o, w.t, w.n, a-.07, b+.07, z0-.07, z1+.07, -.25, -.2, (.94, .93, .9)); M.face('glass', (P(a, z0, -.19), P(b, z0, -.19), P(b, z1, -.19), P(a, z1, -.19)), (1, 1, 1), ((.02, .02), (.23, .02), (.23, .48), (.02, .48)))
+        elif k == 't' and not lod:                                                         # надпись
+            import kit; g_ = kit.glyphs(o['s'], o.get('f', 'sans'), h)
+            if g_.is_empty: continue
+            a, b, c, e = g_.bounds; kx = min(1.25, ww/max(c-a, .01)); u_ = o.get('d', .06)+.012
+            for p_ in kit.polys(g_):
+                v_, ix = kit.tri2(p_); [M.face('paint', [P(x+(v_[j, 0]-(a+c)/2)*kx, y+v_[j, 1]-b, u_) for j in f], C(o, (.95, .95, .95))) for f in ix]
         elif k == 'b': M.box(o.get('m', 'paint'), w.o, w.t, w.n, x-ww/2, x+ww/2, y, y+h, 0, o.get('d', .06), C(o, (.93, .93, .9)))
 
 
@@ -203,6 +216,7 @@ def solid(p, z0, z1, rf):
 def roofing(c, q, kind):
     """Крыша по виду сверху (data/roofs.json, записано на глаз): буква -> материал, цвет, плоская ли."""
     k = .86+.28*q; m = lambda h: ('prof', tuple(v*k for v in rgb(h)), False)
+    if c[0] == '#': return 'prof', rgb(c), False
     if c == 's': return 'slate', (k*.97, k*.95, k*.92), False
     if c == 'g': return ('seam', (.95*k, .97*k, k), False) if q < .62 or kind != 'house' else ('slate', (1.16, 1.18, 1.2), False)
     if c == 'v': return 'slate', (.92*k, 1.02*k, .93*k), False
@@ -221,7 +235,7 @@ def by_height(t, g, hg, fl0):
 
 def build(b, ctx):
     """b: запись дома, z пола = 0 местных координат. -> (вид, [LOD0, LOD1, LOD2], сведения)"""
-    t, g = b['t'], b['g']; i = b['id']; r = np.random.default_rng(i % (2**31)); ob = ctx['OBS'].get(str(i), {}); sv = ctx['SV'].get(str(i), {}); seen = 'fl' in ob; lv = bc.levels_tag(t); hg = ctx['HG'].get(str(i)); fl = ob.get('fl') or lv or bc.guess_floors(t, g); fl = sv['fl'] if 'fl' in sv else by_height(t, g, hg, fl) if hg and not seen and not lv else fl; n = max(1, int(fl)); kind, *_ = bc.style(t, g, fl); near = math.hypot(g.centroid.x, g.centroid.y) < 950; pick = lambda L: rgb(L[int(r.integers(0, len(L)))]); base = -(b['z']-b['lo'])-.6; c0 = np.array(g.centroid.coords[0]); g = shapely.affinity.translate(g, -c0[0], -c0[1]); p = max(bc.polys(g), key=lambda q: q.area); p = Polygon(p.exterior) if kind != 'block' else p
+    t, g = b['t'], b['g']; i = b['id']; r = np.random.default_rng(i % (2**31)); ky = b.get('key', str(i)); part = '/' in ky; ob = ctx['OBS'].get(str(i), {}) if not part else {}; sv = ctx['SV'].get(ky) or ctx['SV'].get(str(i), {}); seen = 'fl' in ob; lv = bc.levels_tag(t); hg = ctx['HG'].get(str(i)); fl = ob.get('fl') or lv or bc.guess_floors(t, g); fl = sv['fl'] if 'fl' in sv else by_height(t, g, hg, fl) if hg and not seen and not lv else fl; n = max(1, int(fl)); kind, *_ = bc.style(t, g, fl); near = math.hypot(g.centroid.x, g.centroid.y) < 950; pick = lambda L: rgb(L[int(r.integers(0, len(L)))]); base = -(b['z']-b['lo'])-.6; c0 = np.array(g.centroid.coords[0]); g = shapely.affinity.translate(g, -c0[0], -c0[1]); p = max(bc.polys(g), key=lambda q: q.area); p = Polygon(p.exterior) if kind != 'block' else p
     if seen: kind = 'town' if kind in ('shed', 'ind', 'big', 'house') else kind
     if t['building'] in ('garage', 'garages'): kind = 'garage'
     if sv.get('kind'): kind = sv['kind']
@@ -252,6 +266,7 @@ def build(b, ctx):
         if 'pitch' in sv: pitch = float(sv['pitch'])
         if sv.get('case') in ('none', '0'): st['case'] = None
         if 'div' in sv: st['div'] = sv['div']
+        if 'cw' in sv: st['cw'] = float(sv['cw'])                                          # ширина обрамления окна
         if 'ww' in sv: ww = float(sv['ww'])
         if 'wh' in sv: wh = float(sv['wh'])
     rc = (sv.get('roof') or ctx['ROOF'].get(str(i))) if 'roof' not in ob else None; q9 = np.random.default_rng(i % (2**31)+99).random(3)
@@ -264,7 +279,7 @@ def build(b, ctx):
     fh = float(sv['fh']) if 'fh' in sv else fh; ROT[0] = bool(int(sv.get('rot', 0)))
     H = n*fh+(.35 if kind in ('house', 'town') else .5 if kind == 'block' else .2); rows = [(sill0+k*fh, wh) for k in range(n)]
     if kind == 'house' and fl % 1: H += 1.
-    tree, G0 = ctx['tree'], ctx['geoms']; free = lambda w: not any(ctx['ids'][j] != i and G0[j].contains(Point(*(w.o+w.t*w.L/2+w.n*.9+c0))) for j in tree.query(Point(*(w.o+w.t*w.L/2+w.n*.9+c0))))
+    tree, G0 = ctx['tree'], ctx['geoms']; free = lambda w: not any((ctx['ids'][j] != i or part) and G0[j].contains(Point(*(w.o+w.t*w.L/2+w.n*.9+c0))) for j in tree.query(Point(*(w.o+w.t*w.L/2+w.n*.9+c0))))
     body = pr; WS = walls_of(body); LV = []
     # уличная сторона
     best = None
@@ -274,10 +289,10 @@ def build(b, ctx):
         if best is None or dd < best[0]: best = (dd, k)
     front = best[1] if best else 0
     if 'gd' in sv: ROT[0] = False; par = abs(float(mrr(body)[1] @ WS[front].n)) > .7; ROT[0] = par != (str(sv['gd']) == '1')      # gd=1 фронтон на улицу, gd=0 конёк вдоль улицы
-    fc = ctx['FAC'].get(str(i), {}); MS = {}; H = float(fc.get('H', H)); fh = H/n if 'H' in fc else fh; rows = [(sill0+k*fh, min(wh, fh-sill0-.35)) for k in range(n)] if 'H' in fc else rows
+    fc = ctx['FAC'].get(ky, {}); MS = {}; H = float(fc.get('H', H)); fh = H/n if 'H' in fc else fh; rows = [(sill0+k*fh, min(wh, fh-sill0-.35)) for k in range(n)] if 'H' in fc else rows
     for o in fc.get('o', []):                                                              # обмер по панораме: каждая запись к своей стене
         q = np.array([o['X'], o['Y']])-c0; an = math.radians(o['a']); nv = np.array([math.sin(an), math.cos(an)]); k = min(range(len(WS)), key=lambda k: abs((q-WS[k].o)@WS[k].n)+max(0, -((q-WS[k].o)@WS[k].t), (q-WS[k].o)@WS[k].t-WS[k].L)+20*(WS[k].n@nv < .8)); MS.setdefault(k, []).append((float((q-WS[k].o)@WS[k].t), o))
-    info = dict(kind=kind, fl=fl, seen=seen, lv=bool(lv))
+    info = dict(kind=kind, fl=fl, seen=seen, lv=bool(lv)); zp = min(0., base+.6+float(sv['ph'])) if 'ph' in sv else 0.      # ph: видимая высота цоколя над землёй
     for lod in (0, 1):
         M = Mesh(); r = np.random.default_rng(i % (2**31)+7)
         for k, w in enumerate(WS):
@@ -287,9 +302,9 @@ def build(b, ctx):
             if kind == 'ind' and k == front and len(cols) > 1: cols = cols[1:]
             cw = min(ww, w.L/max(N, 1)-.35) if N else ww
             if N and cw < .5: cols = []
-            if k in MS: cols = []; measured(M, w, H, MS[k], wmat, wcol, st, r, lod)
-            else: wall(M, w, 0, H, cols, rw, cw, wmat, wcol)
-            M.box('concrete', w.o, w.t, w.n, -.05, w.L+.05, base, 0., -.02, .06, plinth, bottom=False) if kind not in ('garage',) else M.face('concrete', (P(0, base), P(w.L, base), P(w.L, 0), P(0, 0)), plinth)
+            if k in MS: cols = []; measured(M, w, H, MS[k], wmat, wcol, st, r, lod, zp)
+            else: wall(M, w, zp, H, cols, rw, cw, wmat, wcol)
+            M.box('concrete', w.o, w.t, w.n, -.05, w.L+.05, base, zp, -.02, .06, plinth, bottom=False) if kind not in ('garage',) else M.face('concrete', (P(0, base), P(w.L, base), P(w.L, 0), P(0, 0)), plinth)
             for y, h in rw:
                 for x in cols: window(M, w, x, y, cw, h, st, r, lod)
             if lod: continue
@@ -386,17 +401,34 @@ def church(b, ctx):
 
 G_ = {}
 def init(d, osm):
-    import landmarks as LM; N = pickle.load(open(d+'/net.pkl', 'rb')); G_.update(B={b['id']: b for b in N['B']}, OBS=json.load(open(os.path.join(HERE, '..', '..', 'src', 'observed.json'), encoding='utf8')), LM=LM, SV=json.load(open(os.path.join(HERE, '..', 'data', 'survey.json'))) if os.path.exists(os.path.join(HERE, '..', 'data', 'survey.json')) else {}, ROOF=json.load(open(os.path.join(HERE, '..', 'data', 'roofs.json'))) if os.path.exists(os.path.join(HERE, '..', 'data', 'roofs.json')) else {}, HG=json.load(open(d+'/hgt.json')) if os.path.exists(d+'/hgt.json') else {}, geoms=[b['g'] for b in N['B']], ids=[b['id'] for b in N['B']]); G_['FAC'] = json.load(open(os.path.join(HERE, '..', 'data', 'facades.json'), encoding='utf8')) if os.path.exists(os.path.join(HERE, '..', 'data', 'facades.json')) else {}; G_['tree'] = shapely.STRtree(G_['geoms']); G_['st'] = shapely.STRtree([LineString(N['X'][w['i']]) for w in N['W'] if w['drive'] and w['k'] != 'service' and w['k'] != 'track'])
+    import landmarks as LM; N = pickle.load(open(d+'/net.pkl', 'rb')); G_.update(B={b['id']: b for b in N['B']}, OBS=json.load(open(os.path.join(HERE, '..', '..', 'src', 'observed.json'), encoding='utf8')), LM=LM, SV=json.load(open(os.path.join(HERE, '..', 'data', 'survey.json'))) if os.path.exists(os.path.join(HERE, '..', 'data', 'survey.json')) else {}, ROOF=json.load(open(os.path.join(HERE, '..', 'data', 'roofs.json'))) if os.path.exists(os.path.join(HERE, '..', 'data', 'roofs.json')) else {}, HG=json.load(open(d+'/hgt.json')) if os.path.exists(d+'/hgt.json') else {}, geoms=[b['g'] for b in N['B']], ids=[b['id'] for b in N['B']]); G_['PARTS'] = json.load(open(os.path.join(HERE, '..', 'data', 'parts.json'), encoding='utf8')) if os.path.exists(os.path.join(HERE, '..', 'data', 'parts.json')) else {}; G_['FAC'] = json.load(open(os.path.join(HERE, '..', 'data', 'facades.json'), encoding='utf8')) if os.path.exists(os.path.join(HERE, '..', 'data', 'facades.json')) else {}; G_['tree'] = shapely.STRtree(G_['geoms']); G_['st'] = shapely.STRtree([LineString(N['X'][w['i']]) for w in N['W'] if w['drive'] and w['k'] != 'service' and w['k'] != 'track'])
 
 
 def pack(M):
     mats = sorted(set(M.m)); k = {m: i for i, m in enumerate(mats)}; return dict(mats=mats, v=np.array(M.v, 'f4').reshape(-1, 3), n=np.array([len(f) for f in M.f], 'u1'), mi=np.array([k[m] for m in M.m], 'u1'), uv=np.array(M.uv, 'f4').reshape(-1, 2), c=np.clip(np.array(M.c, 'f4').reshape(-1, 3), 0, 2))
 
 
+def split(g, cuts):
+    """Контур, который на деле несколько домов: режется прямыми из data/parts.json, части с запада на восток, номера ID/1, ID/2..."""
+    P = [g]
+    for a, b in cuts: a, b = np.array(a, float), np.array(b, float); u = (b-a)/np.hypot(*(b-a)); l = LineString([a-u*200, b+u*200]); P = [q for p in P for q in shapely.get_parts(shapely.ops.split(p, l)) if q.area > 2]
+    return sorted(P, key=lambda q: q.centroid.x)
+
+
+def joined(b, cuts, ctx):
+    """Дом из частей: каждая со своими записями, меш общий."""
+    R = [build({**b, 'g': p, 'key': f"{b['id']}/{k+1}"}, ctx) for k, p in enumerate(split(b['g'], cuts))]; c0 = R[0][3]; LV = []
+    for l in range(3):
+        M = Mesh()
+        for _, L, _, c in R: q = L[l]; d = c-c0; M.v += [(p[0]+d[0], p[1]+d[1], p[2]) for p in q.v]; M.f += [tuple(j+M.n for j in f) for f in q.f]; M.uv += q.uv; M.m += q.m; M.c += q.c; M.n += q.n
+        LV.append(M)
+    return R[0][0], LV, {**R[0][2], 'h': max(q[2]['h'] for q in R)}, c0
+
+
 def one(i):
     b = G_['B'][i]
     try:
-        kind, LV, info, c0 = church(b, G_) if i in G_['LM'].CHURCHES else build(b, G_); return i, dict(o=(*c0, b['z']), lods=[pack(m) for m in LV], info=info, t=b['t'])
+        kind, LV, info, c0 = church(b, G_) if i in G_['LM'].CHURCHES else joined(b, G_['PARTS'][str(i)], G_) if str(i) in G_['PARTS'] else build(b, G_); return i, dict(o=(*c0, b['z']), lods=[pack(m) for m in LV], info=info, t=b['t'])
     except Exception as e: import traceback; return i, traceback.format_exc(limit=-2)
 
 

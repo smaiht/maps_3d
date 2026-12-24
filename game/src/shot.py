@@ -13,6 +13,7 @@ def haze(fp):
     f = 1-np.exp(-np.maximum(a-80, 0)/5200.); f = np.where(a < 1, 0, f)[..., None]; im = cv2.imread(fp).astype('f4'); sky = np.array((226, 211, 196), 'f4'); cv2.imwrite(fp, np.clip(im*(1-f)+sky*f, 0, 255).astype('u1'), [1, 92])
 
 
+if '--draft' in sys.argv: sc.cycles.samples = 5; sc.cycles.max_bounces = 2; sc.cycles.transparent_max_bounces = 10; sc.render.resolution_percentage = 80      # черновик для сравнения; EEVEE в bpy на Mac падает
 if '--gpu' in sys.argv:                          # видеокарта Mac через Metal; без ключа считает процессор
     p = bpy.context.preferences.addons['cycles'].preferences; p.compute_device_type = 'METAL'; p.get_devices(); [setattr(q, 'use', True) for q in p.devices]; sc.cycles.device = 'GPU'; print('устройства', [q.name for q in p.devices], flush=True)
 for a in [q for q in sys.argv[6:] if q[:2] != '--']:
