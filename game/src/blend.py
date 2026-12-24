@@ -186,7 +186,7 @@ def water():
 
 def houses():
     sp = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'survey.json'); SEEN = set(json.load(open(sp))) if os.path.exists(sp) else set()
-    H = pickle.load(open(D+'/houses.pkl', 'rb')); H.update(pickle.load(open(D+'/houses_near.pkl', 'rb')) if os.path.exists(D+'/houses_near.pkl') else {}); DT = pickle.load(open(D+'/detail.pkl', 'rb')) if os.path.exists(D+'/detail.pkl') else {}; C = [coll('Дома'), *([coll('Дома LOD1', hide=True), coll('Дома LOD2 объём', hide=True)] if LODS else [])]; ns = [0, 0, 0]; own = {k for k in DT if isinstance(k, int)}
+    H = pickle.load(open(D+'/houses.pkl', 'rb')); H.update(pickle.load(open(D+'/houses_near.pkl', 'rb')) if os.path.exists(D+'/houses_near.pkl') else {}); OF_ = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'outlines.json'); [H.pop(int(i), None) for i, o in (json.load(open(OF_, encoding='utf8')) if os.path.exists(OF_) else {}).items() if o.get('gone')]; DT = pickle.load(open(D+'/detail.pkl', 'rb')) if os.path.exists(D+'/detail.pkl') else {}; C = [coll('Дома'), *([coll('Дома LOD1', hide=True), coll('Дома LOD2 объём', hide=True)] if LODS else [])]; ns = [0, 0, 0]; own = {k for k in DT if isinstance(k, int)}
     for i, h in H.items():
         x, y, z = h['o']
         if not inr(x, y): continue

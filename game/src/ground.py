@@ -59,11 +59,29 @@ def zfun(G, F, W):
     return z
 
 
-def lay(parts):
+def moved(d):
+    """Дома с новым контуром или снесённые (data/outlines.json): прежние места и новые."""
+    f = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'outlines.json'); J = json.load(open(f, encoding='utf8')) if os.path.exists(f) else {}; B = {str(b['id']): b['g'] for b in pickle.load(open(d+'/net.pkl', 'rb'))['B']}
+    return [B[i] for i in J if i in B], [Polygon(o['p']).buffer(0) for o in J.values() if not o.get('gone')]
+
+
+def shift(parts, d):
+    """Пятна под домами переезжают вместе с домами, на прежнем месте земля."""
+    old, new = moved(d)
+    if not old and not new: return parts
+    A, B = shapely.union_all(old), shapely.union_all(new); ch = A.union(B); out = {}
+    poly = lambda q: (q := shapely.get_parts(q))[(shapely.get_type_id(q) == 3) & (shapely.area(q) > .05)]
+    for k, a in parts.items(): j = shapely.STRtree(a).query(ch, 'intersects'); out[k] = np.concatenate([np.delete(a, j), poly(shapely.difference(a[j], ch if k == 'pad' else B))])
+    under = shapely.union_all(parts['pad'][shapely.STRtree(parts['pad']).query(A, 'intersects')]) if 'pad' in parts else Polygon(); free = under.intersection(A).difference(B); rest = under.difference(ch)
+    out['pad'] = np.concatenate([out.get('pad', np.array([], object)), poly(shapely.set_precision(B, .01))]); out['ground'] = np.concatenate([out.get('ground', np.array([], object)), poly(shapely.set_precision(free.difference(rest), .01))]); return out
+
+
+def lay(parts, d):
     """Увиденные площадки (data/ground.json) вырезаются из прежних покрытий: записанное позже сверху, дома и вода не тронуты."""
+    parts = shift(parts, d)
     if not obs.AREA: return parts
     done = Polygon(); top = {}
-    for t, g in obs.AREA[::-1]: top.setdefault('f_'+t, []).append(g.difference(done)); done = done.union(g)
+    for t, g in obs.AREA[::-1]: top.setdefault('ground' if t == 'grass' else 'f_'+t, []).append(g.difference(done)); done = done.union(g)
     near = lambda k: [parts[k][j] for j in shapely.STRtree(parts[k]).query(done, 'intersects')] if k in parts else []; keep = shapely.union_all(near('bed')+near('pad')); out = {}
     for k, a in parts.items():
         if k in ('bed', 'pad'): out[k] = a; continue
@@ -77,17 +95,18 @@ def flat(d, fresh=False):
     a, b = d+'/relief0.npy', d+'/relief.npy'
     if fresh or not os.path.exists(a): Z = np.load(b); np.save(a, Z)
     else: Z = np.load(a)
-    H = shapely.STRtree(HB := [q['g'] for q in pickle.load(open(d+'/net.pkl', 'rb'))['B']]); A = shapely.union_all([g for _, g in obs.AREA]) if obs.AREA else Polygon(); S = 6.
+    H = shapely.STRtree(HB := [q['g'] for q in pickle.load(open(d+'/net.pkl', 'rb'))['B']]); A = shapely.union_all([g for t, g in obs.AREA if t != 'grass']) if obs.AREA else Polygon(); S = 6.
     for g in shapely.get_parts(A.buffer(4)) if obs.AREA else ():                             # каждое пятно своим окном
         x0, y0, x1, y1 = (int(q) for q in g.bounds); i0, j0, i1, j1 = max(0, y0-Y0-20), max(0, x0-X0-20), min(NY, y1-Y0+21), min(NX, x1-X0+21); W = Z[i0:i1, j0:j1].astype('f8'); xs, ys = np.meshgrid(np.arange(j0, j1)+X0, np.arange(i0, i1)+Y0); near = [HB[k].buffer(1.) for k in H.query(box(x0-20, y0-20, x1+20, y1+20))]; ok = np.ones(W.shape) if not near else 1.-shapely.contains_xy(shapely.union_all(near), xs, ys)
         B = lambda q: cv2.GaussianBlur(q, (0, 0), S, borderType=cv2.BORDER_REPLICATE); den = B(ok); sm = np.where(den > .03, B(W*ok)/np.maximum(den, .03), W); inn = shapely.contains_xy(A, xs, ys).astype('f8'); w = np.clip(cv2.GaussianBlur(cv2.dilate(inn, np.ones((3, 3))), (0, 0), 1.6)*1.3, 0, 1); w = w*w*(3-2*w); Z[i0:i1, j0:j1] = W*(1-w)+sm*w
     np.save(d+'/relief_.npy', Z); os.replace(d+'/relief_.npy', b)
 
 
-def signs():
+def signs(d):
     """Плитка -> отпечаток её площадок: пересчитывать только изменившиеся."""
     import hashlib; S = {}
-    for t, g in obs.AREA:
+    old, new = moved(d)
+    for t, g in [*obs.AREA, *(('old', g) for g in old), *(('new', g) for g in new)]:
         x0, y0, x1, y1 = g.buffer(7).bounds if not g.is_empty else (0, 0, -1, -1)
         for i in range(int((y0-Y0)//TS), int((y1-Y0)//TS)+1):
             for j in range(int((x0-X0)//TS), int((x1-X0)//TS)+1): S.setdefault(f'{i},{j}', []).append((t, g.wkt))
@@ -96,7 +115,7 @@ def signs():
 
 G_ = {}; HOLE = [Polygon()]
 def init(d, osm):
-    N = pickle.load(open(d+'/net.pkl', 'rb')); Z = np.load(d+'/relief.npy', mmap_mode='r'); L, D = pickle.load(open(d+'/part.pkl', 'rb')); parts = lay({k: shapely.get_parts(L[k]) for k in L if not L[k].is_empty}); ln = np.array([q for k in sorted(parts, key=lambda k: k == 'pad') for q in shapely.get_parts(shapely.boundary(parts[k])) if q.length > .02], object); dl = np.array([q for q in shapely.get_parts(D) for q in shapely.get_parts(q)], object)
+    N = pickle.load(open(d+'/net.pkl', 'rb')); Z = np.load(d+'/relief.npy', mmap_mode='r'); L, D = pickle.load(open(d+'/part.pkl', 'rb')); parts = lay({k: shapely.get_parts(L[k]) for k in L if not L[k].is_empty}, d); ln = np.array([q for k in sorted(parts, key=lambda k: k == 'pad') for q in shapely.get_parts(shapely.boundary(parts[k])) if q.length > .02], object); dl = np.array([q for q in shapely.get_parts(D) for q in shapely.get_parts(q)], object)
     HOLE[0] = N['hole']; shapely.prepare(HOLE[0]); G_.update(N=N, Z=Z, G=Grid(Z), F=RD.Field(N['S']), parts={k: (p, shapely.STRtree(p)) for k, p in parts.items()}, ln=ln, lt=shapely.STRtree(ln), dl=dl, dt=shapely.STRtree(dl), hole=N['hole'], cov=np.load(d+'/cover.npy', mmap_mode='r'))
     c = np.concatenate([np.column_stack([N['X'][w['i']], np.zeros(len(w['i']))]) for w in N['W'] if drive(w)]); G_['cl'] = c[:, :2]; G_['ax'] = np.array([LineString(N['X'][w['i']]) for w in N['W'] if drive(w) and len(w['i']) > 1], object); G_['at'] = shapely.STRtree(G_['ax']); G_['z'] = zfun(G_['G'], G_['F'], N['W'])
 
@@ -161,7 +180,7 @@ def cover(osm, N):
 
 
 def main():
-    t0 = time.time(); say = lambda *a: print(round(time.time()-t0, 1), *a, flush=True); osm, d = sys.argv[1:3]; only = [tuple(map(int, q.split(','))) for q in sys.argv[3:] if ',' in q]; os.makedirs(d+'/ground', exist_ok=True); os.environ['USTYUG_OSM'] = osm; S1 = signs(); sf = d+'/ground/obs.json'
+    t0 = time.time(); say = lambda *a: print(round(time.time()-t0, 1), *a, flush=True); osm, d = sys.argv[1:3]; only = [tuple(map(int, q.split(','))) for q in sys.argv[3:] if ',' in q]; os.makedirs(d+'/ground', exist_ok=True); os.environ['USTYUG_OSM'] = osm; S1 = signs(d); sf = d+'/ground/obs.json'
     if '--flat' in sys.argv: return flat(d, True)
     if '--obs' in sys.argv:                                                                # только плитки, где изменились площадки
         S0 = json.load(open(sf)) if os.path.exists(sf) else {}; only = [tuple(map(int, k.split(','))) for k in {*S0, *S1} if S0.get(k) != S1.get(k)]

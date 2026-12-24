@@ -10,9 +10,9 @@ CLT = CLR.buffer(4.5); shapely.prepare(CLT)                                     
 
 def trees(P, gz):
     """P: x y z высота поворот вид."""
-    P = P[~shapely.contains_xy(CLT, P[:, 0], P[:, 1])] if len(P) else P; r = np.random.default_rng(5); T = [o for o in J if o['k'] == 'tree']; seen = []; out = []
+    P = P[~shapely.contains_xy(CLT, P[:, 0], P[:, 1])] if len(P) else P; r = np.random.default_rng(5); T = sorted((o for o in J if o['k'] == 'tree'), key=lambda o: 'top' not in o); seen = []; out = []; TP = [o['p'] for o in T if 'top' in o]
     for o in T:
-        if any((o['p'][0]-a)**2+(o['p'][1]-b)**2 < 2.5 for a, b in seen): continue                # одно дерево из двух точек съёмки
+        if any((o['p'][0]-a)**2+(o['p'][1]-b)**2 < 2.5 for a, b in seen) or 'top' not in o and any((o['p'][0]-a)**2+(o['p'][1]-b)**2 < 12 for a, b in TP): continue                # одно дерево из двух точек съёмки
         seen.append(o['p']); out.append((*o['p'], gz(*o['p'])-.08, o['h'], r.uniform(0, 6.283), KIND[o['t']]))
     return np.concatenate([P, np.array(out)]) if out else P
 
@@ -45,16 +45,37 @@ def fences(F):
     return out+[(np.array(o['p'], float), 1, 9, (o['t'], tuple(int(o['c'][i:i+2], 16)/255 for i in (1, 3, 5)), o['h'])) for o in J if o['k'] == 'fence']
 
 
+SHED = [o for o in J if o['k'] == 'shed']
+def yard(Y, gz):
+    """Увиденные сараи, поленницы, грядки и теплицы (команда B в tools/fas.py) дописываются к условным. У сарая номер -1000-i это строка в SHED."""
+    add = dict(SH=[], WP=[], BD=[], GH=[])
+    for i, o in enumerate(SHED):
+        x, y, a, L, W = o['x'], o['y'], o['a'], o['L'], o['W']; z = gz(x, y)
+        if o['t'] == 'wood': add['WP'].append((x, y, z, a, min((2.5, 3.5, 5., 7.), key=lambda q: abs(q-L)), i % 4))
+        elif o['t'] == 'bed': add['BD'].append((x, y, z, a, L, W, 100+i))
+        elif o['t'] == 'glass': add['GH'].append((x, y, z, a))
+        else: add['SH'].append((x, y, z, a, L, W, -1000-i))
+    return {**Y, **{k: np.concatenate([np.asarray(Y[k], float).reshape(-1, len(v[0])), np.array(v, float)]) for k, v in add.items() if v}}
+
+
 AREA = [(o['t'], Polygon(o['p']).buffer(0)) for o in J if o['k'] == 'area']
+def hard():
+    """Твёрдые площадки без травяных: что записано позже, лежит сверху."""
+    out = []; done = Polygon()
+    for t, g in AREA[::-1]:
+        q = g.difference(done); done = done.union(g)
+        if t != 'grass' and not q.is_empty: out.append(q)
+    return out
+HARD = hard()
 def bare(P):
     """Точки земли под площадками: там трава не растёт."""
     m = np.zeros(len(P), bool)
-    for _, g in AREA: m |= shapely.contains_xy(g.buffer(.4), P[:, 0], P[:, 1])
+    for g in HARD: m |= shapely.contains_xy(g.buffer(.4), P[:, 0], P[:, 1])
     return m
 
 
 def nograss(v, F):
     """Вершины всех граней, которые задевают площадки."""
-    m = np.zeros(len(v), bool); b = shapely.box(*v[:, :2].min(0), *v[:, :2].max(0)); G = [g for _, g in AREA if g.intersects(b)]
+    m = np.zeros(len(v), bool); b = shapely.box(*v[:, :2].min(0), *v[:, :2].max(0)); G = [g for g in HARD if g.intersects(b)]
     if G: U = shapely.union_all(G); shapely.prepare(U); m[np.unique(F[shapely.intersects(U, shapely.polygons(v[F][:, :, :2]))])] = True
     return m

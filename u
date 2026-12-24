@@ -49,6 +49,6 @@ case "$C" in
   progress) "$PY" "$G/tools/progress.py" ;;
   hm) "$PY" "$G/tools/hm.py" w/relief.npy "$OUT/heightmap_1m_16bit.png" ;;
   fas) a="$1"; [ -f "$ROOT/$a" ] && a="$ROOT/$a"; "$PY" "$G/tools/fas.py" "$a" "${@:2}" ;;
-  who|num|prof|sv|aero|plan|rec|plan_st|relmap|pz) "$PY" "$G/tools/$C.py" "$@" ;;
+  who|num|prof|sv|aero|over|pano|plan|rec|plan_st|relmap|pz) "$PY" "$G/tools/$C.py" "$@" ;;
   *) echo "Нет такой команды: $C"; sed -n '2,15p' "$ROOT/u"; exit 1 ;;
 esac

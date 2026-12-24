@@ -3,8 +3,8 @@
 import datetime, json, os, sys
 F = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../data/views.json')
 def load(): return json.load(open(F, encoding='utf8')) if os.path.exists(F) else {}
-def log(lon, lat, az, pt, shot, houses=(), note='', kind='street'):
-    J = load(); k = f'{lon:.6f},{lat:.6f},{az:.0f}'; e = J.setdefault(k, {}); e.update(pt=pt, kind=kind, shot=shot or e.get('shot', ''), seen=datetime.date.today().isoformat()); e['houses'] = sorted({*e.get('houses', []), *map(str, houses)}); e['note'] = note or e.get('note', ''); json.dump(J, open(F, 'w', encoding='utf8'), ensure_ascii=False, indent=0, sort_keys=True)
+def log(lon, lat, az, pt, shot, houses=(), note='', kind='street', key=None, cam=None):
+    J = load(); k = key or f'{lon:.6f},{lat:.6f},{az:.0f}'; e = J.setdefault(k, {}); e.pop('cam', 0); e.update(cam=cam) if cam and any(cam) else None; e.update(pt=pt, kind=kind, shot=shot or e.get('shot', ''), seen=datetime.date.today().isoformat()); e['houses'] = sorted({*e.get('houses', []), *map(str, houses)}); e['note'] = note or e.get('note', ''); json.dump(J, open(F, 'w', encoding='utf8'), ensure_ascii=False, indent=0, sort_keys=True)
 if __name__ == '__main__':
     if len(sys.argv) < 2: [print(k, v['shot'], v['kind'], 'домов', len(v['houses']), v['note']) for k, v in sorted(load().items(), key=lambda q: q[1]['seen'])[-25:]]
     else:

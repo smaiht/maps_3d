@@ -119,7 +119,7 @@ def measured(M, w, H, ops, mat, col, st, r, lod, z0=0., low=None):
         if k in 'wWan':
             x0, x1, y0, y1 = max(.03, x-ww/2), min(w.L-.03, x+ww/2), max(z0+.05, y), min(H-.05, y+h)
             if x1-x0 < .2 or y1-y0 < .2: continue
-            s = {**st, 'frame': C(o, st['frame'])}; s = {**s, 'div': o.get('div', 'B' if k == 'W' else s.get('div', 'T'))}; window(M, w, (x0+x1)/2, y0, x1-x0, y1-y0, {**s, 'case': None} if k == 'a' else s, r, lod)
+            s = {**st, 'frame': C(o, st['frame'])}; s = {**s, 'cc': st['c1']} if 'c1' in st and y0 < 2.2 else s; s = {**s, 'div': o.get('div', 'B' if k == 'W' else s.get('div', 'T'))}; window(M, w, (x0+x1)/2, y0, x1-x0, y1-y0, {**s, 'case': None} if k == 'a' else s, r, lod)
             if k == 'a':                                                                 # углы над аркой закрыты стеной
                 c, R_ = (x0+x1)/2, (x1-x0)/2; ri = min(R_, (y1-y0)*.4); T = [(c+R_*math.cos(t), y1-ri+ri*math.sin(t)) for t in np.linspace(0, math.pi, 9 if not lod else 5)]; d = -st['depth']
                 for (a0, b0), (a1, b1) in zip(T, T[1:]):
@@ -160,7 +160,11 @@ def measured(M, w, H, ops, mat, col, st, r, lod, z0=0., low=None):
         elif k == 'I': d = o.get('d', .3); q = min(ww, .3)/2; c = C(o, (.42, .38, .34)); M.box('paint', w.o, w.t, w.n, x-q, x+q, y, y+h*.55, d-q, d+q, c, back=True); M.box('paint', w.o, w.t, w.n, x-q*.5, x+q*.5, y+h*.55, y+h, d-q*.5, d+q*.5, c, back=True)      # шпиль, флагшток
         elif k == 'P':                                                                     # крыльцо: площадка с выносом d, верх по обмеру, ступени вниз до земли
             d = o.get('d', 1.2); c = C(o, (.66, .64, .6)); top = y+h; n_ = max(1, int(round(h/.16))); [M.box('concrete', w.o, w.t, w.n, x-ww/2-.28*j*(ww < 4), x+ww/2+.28*j*(ww < 4), z0-1.4, top-.16*j, 0, d+.3*j, c, bottom=False) for j in range(n_ if not lod else 1)]
-        elif k == 'b': M.box(o.get('m', 'paint'), w.o, w.t, w.n, x-ww/2, x+ww/2, y, y+h, 0, o.get('d', .06), C(o, (.93, .93, .9)))
+        elif k == 'b':
+            R_ = [(x-ww/2, x+ww/2, y, y+h)]
+            for a0, a1, b0, b1 in hole if o.get('d', .06) <= .06 else ():                    # тонкая обшивка обходит проёмы
+                R_ = [q for x0, x1, y0, y1 in R_ for q in ([(x0, x1, y0, y1)] if a1 <= x0 or a0 >= x1 or b1 <= y0 or b0 >= y1 else [(x0, a0, y0, y1), (a1, x1, y0, y1), (max(x0, a0), min(x1, a1), y0, b0), (max(x0, a0), min(x1, a1), b1, y1)]) if q[1]-q[0] > .01 and q[3]-q[2] > .01]
+            for x0, x1, y0, y1 in R_: M.box(o.get('m', 'paint'), w.o, w.t, w.n, x0, x1, y0, y1, 0, o.get('d', .06), C(o, (.93, .93, .9)))
 
 
 def window_box(M, w, x, y, ww, h, st, r):
@@ -285,6 +289,7 @@ def build(b, ctx):
         if 'pitch' in sv: pitch = float(sv['pitch'])
         if sv.get('case') in ('none', '0'): st['case'] = None
         if 'div' in sv: st['div'] = sv['div']
+        if 'c1' in sv: st['c1'] = rgb(sv['c1'])                                            # наличники первого этажа другого цвета
         if 'av' in sv: st['av'] = float(sv['av'])                                          # ширина белой обводки у окон с аркой
         if 'ov' in sv: ov = float(sv['ov'])
         if 'cw' in sv: st['cw'] = float(sv['cw'])                                          # ширина обрамления окна
@@ -429,7 +434,9 @@ def net(d):
     N = pickle.load(open(d+'/net.pkl', 'rb')); f = os.path.join(HERE, '..', 'data', 'outlines.json')
     if os.path.exists(f):
         Z = np.load(d+'/relief.npy', mmap_mode='r'); B = {b['id']: b for b in N['B']}
-        for i, o in json.load(open(f, encoding='utf8')).items():
+        OJ = json.load(open(f, encoding='utf8')); N['B'] = [b for b in N['B'] if not OJ.get(str(b['id']), {}).get('gone')]      # снесённые
+        for i, o in OJ.items():
+            if o.get('gone'): continue
             p = Polygon(o['p']); h = [float(Z[int(round(y))+3072, int(round(x))+3584]) for x, y in o['p']]; lo, hi = min(h), max(h); b = B.get(int(i))
             if b: b.update(g=p, lo=min(lo, b['lo']))
             else: N['B'].append(dict(id=int(i), t={'building': 'yes'}, g=p, z=lo+min(.62*(hi-lo), 1.9)+.3, lo=lo, hi=hi))
