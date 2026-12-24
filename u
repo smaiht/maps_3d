@@ -11,11 +11,12 @@
 #   near x,y,радиус       пересобрать только дома вокруг точки
 #   seen [точка дата "заметка"]   журнал просмотренных панорам;   progress   обновить PROGRESS.md
 #   hm                    карта высот 16 бит -> out/heightmap_1m_16bit.png
+#   aero lon,lat,азимут,наклон   какой дом где на воздушной панораме
 #   who num prof sv plan rec plan_st relmap pz   инструменты из game/src/tools, описание в начале каждого файла
 set -e
 ROOT="$(cd "$(dirname "$0")" && pwd)"; G="$ROOT/game/src"; PY="$ROOT/.venv/bin/python"; O="$ROOT/work/ustyug.json"; OUT="$ROOT/out"
 [ -x "$PY" ] && [ -f "$ROOT/work/g/g2.npz" ] || { echo "Сначала: bash setup.sh"; exit 1; }
-mkdir -p "$OUT"; cd "$ROOT/work/g"; C="$1"; [ -n "$C" ] || { sed -n '2,14p' "$ROOT/u"; exit 0; }; shift
+mkdir -p "$OUT"; cd "$ROOT/work/g"; C="$1"; [ -n "$C" ] || { sed -n '2,15p' "$ROOT/u"; exit 0; }; shift
 scene() { "$PY" "$G/ground.py" "$O" w --obs; "$PY" "$G/blend.py" w "$ROOT/work/tx" "$ROOT/work/trees3" "$OUT/$1.blend" --osm "$O" "${@:2}"; }
 houses() {
   "$PY" "$G/detail.py" "$O" w > detail.log 2>&1 & local d=$!
@@ -26,7 +27,7 @@ houses() {
 }
 case "$C" in
   build) [ -n "$1" ] || { echo "./u build ИМЯ"; exit 1; }
-    "$PY" "$G/heights.py" "$O" g2.npz w/hgt.json; "$PY" "$G/relief.py" "$O" dtm.npz w
+    "$PY" "$G/heights.py" "$O" g2.npz w/hgt.json; "$PY" "$G/relief.py" "$O" dtm.npz w; "$PY" "$G/ground.py" "$O" w --flat
     "$PY" "$G/ground.py" "$O" w > ground.log 2>&1 & g=$!; houses; wait $g || { tail -5 ground.log; exit 1; }; tail -1 ground.log
     "$PY" "$G/yards.py" "$O" w dtm.npz; scene "$1" --lods; echo "ГОТОВО out/$1.blend" ;;
   houses) [ -n "$1" ] || { echo "./u houses ИМЯ"; exit 1; }
@@ -48,6 +49,6 @@ case "$C" in
   progress) "$PY" "$G/tools/progress.py" ;;
   hm) "$PY" "$G/tools/hm.py" w/relief.npy "$OUT/heightmap_1m_16bit.png" ;;
   fas) a="$1"; [ -f "$ROOT/$a" ] && a="$ROOT/$a"; "$PY" "$G/tools/fas.py" "$a" "${@:2}" ;;
-  who|num|prof|sv|plan|rec|plan_st|relmap|pz) "$PY" "$G/tools/$C.py" "$@" ;;
-  *) echo "Нет такой команды: $C"; sed -n '2,14p' "$ROOT/u"; exit 1 ;;
+  who|num|prof|sv|aero|plan|rec|plan_st|relmap|pz) "$PY" "$G/tools/$C.py" "$@" ;;
+  *) echo "Нет такой команды: $C"; sed -n '2,15p' "$ROOT/u"; exit 1 ;;
 esac

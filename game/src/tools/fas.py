@@ -8,14 +8,14 @@
        C1865               разрезать контур поперёк стены на этом x, дальше части зовутся ID/1, ID/2 (с запада на восток)
        H900,75             пиксель карниза -> высота стены
        w255,370,345,475    проём x0,y0,x1,y1; +440+575 повторить с центром на этих x. Виды: w окно, W витрина, a окно с аркой, n узкое, e пустой проём стройки, d дверь, D двойная дверь, G ворота, R перила балкона (^вынос), M домик на крыше,
-                           A аттик дугой, V аттик треугольником (b для прямого), I шпиль или флагшток (^отступ от стены), P крыльцо: рамка от верха площадки до земли, ^вынос площадки, ступени сами
+                           A аттик дугой, V аттик треугольником (b для прямого), I шпиль или флагшток (^отступ от стены), U барабан с куполом (^отступ внутрь), P крыльцо: рамка от верха площадки до земли, ^вынос площадки, ступени сами
        d#5b3a28:x0,y0,...  цвет; b#ffffff^.2:x0,y0,x1,y1  накладка (вывеска, пилястра, пояс, козырёк), ^вынос в метрах
 Земля: Tbirch,14:240,550   ствол у земли, высота; + так же. Виды: linden birch spruce shrub poplar pine willow rowan
        Ziron#222222,1.1:500,490;700,490    забор по точкам у земли: iron prof boards picket mesh wall
        Sasphalt:x,y;x,y;x,y   покрытие площадки многоугольником: asphalt gravel dirt concrete paving
        Obeton:285,622      столб у земли: beton или wood
        Qasphalt,9          полоса покрытия шириной 9 м по оси ближайшей улицы
-       K                   в пределах видимости стереть условные деревья, заборы, сараи и поленницы (до 35 м, K50 до 50 м)
+       K                   в пределах видимости стереть условные деревья, заборы, сараи и поленницы (до 35 м, K50 до 50 м); K:x,y;x,y;x,y то же внутри многоугольника, для вида с воздуха
 Повторный запуск с той же точки заменяет прежние записи этой точки. hc=2.5 высота камеры, снято=2025-08 дата панорамы для журнала. ? в конце: только показать."""
 import os as _os; _ROOT = _os.path.abspath(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../..'))
 import sys, json, math, pickle, re, numpy as np, shapely
@@ -77,6 +77,7 @@ def main(a=None):
             g = body_of(b['g']); walls = BG.walls_of(Polygon(BG.bc.ccw(BG.bc.ring(g.exterior.coords)))); say.append(f'  {cur} новый контур {np.hypot(*(p1-p0)):.1f} x {float(q):.1f} м, до фасада {np.hypot(*((p0+p1)/2-C)):.1f} м'); dry or json.dump(OJ, open(OF, 'w', encoding='utf8'), indent=0); continue
         if it[0] == 'C':                                                                    # разрез контура поперёк стены в этом месте
             w, u, _ = wall(float(it[1:]), 300); q = w.o+w.t*u; PJ.setdefault(cur, []).append([[round(float(c), 2) for c in q], [round(float(c), 2) for c in q-w.n*10]]); say.append(f'  {cur} разрез на {u:.1f} м стены, части: '+', '.join(f'{cur}/{k+1} {p.area:.0f} м2' for k, p in enumerate(BG.split(b['g'], PJ[cur])))); dry or json.dump(PJ, open(PF, 'w', encoding='utf8'), indent=0); continue
+        if it[:2] == 'K:': gnew.append(dict(k='clear', p=[[round(float(c), 1) for c in ground(*map(float, q.split(',')))] for q in it[2:].split(';')])); continue
         if it[0] == 'K': cap = float(it[1:] or 35); gnew.append(dict(k='clear', p=[[round(float(q), 1) for q in p] for p in sector(C, az, span, cap, N)])); continue
         m = re.match(r'^([A-Za-z]+)(#[0-9a-fA-F]{6})?(?:=([^:^]+))?(?:\^([\d.]+))?(?:,([\d.]+))?:?(.*)$', it); k, col, txt, dep, hh, rest = m.groups()
         if hh and k[0] not in 'TZSQO' or k in ('E', 'H') or not col and not dep and not txt and k[0] not in 'TZSQO': rest = it[len(k):].lstrip(':')

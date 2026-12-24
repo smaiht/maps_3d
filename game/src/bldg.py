@@ -137,8 +137,9 @@ def measured(M, w, H, ops, mat, col, st, r, lod, z0=0., low=None):
             for z in (y+.04, y+h-.04): M.box('iron', w.o, w.t, w.n, x-ww/2, x+ww/2, z, z+.04, d-.04, d, c, back=True); [M.box('iron', w.o, w.t, w.n, x+s-.02, x+s+.02, z, z+.04, 0, d, c, back=True) for s in (-ww/2, ww/2)]
             for s in (-ww/2, ww/2): [M.box('iron', w.o, w.t, w.n, x+s-.009, x+s+.009, y, y+h, q, q+.018, c, back=True) for q in np.arange(.1, d-.05, .16)]
         elif k == 'M':                                                                     # домик на крыше над стеной: чердачное окно, мезонин
-            t_ = max(y+h, H+.6); g_ = ww*.22; M.box(mat, w.o, w.t, w.n, x-ww/2, x+ww/2, H-.4, t_, -3.2, -.25, C(o, col), bottom=False); A, B, T = P(x-ww/2-.2, t_, -.05), P(x+ww/2+.2, t_, -.05), P(x, t_+g_, -.05); A2, B2, T2 = P(x-ww/2-.2, t_, -4.), P(x+ww/2+.2, t_, -4.), P(x, t_+g_, -4.); roof_slope(M, 'seam', (.8, .84, .88), (A, A2, T2, T), .06); roof_slope(M, 'seam', (.8, .84, .88), (B2, B, T, T2), .06); M.face(mat, (P(x-ww/2, t_, -.25), P(x+ww/2, t_, -.25), P(x, t_+g_, -.25)), C(o, col))
-            if not lod: a, b, za, zb = x-ww*.24, x+ww*.24, H+(t_-H)*.3, t_-.12; M.box('paint', w.o, w.t, w.n, a-.07, b+.07, za-.07, zb+.07, -.25, -.2, (.94, .93, .9)); M.face('glass', (P(a, za, -.19), P(b, za, -.19), P(b, zb, -.19), P(a, zb, -.19)), (1, 1, 1), ((.02, .02), (.23, .02), (.23, .48), (.02, .48)))
+            t_ = max(y+h, H+.6); g_ = ww*.22; M.box(mat, w.o, w.t, w.n, x-ww/2, x+ww/2, H-.4, t_, -3.2, -.25, C(o, col), bottom=False); A, B, T = P(x-ww/2-.2, t_, -.05), P(x+ww/2+.2, t_, -.05), P(x, t_+g_, -.05); A2, B2, T2 = P(x-ww/2-.2, t_, -4.), P(x+ww/2+.2, t_, -4.), P(x, t_+g_, -4.); rm = st.get('roofm', ('seam', (.8, .84, .88))); roof_slope(M, *rm, (A, A2, T2, T), .06); roof_slope(M, *rm, (B2, B, T, T2), .06); M.face(mat, (P(x-ww/2, t_, -.25), P(x+ww/2, t_, -.25), P(x, t_+g_, -.25)), C(o, col))
+            nw = 1 if ww < 3.2 else int(round(ww/1.75))                                      # широкий домик это мезонин: окон несколько
+            for xw in [x+ww*((j+.5)/nw-.5) for j in range(nw)] if not lod else (): hw = min(ww*.24, .55) if nw > 1 else ww*.24; a, b, za, zb = xw-hw, xw+hw, H+(t_-H)*.3, t_-.12; M.box('paint', w.o, w.t, w.n, a-.07, b+.07, za-.07, zb+.07, -.25, -.2, (.94, .93, .9)); M.face('glass', (P(a, za, -.19), P(b, za, -.19), P(b, zb, -.19), P(a, zb, -.19)), (1, 1, 1), ((.02, .02), (.23, .02), (.23, .48), (.02, .48)))
         elif k == 'e':                                                                     # пустой проём стройки или заброшенного дома
             a, b, c, e = max(.03, x-ww/2), min(w.L-.03, x+ww/2), max(z0+.05, y), min(H-.05, y+h); d = -.38; M.face('soil', (P(a, c, d), P(b, c, d), P(b, e, d), P(a, e, d)), (.05, .05, .05)); [M.face(mat, q, tuple(.7*v for v in col)) for q in ((P(a, c), P(b, c), P(b, c, d), P(a, c, d)), (P(b, c), P(b, e), P(b, e, d), P(b, c, d)), (P(b, e), P(a, e), P(a, e, d), P(b, e, d)), (P(a, e), P(a, c), P(a, c, d), P(a, e, d)))]
         elif k == 't' and not lod:                                                         # надпись
@@ -151,6 +152,11 @@ def measured(M, w, H, ops, mat, col, st, r, lod, z0=0., low=None):
             d = o.get('d', .3); c = C(o, (.93, .93, .9)); k0 = y+h*(.3 if k == 'A' else .12); T = [(x+ww/2*math.cos(t), k0+(y+h-k0)*math.sin(t)) for t in np.linspace(0, math.pi, 13 if not lod else 7)] if k == 'A' else [(x+ww/2, k0), (x, y+h), (x-ww/2, k0)]; T = [(x+ww/2, y), *T, (x-ww/2, y)]; q0, q1 = (.02, d) if d > 0 else (d, 0)
             M.face('paint', [P(a, b, q1) for a, b in T], c); M.face('paint', [P(a, b, q0-.25) for a, b in T[::-1]], c)
             for (a0, b0), (a1, b1) in zip(T, T[1:]): M.face('seam' if b0 != b1 and a0 != a1 else 'paint', (P(a0, b0, q1), P(a0, b0, q0-.25), P(a1, b1, q0-.25), P(a1, b1, q1)), (.8, .82, .84) if a0 != a1 else c)
+        elif k == 'U':                                                                     # барабан с куполом: рамка от верха купола до низа барабана, ^отступ центра внутрь дома
+            R_, d = ww/2, -o.get('d', 3.); c = C(o, col); zc = y+h-R_*.95; G = lambda t, q, z: P(x+R_*q*math.cos(t), z, d+R_*q*math.sin(t)); n_ = 20 if not lod else 10; an = np.linspace(0, 2*math.pi, n_+1); lat = np.linspace(0, math.pi/2, 6 if not lod else 4)
+            for t0_, t1_ in zip(an, an[1:]):
+                M.face('plaster', (G(t1_, 1, y), G(t0_, 1, y), G(t0_, 1, zc), G(t1_, 1, zc)), c); M.face('paint', (G(t1_, 1.08, zc-.25), G(t0_, 1.08, zc-.25), G(t0_, 1.08, zc), G(t1_, 1.08, zc)), c); M.face('paint', (G(t1_, 1.08, zc), G(t0_, 1.08, zc), G(t0_, 1, zc), G(t1_, 1, zc)), c); M.face('paint', (G(t0_, 1.08, zc-.25), G(t1_, 1.08, zc-.25), G(t1_, 1, zc-.25), G(t0_, 1, zc-.25)), c)
+                for a, b in zip(lat, lat[1:]): q0, q1, h0, h1 = math.cos(a), math.cos(b), zc+R_*.95*math.sin(a), zc+R_*.95*math.sin(b); M.face('seam', (G(t1_, q0, h0), G(t0_, q0, h0), G(t0_, q1, h1), G(t1_, q1, h1)) if q1 > 1e-6 else (G(t1_, q0, h0), G(t0_, q0, h0), G(t0_, 0, h1)), (.8, .84, .88))
         elif k == 'I': d = o.get('d', .3); q = min(ww, .3)/2; c = C(o, (.42, .38, .34)); M.box('paint', w.o, w.t, w.n, x-q, x+q, y, y+h*.55, d-q, d+q, c, back=True); M.box('paint', w.o, w.t, w.n, x-q*.5, x+q*.5, y+h*.55, y+h, d-q*.5, d+q*.5, c, back=True)      # шпиль, флагшток
         elif k == 'P':                                                                     # крыльцо: площадка с выносом d, верх по обмеру, ступени вниз до земли
             d = o.get('d', 1.2); c = C(o, (.66, .64, .6)); top = y+h; n_ = max(1, int(round(h/.16))); [M.box('concrete', w.o, w.t, w.n, x-ww/2-.28*j*(ww < 4), x+ww/2+.28*j*(ww < 4), z0-1.4, top-.16*j, 0, d+.3*j, c, bottom=False) for j in range(n_ if not lod else 1)]
@@ -288,6 +294,7 @@ def build(b, ctx):
     if rc is None and 'roof' not in ob and kind in ('house', 'town') and not seen:           # где сверху не смотрел, доли как в осмотренных кварталах
         cut = (.60, .78) if kind == 'house' else (.45, .80); rc = 's' if q9[0] < cut[0] else 'g' if q9[0] < cut[1] else 'krdnbkdo'[int(q9[1]*8)]
     if rc: rmat, rcol, flat_ = roofing(rc, q9[2], kind); shape = 'flat' if flat_ and kind not in ('house',) else ('hip' if rect else 'multi') if shape == 'flat' and not flat_ and kind in ('block', 'big') and rc in 'grdnbkto' else shape; pitch = min(pitch, .38) if kind in ('block', 'big') else pitch; ov = .5 if kind in ('block', 'big') and shape != 'flat' else ov
+    st['roofm'] = (rmat, rcol)
     if hg and hg[1] > .72 and p.area > 240 and hg[0] > 4.4*max(1, n-.6):                    # высота этажа по съёмке
         if kind in ('town', 'house') and n > 1: fh = .35*fh+.65*float(np.clip((hg[0]-.8-.17*pitch*min(W, 16))/n, 2.7, 4.0))
         elif kind in ('ind', 'big'): fh = float(np.clip(hg[0]-.4, 3.2, 15))/n
@@ -441,13 +448,13 @@ def pack(M):
 def split(g, cuts):
     """Контур, который на деле несколько домов: режется прямыми из data/parts.json, части с запада на восток, номера ID/1, ID/2..."""
     P = [g]
-    for a, b in cuts: a, b = np.array(a, float), np.array(b, float); u = (b-a)/np.hypot(*(b-a)); l = LineString([a-u*200, b+u*200]); P = [q for p in P for q in shapely.get_parts(shapely.ops.split(p, l)) if q.area > 2]
+    for a, b in cuts: a, b = np.array(a, float), np.array(b, float); u = (b-a)/np.hypot(*(b-a)); l = LineString([a-u*200, b+u*200]); P = [q for p in P for q in shapely.get_parts(shapely.ops.split(p, l)) if q.area > 6]
     return sorted(P, key=lambda q: q.centroid.x)
 
 
-def joined(b, cuts, ctx):
+def joined(b, cuts, ctx, only=None):
     """Дом из частей: каждая со своими записями, меш общий."""
-    R = [build({**b, 'g': p, 'key': f"{b['id']}/{k+1}"}, ctx) for k, p in enumerate(split(b['g'], cuts))]; c0 = R[0][3]; LV = []
+    R = [build({**b, 'g': p, 'key': f"{b['id']}/{k+1}"}, ctx) for k, p in enumerate(split(b['g'], cuts)) if not only or k+1 in only]; c0 = R[0][3]; LV = []
     for l in range(3):
         M = Mesh()
         for _, L, _, c in R: q = L[l]; d = c-c0; M.v += [(p[0]+d[0], p[1]+d[1], p[2]) for p in q.v]; M.f += [tuple(j+M.n for j in f) for f in q.f]; M.uv += q.uv; M.m += q.m; M.c += q.c; M.n += q.n
@@ -458,7 +465,9 @@ def joined(b, cuts, ctx):
 def one(i):
     b = G_['B'][i]
     try:
-        kind, LV, info, c0 = church(b, G_) if i in G_['LM'].CHURCHES else joined(b, G_['PARTS'][str(i)], G_) if str(i) in G_['PARTS'] else build(b, G_); return i, dict(o=(*c0, b['z']), lods=[pack(m) for m in LV], info=info, t=b['t'])
+        kind, LV, info, c0 = church(b, G_) if i in G_['LM'].CHURCHES else joined(b, G_['PARTS'][str(i)], G_) if str(i) in G_['PARTS'] else build(b, G_); R = dict(o=(*c0, b['z']), lods=[pack(m) for m in LV], info=info, t=b['t']); pl = G_['SV'].get(str(i), {}).get('plus')
+        if pl and str(i) in G_['PARTS']: _, L_, _, c_ = joined(b, G_['PARTS'][str(i)], G_, {int(q) for q in pl.split('+')}); R['plus'] = (pack(L_[0]), (*c_, b['z']))      # крылья, которых нет в старой подробной модели проспекта
+        return i, R
     except Exception as e: import traceback; return i, traceback.format_exc(limit=-2)
 
 

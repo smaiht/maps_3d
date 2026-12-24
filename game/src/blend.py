@@ -70,7 +70,7 @@ def material(k):
         if tint > 1: b = s.n('ShaderNodeBrightContrast') if 0 else None; col = s.mix(col, (tint, tint, tint), 1., 'MULTIPLY')
     h = s.n('ShaderNodeHueSaturation'); s.l(col, h.inputs['Color']); s.l(s.f('MULTIPLY', mac, DIM.get(k, 1.)), h.inputs['Value']); nor = r = None
     if n: nor, r = s.nrm(s.tex(n, uv, 1/size, True), ns)
-    return s.set(h.outputs[0], ROUGH.get(k) or (r if r and k not in ('paint', 'trim', 'zinc', 'metal', 'soffit') else .55), nor, met)
+    return s.set(h.outputs[0], ROUGH.get(k) or (r if r and k not in ('paint', 'trim', 'zinc', 'metal', 'soffit') else .55), nor, met, spec=.18 if k in ('prof', 'seam', 'slate') else None)
 
 
 def dirt_road(s, p, n1, n2, k):
@@ -192,8 +192,10 @@ def houses():
         if not inr(x, y): continue
         t = h['t']; ad = ' '.join(q for q in (t.get('addr:street'), t.get('addr:housenumber')) if q); nm = f"Дом {ad or t.get('name') or 'без адреса'} #{i}"
         for l, c in enumerate(C):
-            if l == 0 and i in own: continue
-            p = h['lods'][l]; k = len(p['v']); vq, vi = weld(p['v']); me = mesh(nm+('' if l == 0 else f' LOD{l}'), vq, vi.ravel(), p['n'], p['mi'], [material(m if l < 2 else {'wall': 'plaster', 'roof': 'seam'}.get(m, m)) for m in p['mats']], uv=p['uv'], col=np.column_stack([np.clip(p['c'], 0, 1).repeat(p['n'], 0), np.ones(k)])); me.validate() if 0 else None; o = obj(me.name, me, c, (x, y, z)); ns[l] += len(p['n'])
+            if l == 0 and i in own and 'plus' not in h: continue
+            p = h['lods'][l]
+            if l == 0 and i in own: p, (x, y, z) = h['plus']; nm += ' крылья'
+            k = len(p['v']); vq, vi = weld(p['v']); me = mesh(nm+('' if l == 0 else f' LOD{l}'), vq, vi.ravel(), p['n'], p['mi'], [material(m if l < 2 else {'wall': 'plaster', 'roof': 'seam'}.get(m, m)) for m in p['mats']], uv=p['uv'], col=np.column_stack([np.clip(p['c'], 0, 1).repeat(p['n'], 0), np.ones(k)])); me.validate() if 0 else None; o = obj(me.name, me, c, (x, y, z)); ns[l] += len(p['n'])
             if l == 0: o['osm'] = str(i); o['адрес'] = ad; o['этажей'] = float(h['info'].get('fl', 0) or 0); o['высота_м'] = float(h['info'].get('h', 0)); o['осмотрен'] = bool(h['info'].get('seen')) or o['osm'] in SEEN; [o.__setitem__('название', t['name']) for _ in (1,) if t.get('name')]
     say('дома', len(H), ns); cd = coll('Советский проспект подробно')
     for key, q in DT.items():

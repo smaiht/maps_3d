@@ -72,11 +72,23 @@ def lay(parts):
     return {k: a for k, a in out.items() if len(a)}
 
 
+def flat(d, fresh=False):
+    """Рельеф под увиденными площадками ровный: съёмка со спутника даёт там бугры до метра от деревьев и домов. relief0.npy исходный, relief.npy с правкой."""
+    a, b = d+'/relief0.npy', d+'/relief.npy'
+    if fresh or not os.path.exists(a): Z = np.load(b); np.save(a, Z)
+    else: Z = np.load(a)
+    H = shapely.STRtree(HB := [q['g'] for q in pickle.load(open(d+'/net.pkl', 'rb'))['B']]); A = shapely.union_all([g for _, g in obs.AREA]) if obs.AREA else Polygon(); S = 6.
+    for g in shapely.get_parts(A.buffer(4)) if obs.AREA else ():                             # каждое пятно своим окном
+        x0, y0, x1, y1 = (int(q) for q in g.bounds); i0, j0, i1, j1 = max(0, y0-Y0-20), max(0, x0-X0-20), min(NY, y1-Y0+21), min(NX, x1-X0+21); W = Z[i0:i1, j0:j1].astype('f8'); xs, ys = np.meshgrid(np.arange(j0, j1)+X0, np.arange(i0, i1)+Y0); near = [HB[k].buffer(1.) for k in H.query(box(x0-20, y0-20, x1+20, y1+20))]; ok = np.ones(W.shape) if not near else 1.-shapely.contains_xy(shapely.union_all(near), xs, ys)
+        B = lambda q: cv2.GaussianBlur(q, (0, 0), S, borderType=cv2.BORDER_REPLICATE); den = B(ok); sm = np.where(den > .03, B(W*ok)/np.maximum(den, .03), W); inn = shapely.contains_xy(A, xs, ys).astype('f8'); w = np.clip(cv2.GaussianBlur(cv2.dilate(inn, np.ones((3, 3))), (0, 0), 1.6)*1.3, 0, 1); w = w*w*(3-2*w); Z[i0:i1, j0:j1] = W*(1-w)+sm*w
+    np.save(d+'/relief_.npy', Z); os.replace(d+'/relief_.npy', b)
+
+
 def signs():
     """Плитка -> отпечаток её площадок: пересчитывать только изменившиеся."""
     import hashlib; S = {}
     for t, g in obs.AREA:
-        x0, y0, x1, y1 = g.bounds if not g.is_empty else (0, 0, -1, -1)
+        x0, y0, x1, y1 = g.buffer(7).bounds if not g.is_empty else (0, 0, -1, -1)
         for i in range(int((y0-Y0)//TS), int((y1-Y0)//TS)+1):
             for j in range(int((x0-X0)//TS), int((x1-X0)//TS)+1): S.setdefault(f'{i},{j}', []).append((t, g.wkt))
     return {k: hashlib.md5(repr(v).encode()).hexdigest() for k, v in S.items()}
@@ -150,9 +162,11 @@ def cover(osm, N):
 
 def main():
     t0 = time.time(); say = lambda *a: print(round(time.time()-t0, 1), *a, flush=True); osm, d = sys.argv[1:3]; only = [tuple(map(int, q.split(','))) for q in sys.argv[3:] if ',' in q]; os.makedirs(d+'/ground', exist_ok=True); os.environ['USTYUG_OSM'] = osm; S1 = signs(); sf = d+'/ground/obs.json'
+    if '--flat' in sys.argv: return flat(d, True)
     if '--obs' in sys.argv:                                                                # только плитки, где изменились площадки
         S0 = json.load(open(sf)) if os.path.exists(sf) else {}; only = [tuple(map(int, k.split(','))) for k in {*S0, *S1} if S0.get(k) != S1.get(k)]
         if not only: return
+        flat(d)
         if len(only) < 5: init(d, osm); [tile((d, *k)) for k in only]; json.dump(S1, open(sf, 'w')); say('земля заново, плиток', len(only)); return
     if '--reuse' not in sys.argv and '--obs' not in sys.argv:
         N = pickle.load(open(d+'/net.pkl', 'rb')); N['d'] = d; N['hole'] = patch(); L, D = partition(osm, N, N['hole']); pickle.dump((L, D), open(d+'/part.pkl', 'wb')); say('полигоны', {k: round(v.area) for k, v in L.items()}); np.save(d+'/cover.npy', cover(osm, N)); pickle.dump(N, open(d+'/net.pkl', 'wb')); say('покрытие')
