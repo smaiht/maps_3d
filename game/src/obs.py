@@ -58,23 +58,3 @@ def nograss(v, F):
     m = np.zeros(len(v), bool); b = shapely.box(*v[:, :2].min(0), *v[:, :2].max(0)); G = [g for _, g in AREA if g.intersects(b)]
     if G: U = shapely.union_all(G); shapely.prepare(U); m[np.unique(F[shapely.intersects(U, shapely.polygons(v[F][:, :, :2]))])] = True
     return m
-
-
-def patches(gz, step=1.5):
-    """Площадки кусочками по сетке, чтобы лежали по рельефу. -> вид, вершины, треугольники"""
-    import mapbox_earcut as ec; done = Polygon()
-    for t, g in AREA[::-1]:                                                                 # позже записанное сверху
-        g = g.difference(done); done = done.union(g); V, F, n, low = [], [], 0, []; x0, y0, x1, y1 = g.bounds if not g.is_empty else (0, 0, 0, 0)
-        for x in np.arange(x0, x1, step):
-            for y in np.arange(y0, y1, step):
-                for p in shapely.get_parts(shapely.clip_by_rect(g, x, y, x+step, y+step)):
-                    if p.geom_type != 'Polygon' or p.area < 1e-3: continue
-                    v = np.asarray(shapely.geometry.polygon.orient(Polygon(p.exterior)).exterior.coords)[:-1, :2]; ix = ec.triangulate_float64(v, np.array([len(v)], np.uint32)).reshape(-1, 3); a, b = v[ix[:, 1]]-v[ix[:, 0]], v[ix[:, 2]]-v[ix[:, 0]]; s = a[:, 0]*b[:, 1]-a[:, 1]*b[:, 0]; ix[s < 0] = ix[s < 0][:, ::-1]; V.append(v); F.append(ix+n); n += len(v)
-        for p in shapely.get_parts(g) if V else []:                                          # край уходит в землю
-            for q in (p.exterior, *p.interiors) if p.geom_type == 'Polygon' else ():
-                c = shapely.get_coordinates(shapely.segmentize(q, step)); SK = np.concatenate([c, c]); m = len(c); V.append(SK); F.append(np.concatenate([[(n+j, n+m+j, n+m+j+1), (n+j, n+m+j+1, n+j+1)] for j in range(m-1)])); low.append((n+m, n+2*m)); n += 2*m
-        if V:
-            V = np.concatenate(V); Zv = np.array([gz(*q)+.06 for q in V])
-            for a_, b_ in low: Zv[a_:b_] -= .4
-            yield t, np.column_stack([V, Zv]), np.concatenate(F); continue
-        if 0: yield t, np.column_stack([V, [gz(*q)+.06 for q in V]]), np.concatenate(F)

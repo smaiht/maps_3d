@@ -6,7 +6,7 @@ from concurrent.futures import ProcessPoolExecutor
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import unary_union
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.join(HERE, '..', '..', 'src'), os.path.join(HERE, '..', '..', 'v3', 'src')]
-import build_city as bc, roads as RD
+import build_city as bc, roads as RD, obs
 from relief import Grid, X0, Y0, NX, NY, kerbed
 from dem import raster
 TS = 256; SURFS = ['asphalt', 'concrete', 'paving', 'planks', 'gravel', 'sand', 'dirt']; CLS = ['ground', 'bed']+SURFS+['kerb', 'f_asphalt', 'f_concrete', 'f_paving', 'f_planks', 'f_gravel', 'f_sand', 'f_dirt', 'ballast', 'pad']
@@ -59,9 +59,32 @@ def zfun(G, F, W):
     return z
 
 
+def lay(parts):
+    """Увиденные площадки (data/ground.json) вырезаются из прежних покрытий: записанное позже сверху, дома и вода не тронуты."""
+    if not obs.AREA: return parts
+    done = Polygon(); top = {}
+    for t, g in obs.AREA[::-1]: top.setdefault('f_'+t, []).append(g.difference(done)); done = done.union(g)
+    near = lambda k: [parts[k][j] for j in shapely.STRtree(parts[k]).query(done, 'intersects')] if k in parts else []; keep = shapely.union_all(near('bed')+near('pad')); out = {}
+    for k, a in parts.items():
+        if k in ('bed', 'pad'): out[k] = a; continue
+        j = shapely.STRtree(a).query(done, 'intersects'); q = shapely.get_parts(shapely.difference(a[j], done)); out[k] = np.concatenate([np.delete(a, j), q[(shapely.get_type_id(q) == 3) & (shapely.area(q) > .05)]])
+    for k, a in top.items(): q = shapely.get_parts(shapely.set_precision(shapely.union_all(a).difference(keep), .01)); out[k] = np.concatenate([out.get(k, np.array([], object)), q[(shapely.get_type_id(q) == 3) & (shapely.area(q) > .05)]])
+    return {k: a for k, a in out.items() if len(a)}
+
+
+def signs():
+    """Плитка -> отпечаток её площадок: пересчитывать только изменившиеся."""
+    import hashlib; S = {}
+    for t, g in obs.AREA:
+        x0, y0, x1, y1 = g.bounds if not g.is_empty else (0, 0, -1, -1)
+        for i in range(int((y0-Y0)//TS), int((y1-Y0)//TS)+1):
+            for j in range(int((x0-X0)//TS), int((x1-X0)//TS)+1): S.setdefault(f'{i},{j}', []).append((t, g.wkt))
+    return {k: hashlib.md5(repr(v).encode()).hexdigest() for k, v in S.items()}
+
+
 G_ = {}; HOLE = [Polygon()]
 def init(d, osm):
-    N = pickle.load(open(d+'/net.pkl', 'rb')); Z = np.load(d+'/relief.npy', mmap_mode='r'); L, D = pickle.load(open(d+'/part.pkl', 'rb')); parts = {k: shapely.get_parts(L[k]) for k in L if not L[k].is_empty}; ln = np.array([q for k in L if k != 'pad' for q in lines_of(L[k])]+lines_of(L['pad']), object); dl = np.array([q for q in shapely.get_parts(D) for q in shapely.get_parts(q)], object)
+    N = pickle.load(open(d+'/net.pkl', 'rb')); Z = np.load(d+'/relief.npy', mmap_mode='r'); L, D = pickle.load(open(d+'/part.pkl', 'rb')); parts = lay({k: shapely.get_parts(L[k]) for k in L if not L[k].is_empty}); ln = np.array([q for k in sorted(parts, key=lambda k: k == 'pad') for q in shapely.get_parts(shapely.boundary(parts[k])) if q.length > .02], object); dl = np.array([q for q in shapely.get_parts(D) for q in shapely.get_parts(q)], object)
     HOLE[0] = N['hole']; shapely.prepare(HOLE[0]); G_.update(N=N, Z=Z, G=Grid(Z), F=RD.Field(N['S']), parts={k: (p, shapely.STRtree(p)) for k, p in parts.items()}, ln=ln, lt=shapely.STRtree(ln), dl=dl, dt=shapely.STRtree(dl), hole=N['hole'], cov=np.load(d+'/cover.npy', mmap_mode='r'))
     c = np.concatenate([np.column_stack([N['X'][w['i']], np.zeros(len(w['i']))]) for w in N['W'] if drive(w)]); G_['cl'] = c[:, :2]; G_['ax'] = np.array([LineString(N['X'][w['i']]) for w in N['W'] if drive(w) and len(w['i']) > 1], object); G_['at'] = shapely.STRtree(G_['ax']); G_['z'] = zfun(G_['G'], G_['F'], N['W'])
 
@@ -126,14 +149,19 @@ def cover(osm, N):
 
 
 def main():
-    t0 = time.time(); say = lambda *a: print(round(time.time()-t0, 1), *a, flush=True); osm, d = sys.argv[1:3]; only = [tuple(map(int, q.split(','))) for q in sys.argv[3:] if ',' in q]; os.makedirs(d+'/ground', exist_ok=True); os.environ['USTYUG_OSM'] = osm
-    if '--reuse' not in sys.argv:
+    t0 = time.time(); say = lambda *a: print(round(time.time()-t0, 1), *a, flush=True); osm, d = sys.argv[1:3]; only = [tuple(map(int, q.split(','))) for q in sys.argv[3:] if ',' in q]; os.makedirs(d+'/ground', exist_ok=True); os.environ['USTYUG_OSM'] = osm; S1 = signs(); sf = d+'/ground/obs.json'
+    if '--obs' in sys.argv:                                                                # только плитки, где изменились площадки
+        S0 = json.load(open(sf)) if os.path.exists(sf) else {}; only = [tuple(map(int, k.split(','))) for k in {*S0, *S1} if S0.get(k) != S1.get(k)]
+        if not only: return
+        if len(only) < 5: init(d, osm); [tile((d, *k)) for k in only]; json.dump(S1, open(sf, 'w')); say('земля заново, плиток', len(only)); return
+    if '--reuse' not in sys.argv and '--obs' not in sys.argv:
         N = pickle.load(open(d+'/net.pkl', 'rb')); N['d'] = d; N['hole'] = patch(); L, D = partition(osm, N, N['hole']); pickle.dump((L, D), open(d+'/part.pkl', 'wb')); say('полигоны', {k: round(v.area) for k, v in L.items()}); np.save(d+'/cover.npy', cover(osm, N)); pickle.dump(N, open(d+'/net.pkl', 'wb')); say('покрытие')
     J = [(d, i, j) for i in range(NY//TS) for j in range(NX//TS) if not only or (i, j) in only]; n = 0
     with ProcessPoolExecutor(int(os.environ.get('USTYUG_JOBS', 4)), mp_context=__import__('multiprocessing').get_context('spawn'), initializer=init, initargs=(d, osm)) as ex:
         for k, r in enumerate(ex.map(tile, J, chunksize=1 if only else 3)):
             n += r[2]; print(r, round(time.time()-t0, 1), flush=True) if only else None
             if k % 100 == 99: say(k+1, 'плиток, треугольников', n)
+    if not only or '--obs' in sys.argv: json.dump(S1, open(sf, 'w'))
     say('готово, треугольников', n)
 
 

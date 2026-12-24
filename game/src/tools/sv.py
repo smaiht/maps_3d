@@ -1,5 +1,5 @@
 """Записать увиденное в панораме: sv.py 'улица|номер|fl|mat|wall|roof[|ключ=знач,...]' ...   или id:число вместо улица|номер. mat: b доски l бревно s сайдинг p штукатурка k кирпич
-ключи: n окон по фасаду, cc цвет наличника, frame цвет рам, pl цоколь, case none|wood|trim, shape gable|hip|flat, gd=1 фронтон на улицу, gd=0 конёк вдоль улицы, rot=1 конёк поперёк, pitch, mez=1 мезонин, por=0..1 крыльцо-сени с улицы, dr=0..1 дверь с улицы, fh высота этажа, ph видимая высота цоколя над землёй (.1 у витрин), cw ширина обрамления окна, kar=0 без белого карниза и пояса; крыша может быть цветом #74594c, ww wh окно, kind house|town|block|shed|garage|ind|big"""
+ключи: n окон по фасаду, cc цвет наличника, frame цвет рам, pl цоколь, case none|wood|trim, shape gable|hip|flat, gd=1 фронтон на улицу, gd=0 конёк вдоль улицы, rot=1 конёк поперёк, pitch, mez=1 мезонин, por=0..1 крыльцо-сени с улицы, dr=0..1 дверь с улицы, fh высота этажа, ph видимая высота цоколя над землёй (.1 у витрин), cw ширина обрамления окна, kar=0 без белого карниза и пояса, w1 m1 h1 цвет, материал и высота верха первого этажа, если низ другой; lf=1 низ другой только с улицы, sw sm цвет и материал боков, av ширина белой обводки окон с аркой, ov вынос крыши; крыша может быть цветом #74594c, ww wh окно, kind house|town|block|shed|garage|ind|big"""
 import os as _os; _ROOT = _os.path.abspath(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../..'))
 import sys,json,os; sys.path.insert(0,_ROOT+'/work/g'); import who
 p=_ROOT+'/game/data/survey.json'; D=json.load(open(p)) if os.path.exists(p) else {}; M=dict(b='boards',l='logs',s='siding',p='plaster',k='brick',n='panel',f='prof'); bad=[]
@@ -22,5 +22,5 @@ for a in sys.argv[1:]:
     if len(q)>6:
         for kv in q[6].split(','):
             if '=' not in kv: continue
-            k,v=kv.split('='); e[k]='#'+v if k in ('cc','frame','pl','low','dc') else v
+            k,v=kv.split('='); e[k]='#'+v if k in ('cc','frame','pl','low','dc','w1','sw') else M[v] if k in ('m1','sm') else v
 json.dump(D,open(p,'w'),ensure_ascii=False,indent=0); print('домов в списке',len(D),'не нашёл:',bad)

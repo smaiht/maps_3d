@@ -171,10 +171,7 @@ def ground():
             if not m.any(): continue
             T = F[m]; u, inv = np.unique(T, return_inverse=True); k = np.unique(c[m]); me = mesh(f'{nm}_{tj:02d}_{ti:02d}', v[u]-[x0, y0, 0], inv.ravel(), np.full(len(T), 3), np.searchsorted(k, c[m]), [GM[CLS[i]] for i in k], nor=q['n'][u], smooth=True, attrs=dict(w=np.where((obs.bare(v[u]) if obs.AREA else np.zeros(len(u), bool))[:, None], [0., 0., 1., 0.], q['w'][u]/255.), e=np.repeat(np.isin(u, np.unique(F[(c >= 2) & (c <= 8) & (c != 4)])).astype('f4')[:, None], 4, 1)*[1, 0, 1, 1]+obs.nograss(v, T)[u][:, None]*[0, 1, 0, 0]) if nm == 'Земля' else dict(r=np.column_stack([q['r'][u], 0*u, 0*u+1])), uv=(v[u][inv.ravel(), :2]-[x0, y0]) if nm == 'Дорога' else None); ob = obj(me.name, me, cc, (x0, y0, 0)); n += len(T)
             if nm == 'Земля': ob.modifiers.new('Трава у камеры', 'NODES').node_group = gg
-    say('земля и дороги', n); RZ = np.load(D+'/relief.npy', mmap_mode='r'); ca = coll('Площадки')
-    def gz(x, y): a, b = x+3584, y+3072; i, j = int(a), int(b); u, w = a-i, b-j; return float(RZ[j, i]*(1-u)*(1-w)+RZ[j, i+1]*u*(1-w)+RZ[j+1, i]*(1-u)*w+RZ[j+1, i+1]*u*w)
-    for k, (t, V, F_) in enumerate(obs.patches(gz)):
-        if inr(*V[0, :2], 60): obj(f'Площадка {k}', mesh(f'Площадка {k}', V, F_.ravel(), np.full(len(F_), 3), np.zeros(len(F_)), [GM[t]], uv=V[F_.ravel(), :2], smooth=True, attrs=dict(r=np.tile([0., -2., 0., 1.], (len(V), 1)))), ca)
+    say('земля и дороги', n)
 
 
 def water():
@@ -222,7 +219,7 @@ def lawn_mat(): s = NT('Газон'); p = s.n('ShaderNodeNewGeometry').outputs['
 def tree_meshes():
     import struct; c = coll('Деревья образцы'); IDX = json.load(open(TR+'/index.json')); out = {}
     def leafm(n, tint): s = NT('Листва_'+n); tx = s.n('ShaderNodeTexImage', image=img(n+'_a')); s.l(s.n('ShaderNodeUVMap', uv_map='UV').outputs[0], tx.inputs[0]); oi = s.n('ShaderNodeObjectInfo').outputs['Random']; h = s.n('ShaderNodeHueSaturation'); s.l(s.mix(tx.outputs[0], tint, 1., 'MULTIPLY'), h.inputs['Color']); s.l(s.f('MULTIPLY_ADD', oi, .3, .82), h.inputs['Value']); h.inputs['Saturation'].default_value = .97 if n in ('tw_spruce', 'tw_pine') else .86; s.l(s.f('MULTIPLY_ADD', oi, .03, .485), h.inputs['Hue']); df = s.n('ShaderNodeBsdfTranslucent'); s.l(h.outputs[0], df.inputs[0]); mx = s.n('ShaderNodeMixShader'); mx.inputs[0].default_value = .30; s.set(h.outputs[0], .75, spec=.08); s.l(s.p.outputs[0], mx.inputs[1]); s.l(df.outputs[0], mx.inputs[2]); tp = s.n('ShaderNodeBsdfTransparent'); m2 = s.n('ShaderNodeMixShader'); s.l(s.f('GREATER_THAN', tx.outputs['Alpha'], .42), m2.inputs[0]); s.l(tp.outputs[0], m2.inputs[1]); s.l(mx.outputs[0], m2.inputs[2]); s.l(m2.outputs[0], s.out.inputs[0]); return s.m
-    LM = {k: leafm(k, t) for k, t in dict(tw_linden=(.355, .385, .32), tw_birch=(.325, .355, .28), tw_spruce=(.80, .84, .80), tw_shrub=(.46, .48, .43), tw_pine=(.74, .77, .65), tw_willow=(.50, .51, .48), tw_rowan=(.46, .48, .42)).items() if os.path.exists(f'{TX}/{k}_a.webp')}; BM = {}
+    LM = {k: leafm(k, t) for k, t in dict(tw_linden=(.355, .385, .32), tw_birch=(.47, .50, .36), tw_spruce=(.80, .84, .80), tw_shrub=(.46, .48, .43), tw_pine=(.74, .77, .65), tw_willow=(.50, .51, .48), tw_rowan=(.46, .48, .42)).items() if os.path.exists(f'{TX}/{k}_a.webp')}; BM = {}
     for b in ('barko', 'barkb'): s = NT('Кора_'+b); BM[b] = s.set(s.mix(s.tex(b+'_c', s.n('ShaderNodeUVMap', uv_map='UV').outputs[0], 1.), (.8, .78, .74) if b == 'barko' else (1., 1., 1.), 1., 'MULTIPLY'), .95)
     s = NT('Кора_barkp'); z_ = s.n('ShaderNodeSeparateXYZ'); s.l(s.n('ShaderNodeTexCoord').outputs['Object'], z_.inputs[0]); BM['barkp'] = s.set(s.mix(s.tex('barko_c', s.n('ShaderNodeUVMap', uv_map='UV').outputs[0], 1.), s.mix((.78, .72, .68), (1.75, .95, .52), s.ramp(z_.outputs[2], .16, .42)), 1., 'MULTIPLY'), .95)      # сосна: снизу серо-бурая, выше рыжая
     for lod in (0, 1, 2):
@@ -248,7 +245,8 @@ def trees(DT):
     if len(P): P = P[[inr(x, y) for x, y in P[:, :2]]] if AR else P
     for s in range(len(nm)):
         q = P[P[:, 5] == s]
-        if len(q): d = np.hypot(q[:, 0], q[:, 1]); [scatter(f'{nm[s]} {k}', a, T[nm[s], lod], c) for k, lod, a in (('город', 1, q[d < 1500]), ('окраины', 2, q[d >= 1500])) if len(a)]
+        if len(q) and AR: d = np.hypot(q[:, 0]-AR[0], q[:, 1]-AR[1]); [scatter(f'{nm[s]} {k}', a, T[nm[s], lod], c, 1.) for k, lod, a in (('вблизи', 0, q[d < 75]), ('дальше', 1, q[d >= 75])) if len(a)]      # кусок: рядом с камерой подробные
+        elif len(q): d = np.hypot(q[:, 0], q[:, 1]); [scatter(f'{nm[s]} {k}', a, T[nm[s], lod], c) for k, lod, a in (('город', 1, q[d < 1500]), ('окраины', 2, q[d >= 1500])) if len(a)]
     tr = DT.get('trees')
     if tr is not None and inr(tr[0, 0], tr[0, 1], 200):
         tr = tr[obs.free(tr)]
