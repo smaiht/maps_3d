@@ -186,7 +186,7 @@ def water():
 
 def houses():
     sp = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'survey.json'); SEEN = set(json.load(open(sp))) if os.path.exists(sp) else set()
-    H = pickle.load(open(D+'/houses.pkl', 'rb')); DT = pickle.load(open(D+'/detail.pkl', 'rb')) if os.path.exists(D+'/detail.pkl') else {}; C = [coll('Дома'), *([coll('Дома LOD1', hide=True), coll('Дома LOD2 объём', hide=True)] if LODS else [])]; ns = [0, 0, 0]; own = {k for k in DT if isinstance(k, int)}
+    H = pickle.load(open(D+'/houses.pkl', 'rb')); H.update(pickle.load(open(D+'/houses_near.pkl', 'rb')) if os.path.exists(D+'/houses_near.pkl') else {}); DT = pickle.load(open(D+'/detail.pkl', 'rb')) if os.path.exists(D+'/detail.pkl') else {}; C = [coll('Дома'), *([coll('Дома LOD1', hide=True), coll('Дома LOD2 объём', hide=True)] if LODS else [])]; ns = [0, 0, 0]; own = {k for k in DT if isinstance(k, int)}
     for i, h in H.items():
         x, y, z = h['o']
         if not inr(x, y): continue
@@ -241,12 +241,14 @@ def scatter(name, P, ob, c, vis=.15):
 
 def trees(DT):
     T, IDX = tree_meshes(); c = coll('Деревья'); P = np.load(D+'/trees.npy') if os.path.exists(D+'/trees.npy') else np.zeros((0, 6)); nm = [q['name'] for q in IDX]
+    import obs; RZ = np.load(D+'/relief.npy', mmap_mode='r'); P = obs.trees(P, lambda x, y: float(RZ[int(round(y))+3072, int(round(x))+3584]))      # увиденные деревья вместо условных
     if len(P): P = P[[inr(x, y) for x, y in P[:, :2]]] if AR else P
     for s in range(len(nm)):
         q = P[P[:, 5] == s]
         if len(q): d = np.hypot(q[:, 0], q[:, 1]); [scatter(f'{nm[s]} {k}', a, T[nm[s], lod], c) for k, lod, a in (('город', 1, q[d < 1500]), ('окраины', 2, q[d >= 1500])) if len(a)]
     tr = DT.get('trees')
     if tr is not None and inr(tr[0, 0], tr[0, 1], 200):
+        tr = tr[obs.free(tr)]
         for s in range(len(nm)):
             q = tr[tr[:, 5] == s]
             if len(q): scatter(f'{nm[s]} проспект', q[:, :5], T[nm[s], 0], c, 1.)

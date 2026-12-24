@@ -5,19 +5,23 @@
 #   piece ИМЯ x,y,радиус  кусок города для быстрой проверки (после build или houses)
 #   check ИМЯ             проверить out/ИМЯ.blend
 #   shot ИМЯ КАРТИНКА Ш В СЭМПЛЫ "вид:x,y,+высота,азимут,наклон,угол" [--gpu]   -> out/КАРТИНКА_вид.jpg
+#   vid "lon,lat,азимут,наклон" ИМЯ [радиус]   тот же вид, что в панораме -> out/vid_ИМЯ.jpg, около 20 с; можно ссылку Яндекса
+#   fas "lon,lat,азимут,наклон" ЭЛЕМЕНТ ...   обмер фасадов, деревьев и заборов по пикселям панорамы (описание в tools/fas.py)
+#   near x,y,радиус       пересобрать только дома вокруг точки
+#   seen [точка дата "заметка"]   журнал просмотренных панорам;   progress   обновить PROGRESS.md
 #   hm                    карта высот 16 бит -> out/heightmap_1m_16bit.png
-#   who num near prof sv plan rec plan_st relmap pz   инструменты из game/src/tools, описание в начале каждого файла
+#   who num prof sv plan rec plan_st relmap pz   инструменты из game/src/tools, описание в начале каждого файла
 set -e
 ROOT="$(cd "$(dirname "$0")" && pwd)"; G="$ROOT/game/src"; PY="$ROOT/.venv/bin/python"; O="$ROOT/work/ustyug.json"; OUT="$ROOT/out"
 [ -x "$PY" ] && [ -f "$ROOT/work/g/g2.npz" ] || { echo "Сначала: bash setup.sh"; exit 1; }
-mkdir -p "$OUT"; cd "$ROOT/work/g"; C="$1"; [ -n "$C" ] || { sed -n '2,9p' "$ROOT/u"; exit 0; }; shift
+mkdir -p "$OUT"; cd "$ROOT/work/g"; C="$1"; [ -n "$C" ] || { sed -n '2,13p' "$ROOT/u"; exit 0; }; shift
 scene() { "$PY" "$G/blend.py" w "$ROOT/work/tx" "$ROOT/work/trees3" "$OUT/$1.blend" --osm "$O" "${@:2}"; }
 houses() {
   "$PY" "$G/detail.py" "$O" w > detail.log 2>&1 & local d=$!
   "$PY" "$G/bldg.py" "$O" w > bldg.log 2>&1 || { tail -5 bldg.log; exit 1; }
   wait $d || { tail -5 detail.log; exit 1; }
   tail -1 bldg.log | cut -c1-200; grep -q "ошибок 0" bldg.log || { echo "ОШИБКИ В ДОМАХ, см. work/g/bldg.log"; exit 1; }
-  rm -f w/who.pkl
+  rm -f w/who.pkl w/houses_near.pkl
 }
 case "$C" in
   build) [ -n "$1" ] || { echo "./u build ИМЯ"; exit 1; }
@@ -29,7 +33,14 @@ case "$C" in
   piece) scene "$1" --around "$2" --lods; echo "ГОТОВО out/$1.blend" ;;
   check) "$PY" "$G/check.py" "$OUT/$1.blend" w/relief.npy ;;
   shot) f="$1"; p="$2"; shift 2; "$PY" "$G/shot.py" "$OUT/$f.blend" "$OUT/$p" "$@" ;;
+  near) "$PY" "$G/bldg.py" "$O" w --near "$1" ;;
+  vid) # точка панорамы -> дома рядом заново, кусок сцены, кадр с той же точки
+    read -r XY SHOT <<< "$("$PY" "$G/tools/vid.py" "$1" "$2" "${@:4}")"; R="${3:-110}"
+    "$PY" "$G/bldg.py" "$O" w --near "$XY,$R"; scene kadr --around "$XY,$R" > scene.log 2>&1 || { tail -5 scene.log; exit 1; }
+    "$PY" "$G/shot.py" "$OUT/kadr.blend" "$OUT/vid" 1200 423 12 "$SHOT" --gpu 2>&1 | grep -E ' с$|rror' ;;
+  seen) "$PY" "$G/tools/views.py" "$@" ;;
+  progress) "$PY" "$G/tools/progress.py" ;;
   hm) "$PY" "$G/tools/hm.py" w/relief.npy "$OUT/heightmap_1m_16bit.png" ;;
-  who|num|near|prof|sv|plan|rec|plan_st|relmap|pz) "$PY" "$G/tools/$C.py" "$@" ;;
-  *) echo "Нет такой команды: $C"; sed -n '2,9p' "$ROOT/u"; exit 1 ;;
+  fas|who|num|prof|sv|plan|rec|plan_st|relmap|pz) "$PY" "$G/tools/$C.py" "$@" ;;
+  *) echo "Нет такой команды: $C"; sed -n '2,13p' "$ROOT/u"; exit 1 ;;
 esac
