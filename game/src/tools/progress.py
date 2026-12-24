@@ -19,7 +19,7 @@ for b in N['B']:
     for A in (S[s], tot): A[0] += 1; A[1] += lv > 0; A[2] += lv > 1; A[3] += i in RF or 'roof' in SV.get(i, {}) or 'roof' in OB.get(i, {})
 VP = defaultdict(list)
 for k, v in VW.items():
-    lon, lat, _ = map(float, k.split(',')); p = shapely.Point((lon-46.3034)*54514.63, (lat-60.7603)*111425.064); j = int(T.nearest(p)); VP[keys[j] if v['kind'] == 'street' and U[j].distance(p) < 30 else 'воздушные и дворы'].append(v)
+    lon, lat = map(float, k.replace('сверху ', '').split(',')[:2]); p = shapely.Point((lon-46.3034)*54514.63, (lat-60.7603)*111425.064); j = int(T.nearest(p)); VP[keys[j] if v['kind'] == 'street' and U[j].distance(p) < 30 else 'воздушные и дворы'].append(v)
 O = [f'# Что осмотрено и что нет', '', f'Файл пишет команда `./u progress`, {datetime.date.today():%d.%m.%Y}. Руками не править: источник правды в `game/data`.', '',
      '- **Осмотрен**: записаны этажи, материал, цвет (`survey.json`). Окна и двери при этом условные.', '- **Обмерен**: окна, двери, карнизы стоят по измерению с панорамы (`facades.json`). Это цель для каждого дома.', '- **Крыша**: цвет и материал по виду сверху.', '- **Точек**: сколько видов записано в журнал `views.json` (ведётся с 24.12.2026). Более ранние просмотры в журнал не попали: улица могла быть пройдена, но откуда и когда смотрели, неизвестно.', '',
      f'**Всего домов: {tot[0]}. Осмотрено {tot[1]}, обмерено {tot[2]}, крыш {tot[3]}.** Мелких построек без адреса, не в счёт: {yard}. Записано деревьев {sum(o["k"] == "tree" for v in GR.values() for o in v)}, заборов {sum(o["k"] == "fence" for v in GR.values() for o in v)}, точек обзора {len(VW)}.', '',
