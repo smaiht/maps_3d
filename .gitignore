@@ -1,0 +1,8 @@
+work/
+out/
+.venv/
+__pycache__/
+*.blend
+*.blend1
+.DS_Store
+*.bin

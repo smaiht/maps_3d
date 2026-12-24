@@ -1,0 +1,7258 @@
+{
+"54618552": {
+"fl": 2,
+"mat": "brick",
+"wall": "#d9d4c8",
+"roof": "g"
+},
+"678828161": {
+"fl": 2,
+"mat": "plaster",
+"wall": "#e2d6b8",
+"roof": "g"
+},
+"628957014": {
+"fl": 2,
+"mat": "plaster",
+"wall": "#a9d3bf",
+"roof": "g"
+},
+"667556818": {
+"fl": 2,
+"mat": "plaster",
+"wall": "#a9d3bf",
+"roof": "g"
+},
+"667556819": {
+"fl": 2,
+"mat": "plaster",
+"wall": "#a9d3bf",
+"roof": "g"
+},
+"973257774": {
+"fl": 2,
+"mat": "plaster",
+"wall": "#efdfa8",
+"roof": "g"
+},
+"667555439": {
+"fl": 2,
+"mat": "boards",
+"wall": "#6f5836",
+"roof": "g"
+},
+"667555441": {
+"fl": 2,
+"mat": "boards",
+"wall": "#7b5142",
+"roof": "g"
+},
+"667555442": {
+"fl": 2,
+"mat": "boards",
+"wall": "#7d5f2c",
+"roof": "g"
+},
+"667555443": {
+"fl": 2,
+"mat": "boards",
+"wall": "#a9c3bf",
+"roof": "d"
+},
+"667555444": {
+"fl": 1.5,
+"mat": "boards",
+"wall": "#a97f33",
+"roof": "s"
+},
+"667555445": {
+"fl": 1,
+"mat": "plaster",
+"wall": "#d9b25a",
+"roof": "g"
+},
+"667555446": {
+"fl": 2,
+"mat": "boards",
+"wall": "#4d4a46",
+"roof": "s"
+},
+"667555448": {
+"fl": 2,
+"mat": "boards",
+"wall": "#6f675c",
+"roof": "s"
+},
+"667558305": {
+"fl": 1,
+"mat": "brick",
+"wall": "#e6e2d8",
+"roof": "g"
+},
+"699423086": {
+"fl": 2,
+"mat": "boards",
+"wall": "#3f3a33",
+"roof": "s"
+},
+"667558307": {
+"fl": 1,
+"mat": "boards",
+"wall": "#1f6b5a",
+"roof": "s"
+},
+"168255022": {
+"fl": 1.5,
+"mat": "boards",
+"wall": "#5f4d35",
+"roof": "s"
+},
+"168255004": {
+"fl": 3,
+"mat": "plaster",
+"wall": "#f1efe8"
+},
+"168255054": {
+"fl": 2,
+"mat": "plaster",
+"wall": "#d8ccb0",
+"roof": "s"
+},
+"168426455": {
+"fl": 2,
+"mat": "siding",
+"wall": "#ead98f",
+"roof": "g"
+},
+"168255130": {
+"fl": 2,
+"mat": "boards",
+"wall": "#7a5a33",
+"roof": "s"
+},
+"168255078": {
+"fl": 1,
+"mat": "boards",
+"wall": "#7a6a52",
+"roof": "s"
+},
+"168255045": {
+"fl": 2,
+"mat": "brick",
+"wall": "#d9bf7a",
+"roof": "g"
+},
+"168255088": {
+"fl": 2,
+"mat": "boards",
+"wall": "#a9b48f",
+"roof": "s"
+},
+"666361856": {
+"fl": 2,
+"mat": "boards",
+"wall": "#7fb596",
+"roof": "g"
+},
+"666361853": {
+"fl": 2,
+"mat": "boards",
+"wall": "#6e4526",
+"roof": "s"
+},
+"372651488": {
+"fl": 2,
+"mat": "plaster",
+"wall": "#eceae4",
+"roof": "g",
+"cc": "#f0f0ec"
+},
+"664398649": {
+"fl": 2,
+"mat": "boards",
+"wall": "#6b4a35",
+"roof": "s"
+},
+"664398651": {
+"fl": 1,
+"mat": "boards",
+"wall": "#cfae4e",
+"roof": "s"
+},
+"664398655": {
+"fl": 1,
+"mat": "boards",
+"wall": "#3f6b4a",
+"roof": "s"
+},
+"700272490": {
+"fl": 2,
+"mat": "boards",
+"wall": "#7a6543",
+"roof": "k",
+"frame": "#a9d2d6"
+},
+"167979546": {
+"fl": 2,
+"mat": "boards",
+"wall": "#6e4c2c",
+"roof": "s"
+},
+"167979544": {
+"fl": 1,
+"mat": "boards",
+"wall": "#4f8fb8",
+"roof": "d"
+},
+"167979543": {
+"fl": 1,
+"mat": "boards",
+"wall": "#553a24",
+"roof": "s"
+},
+"376081987": {
+"fl": 1,
+"mat": "plaster",
+"wall": "#e6e3dc",
+"roof": "g"
+},
+"96052020": {
+"fl": 2,
+"mat": "boards",
+"wall": "#7a4a2c",
+"roof": "s"
+},
+"96051989": {
+"fl": 2,
+"mat": "boards",
+"wall": "#8a5e2c",
+"roof": "s"
+},
+"96051972": {
+"fl": 2,
+"mat": "boards",
+"wall": "#c79a90",
+"roof": "g"
+},
+"96052023": {
+"fl": 1.5,
+"mat": "boards",
+"wall": "#a7a07c",
+"roof": "k"
+},
+"96052031": {
+"fl": 2,
+"mat": "boards",
+"wall": "#6a6250",
+"roof": "s",
+"kind": "town"
+},
+"630242403": {
+"fl": 2,
+"mat": "boards",
+"wall": "#44697f",
+"roof": "k"
+},
+"96052046": {
+"fl": 2,
+"mat": "siding",
+"wall": "#dfd8bf",
+"roof": "n"
+},
+"96052040": {
+"fl": 2,
+"mat": "boards",
+"wall": "#5a5340",
+"roof": "s"
+},
+"96052002": {
+"fl": 2,
+"mat": "boards",
+"wall": "#80694a",
+"roof": "g"
+},
+"96051953": {
+"fl": 1,
+"mat": "boards",
+"wall": "#66503a",
+"roof": "k"
+},
+"96052003": {
+"fl": 1,
+"mat": "prof",
+"wall": "#2d93d6"
+},
+"96052012": {
+"fl": 2,
+"mat": "boards",
+"wall": "#5f5638",
+"roof": "s"
+},
+"167979555": {
+"fl": 2,
+"mat": "boards",
+"wall": "#776b5b",
+"roof": "g"
+},
+"167979562": {
+"fl": 2,
+"mat": "boards",
+"wall": "#67533f",
+"roof": "s",
+"frame": "#7b4a2e"
+},
+"167953487": {
+"fl": 2,
+"mat": "plaster",
+"wall": "#f2f0ea",
+"roof": "k",
+"frame": "#2f8f86"
+},
+"167953489": {
+"fl": 2,
+"mat": "boards",
+"wall": "#a5905a",
+"roof": "k"
+},
+"167953491": {
+"fl": 2,
+"mat": "boards",
+"wall": "#a4503c",
+"roof": "k"
+},
+"167953495": {
+"fl": 1,
+"mat": "brick",
+"wall": "#9c5a44",
+"roof": "g"
+},
+"96052042": {
+"fl": 2,
+"mat": "boards",
+"wall": "#a3916a",
+"roof": "g"
+},
+"96052049": {
+"fl": 2,
+"mat": "plaster",
+"wall": "#e8dfca",
+"roof": "n"
+},
+"167979521": {
+"fl": 2,
+"mat": "boards",
+"wall": "#6d3a2c",
+"roof": "s"
+},
+"96051993": {
+"fl": 3,
+"mat": "plaster",
+"wall": "#e8cf92",
+"roof": "g"
+},
+"167979532": {
+"fl": 2,
+"mat": "boards",
+"wall": "#7d3f22",
+"roof": "s"
+},
+"96051992": {
+"fl": 2,
+"mat": "boards",
+"wall": "#7fa8a6",
+"roof": "k"
+},
+"183525301": {
+"fl": 2,
+"mat": "boards",
+"wall": "#e6d9b4",
+"roof": "g"
+},
+"167979534": {
+"fl": 2,
+"mat": "boards",
+"wall": "#8a6a48",
+"roof": "g"
+},
+"96051986": {
+"fl": 2,
+"mat": "boards",
+"wall": "#7a4a26",
+"roof": "s"
+},
+"678836001": {
+"fl": 1,
+"mat": "logs",
+"wall": "#a5824f",
+"roof": "r"
+},
+"167949512": {
+"fl": 1,
+"mat": "logs",
+"wall": "#a5824f",
+"roof": "r"
+},
+"96052041": {
+"fl": 2,
+"mat": "boards",
+"wall": "#6b9cbb",
+"roof": "s"
+},
+"96051949": {
+"fl": 2,
+"mat": "boards",
+"wall": "#b08a50",
+"roof": "k"
+},
+"96052018": {
+"fl": 2,
+"mat": "plaster",
+"wall": "#efece4",
+"roof": "g"
+},
+"96051995": {
+"fl": 2,
+"mat": "plaster",
+"wall": "#d8d2c4",
+"roof": "g"
+},
+"96051999": {
+"fl": 2,
+"mat": "boards",
+"wall": "#6e5836",
+"roof": "s"
+},
+"167940906": {
+"fl": 1,
+"mat": "brick",
+"wall": "#ece9e0",
+"roof": "n"
+},
+"96052001": {
+"fl": 1,
+"mat": "logs",
+"wall": "#a89a72",
+"roof": "g"
+},
+"96051996": {
+"fl": 2,
+"mat": "plaster",
+"wall": "#ecdba0",
+"roof": "n"
+},
+"96052029": {
+"fl": 2,
+"mat": "plaster",
+"wall": "#f2f1ec",
+"roof": "s"
+},
+"96051997": {
+"fl": 2,
+"mat": "boards",
+"wall": "#8f9088",
+"roof": "s"
+},
+"96051979": {
+"fl": 2,
+"mat": "boards",
+"wall": "#c97a4c",
+"roof": "g"
+},
+"96052045": {
+"fl": 1,
+"mat": "plaster",
+"wall": "#efece2",
+"roof": "g"
+},
+"96051976": {
+"fl": 2,
+"mat": "plaster",
+"wall": "#f0eee8",
+"roof": "d"
+},
+"96051952": {
+"fl": 2,
+"mat": "boards",
+"wall": "#a08a5a",
+"roof": "k"
+},
+"96052009": {
+"fl": 1.5,
+"mat": "boards",
+"wall": "#c79a84",
+"roof": "k"
+},
+"96052019": {
+"fl": 1,
+"mat": "boards",
+"wall": "#7d8f6a",
+"roof": "s"
+},
+"96051962": {
+"fl": 2,
+"mat": "boards",
+"wall": "#a9b49c",
+"roof": "g"
+},
+"376082000": {
+"fl": 2,
+"mat": "plaster",
+"wall": "#e6d6cf",
+"roof": "g"
+},
+"95941685": {
+"fl": 2,
+"mat": "boards",
+"wall": "#6b6656",
+"roof": "s"
+},
+"376082004": {
+"fl": 2,
+"mat": "plaster",
+"wall": "#e8e4d8",
+"roof": "g",
+"cc": "#e8e4d8"
+},
+"376082002": {
+"fl": 2,
+"mat": "plaster",
+"wall": "#efc3b0",
+"roof": "g"
+},
+"678833954": {
+"fl": 2,
+"mat": "boards",
+"wall": "#7c8a80",
+"roof": "k"
+},
+"95941641": {
+"fl": 2,
+"mat": "boards",
+"wall": "#6b6656",
+"roof": "s"
+},
+"96052005": {
+"fl": 2,
+"mat": "boards",
+"wall": "#6b6656",
+"roof": "s"
+},
+"95941752": {
+"fl": 1,
+"mat": "siding",
+"wall": "#e9e6d8",
+"roof": "s"
+},
+"95941652": {
+"fl": 1,
+"mat": "brick",
+"wall": "#e8e4da",
+"roof": "r"
+},
+"167946653": {
+"fl": 1,
+"mat": "boards",
+"wall": "#8a4a35",
+"roof": "g"
+},
+"678834891": {
+"fl": 2,
+"mat": "brick",
+"wall": "#c0602f",
+"roof": "k"
+},
+"167449337": {
+"fl": 1.5,
+"mat": "brick",
+"wall": "#a8695a",
+"roof": "g"
+},
+"818522843": {
+"fl": 2,
+"mat": "brick",
+"wall": "#d9cba0",
+"roof": "k",
+"shape": "mans",
+"case": "none"
+},
+"775918062": {
+"fl": 2,
+"mat": "brick",
+"wall": "#d9cba0",
+"roof": "k",
+"kind": "block",
+"case": "none"
+},
+"678835155": {
+"fl": 3,
+"mat": "plaster",
+"wall": "#e8dcae",
+"roof": "k"
+},
+"329350694": {
+"fl": 5,
+"mat": "brick",
+"wall": "#e2dac6",
+"roof": "g",
+"case": "none"
+},
+"329350692": {
+"fl": 5,
+"mat": "brick",
+"wall": "#cdbfa6",
+"roof": "g"
+},
+"71508584": {
+"fl": 2,
+"mat": "plaster",
+"wall": "#c94a3a",
+"roof": "r"
+},
+"71508582": {
+"fl": 2,
+"mat": "plaster",
+"wall": "#c4402f",
+"roof": "r"
+},
+"71508573": {
+"fl": 1.5,
+"mat": "brick",
+"wall": "#d8cdb6",
+"roof": "g"
+},
+"71508581": {
+"fl": 3,
+"mat": "brick",
+"wall": "#e6e0d2",
+"roof": "g"
+},
+"71190730": {
+"fl": 5,
+"mat": "brick",
+"wall": "#c7b795",
+"roof": "g"
+},
+"71190729": {
+"fl": 5,
+"mat": "brick",
+"wall": "#e6e0d0",
+"roof": "s"
+},
+"71190726": {
+"fl": 5,
+"mat": "brick",
+"wall": "#d6c8a8",
+"roof": "g"
+},
+"60220716": {
+"fl": 5,
+"mat": "brick",
+"wall": "#b9a890",
+"roof": "g"
+},
+"71190732": {
+"fl": 5,
+"mat": "brick",
+"wall": "#c8bda6",
+"roof": "s"
+},
+"71190728": {
+"fl": 5,
+"mat": "brick",
+"wall": "#c8bda6",
+"roof": "s"
+},
+"671986591": {
+"fl": 3,
+"mat": "siding",
+"wall": "#cdb870",
+"roof": "k"
+},
+"71209131": {
+"fl": 5,
+"mat": "brick",
+"wall": "#d0c6b0",
+"roof": "s"
+},
+"71209133": {
+"fl": 5,
+"mat": "brick",
+"wall": "#ddd4c0",
+"roof": "s"
+},
+"71209135": {
+"fl": 5,
+"mat": "brick",
+"wall": "#c7b795",
+"roof": "s"
+},
+"96051958": {
+"fl": 1.5,
+"mat": "boards",
+"wall": "#1f9a72",
+"roof": "s"
+},
+"96052007": {
+"fl": 1.5,
+"mat": "boards",
+"wall": "#3f9a78",
+"roof": "k"
+},
+"78446396": {
+"fl": 2,
+"mat": "plaster",
+"wall": "#f1f0ec",
+"roof": "g"
+},
+"167979577": {
+"fl": 2,
+"mat": "boards",
+"wall": "#5e5236"
+},
+"775897234": {
+"fl": 2,
+"mat": "boards",
+"wall": "#8f9a99",
+"roof": "k"
+},
+"678832557": {
+"fl": 1,
+"mat": "boards",
+"wall": "#8a6a45",
+"roof": "o"
+},
+"56754814": {
+"fl": 2,
+"mat": "plaster",
+"wall": "#9cc792",
+"roof": "k"
+},
+"167983926": {
+"fl": 2,
+"mat": "boards",
+"wall": "#7a5a42",
+"roof": "s"
+},
+"167983928": {
+"fl": 2,
+"mat": "boards",
+"wall": "#a0622f",
+"roof": "s"
+},
+"167983930": {
+"fl": 2,
+"mat": "plaster",
+"wall": "#e6e0c8"
+},
+"167983920": {
+"fl": 2,
+"mat": "plaster",
+"wall": "#f3ecd2",
+"roof": "g"
+},
+"190017326": {
+"fl": 1,
+"mat": "siding",
+"wall": "#d8cfa0",
+"roof": "n"
+},
+"750038094": {
+"fl": 1,
+"mat": "boards",
+"wall": "#e3c21c",
+"roof": "k"
+},
+"190017331": {
+"fl": 1,
+"mat": "boards",
+"wall": "#a5672e",
+"roof": "g"
+},
+"678830296": {
+"fl": 1,
+"mat": "siding",
+"wall": "#d9c79a",
+"roof": "d"
+},
+"167985359": {
+"fl": 2,
+"mat": "brick",
+"wall": "#8e4a34",
+"roof": "d"
+},
+"678830295": {
+"fl": 2,
+"mat": "boards",
+"wall": "#5a4838"
+},
+"777905108": {
+"fl": 1,
+"mat": "brick",
+"wall": "#dcd8ce",
+"roof": "r"
+},
+"96052013": {
+"fl": 1,
+"mat": "boards",
+"wall": "#7c8a90",
+"roof": "g"
+},
+"167946658": {
+"fl": 2,
+"mat": "siding",
+"wall": "#d9a765",
+"roof": "g"
+},
+"167940907": {
+"fl": 3,
+"mat": "brick",
+"wall": "#cfc4ad"
+},
+"167940908": {
+"fl": 3,
+"mat": "brick",
+"wall": "#cfc4ad"
+},
+"167949520": {
+"fl": 1,
+"mat": "siding",
+"wall": "#e4e2da",
+"roof": "d"
+},
+"167949522": {
+"fl": 1,
+"mat": "siding",
+"wall": "#e4e2da",
+"roof": "d"
+},
+"167949524": {
+"fl": 2,
+"mat": "siding",
+"wall": "#e6e4de",
+"roof": "d"
+},
+"167985349": {
+"fl": 1,
+"mat": "boards",
+"wall": "#6b2a2e",
+"roof": "g"
+},
+"167985347": {
+"fl": 1,
+"mat": "boards",
+"wall": "#b86a48",
+"roof": "r"
+},
+"167983922": {
+"fl": 2,
+"mat": "boards",
+"wall": "#5f7a6c",
+"roof": "g"
+},
+"167983923": {
+"fl": 2,
+"mat": "boards",
+"wall": "#74705f",
+"roof": "g"
+},
+"167983941": {
+"fl": 2,
+"mat": "siding",
+"wall": "#e2dccb",
+"roof": "g"
+},
+"167983932": {
+"fl": 2,
+"mat": "boards",
+"wall": "#8a866a",
+"roof": "g"
+},
+"678832558": {
+"fl": 2,
+"mat": "boards",
+"wall": "#a87c48",
+"roof": "s"
+},
+"372649628": {
+"fl": 2,
+"mat": "boards",
+"wall": "#8c7350",
+"roof": "g"
+},
+"372649833": {
+"fl": 2,
+"mat": "boards",
+"wall": "#8c7450",
+"roof": "s"
+},
+"372649630": {
+"fl": 2,
+"mat": "boards",
+"wall": "#716b5d",
+"roof": "s"
+},
+"372649631": {
+"fl": 2,
+"mat": "boards",
+"wall": "#91815f",
+"roof": "s"
+},
+"372649836": {
+"fl": 2,
+"mat": "plaster",
+"wall": "#d9cba9",
+"roof": "g"
+},
+"628954724": {
+"fl": 2,
+"mat": "brick",
+"wall": "#ddd5c4"
+},
+"441591738": {
+"fl": 2,
+"mat": "brick",
+"wall": "#d0cabc",
+"roof": "d"
+},
+"668674470": {
+"fl": 1,
+"mat": "boards",
+"wall": "#b07038",
+"roof": "g",
+"gd": "1"
+},
+"372650168": {
+"fl": 1,
+"mat": "boards",
+"wall": "#857f72",
+"roof": "s"
+},
+"441564209": {
+"fl": 2,
+"mat": "brick",
+"wall": "#d8cfc0",
+"roof": "g"
+},
+"668473474": {
+"fl": 2,
+"mat": "boards",
+"wall": "#6a6250",
+"roof": "g",
+"shape": "hip",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"668755601": {
+"fl": 1,
+"mat": "boards",
+"wall": "#a4663f",
+"roof": "s"
+},
+"441591709": {
+"fl": 1,
+"mat": "boards",
+"wall": "#a85a30",
+"roof": "s"
+},
+"441591685": {
+"fl": 1,
+"mat": "boards",
+"wall": "#8a4a35",
+"roof": "o"
+},
+"441591628": {
+"fl": 1,
+"mat": "siding",
+"wall": "#8b7d6a",
+"roof": "n"
+},
+"668675338": {
+"fl": 1,
+"mat": "boards",
+"wall": "#8a8068",
+"roof": "s"
+},
+"442036454": {
+"fl": 1,
+"mat": "boards",
+"wall": "#6b8380",
+"roof": "s"
+},
+"442036421": {
+"fl": 2,
+"mat": "brick",
+"wall": "#d2c9b8",
+"roof": "g"
+},
+"442036418": {
+"fl": 1,
+"mat": "siding",
+"wall": "#b08c52",
+"roof": "d"
+},
+"441425962": {
+"fl": 1,
+"mat": "logs",
+"wall": "#4a3a2c",
+"roof": "g",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"71190724": {
+"fl": 2,
+"mat": "siding",
+"wall": "#eceae4"
+},
+"71190723": {
+"fl": 5,
+"mat": "brick",
+"wall": "#cdbfa6"
+},
+"329350700": {
+"fl": 5,
+"mat": "brick",
+"wall": "#cdbda4"
+},
+"329350718": {
+"fl": 5,
+"mat": "brick",
+"wall": "#d2c6b2"
+},
+"167449294": {
+"fl": 2,
+"mat": "boards",
+"wall": "#c4a24a"
+},
+"329350723": {
+"fl": 1,
+"mat": "logs",
+"wall": "#6a4a2e",
+"roof": "g"
+},
+"167449308": {
+"fl": 2,
+"mat": "boards",
+"wall": "#7e4a38",
+"roof": "o"
+},
+"167449313": {
+"fl": 1,
+"mat": "boards",
+"wall": "#a4632f",
+"roof": "s"
+},
+"167426774": {
+"fl": 2,
+"mat": "siding",
+"wall": "#c2b56a"
+},
+"579148619": {
+"fl": 5,
+"mat": "brick",
+"wall": "#dcd7cd"
+},
+"95092805": {
+"fl": 1,
+"mat": "boards",
+"wall": "#cbbf8c",
+"roof": "s"
+},
+"95092808": {
+"fl": 2,
+"mat": "siding",
+"wall": "#cdc294",
+"roof": "n"
+},
+"95092821": {
+"fl": 1.5,
+"mat": "logs",
+"wall": "#b5783a",
+"roof": "b",
+"gd": "1"
+},
+"75747004": {
+"fl": 1,
+"mat": "logs",
+"wall": "#3f2e24",
+"roof": "d"
+},
+"167426756": {
+"fl": 1,
+"mat": "logs",
+"wall": "#4a3a2e",
+"roof": "d",
+"shape": "hip",
+"frame": "#c9d3d3",
+"n": "2"
+},
+"302946537": {
+"fl": 1,
+"mat": "brick",
+"wall": "#c4b49a",
+"roof": "n"
+},
+"95935869": {
+"fl": 2,
+"mat": "siding",
+"wall": "#e6e2d8",
+"roof": "g"
+},
+"329350684": {
+"fl": 1,
+"mat": "siding",
+"wall": "#cf9fa0",
+"roof": "d"
+},
+"316266606": {
+"fl": 3,
+"mat": "brick",
+"wall": "#c9bba0"
+},
+"678844389": {
+"fl": 1,
+"mat": "boards",
+"wall": "#4c3a2a",
+"roof": "g"
+},
+"678844388": {
+"fl": 2,
+"mat": "boards",
+"wall": "#7a5038"
+},
+"167426780": {
+"fl": 2,
+"mat": "boards",
+"wall": "#5b4c3c",
+"roof": "g"
+},
+"167426781": {
+"fl": 2,
+"mat": "boards",
+"wall": "#5b4c3c",
+"roof": "g"
+},
+"775182353": {
+"fl": 1,
+"mat": "boards",
+"wall": "#8f8a66",
+"roof": "s"
+},
+"167449328": {
+"fl": 1,
+"mat": "siding",
+"wall": "#d2b98a",
+"roof": "o"
+},
+"167449326": {
+"fl": 1,
+"mat": "siding",
+"wall": "#ece9e3",
+"roof": "o"
+},
+"71209099": {
+"fl": 5,
+"mat": "brick",
+"wall": "#c4b79f"
+},
+"375697512": {
+"fl": 1,
+"mat": "boards",
+"wall": "#4f9a94",
+"roof": "s"
+},
+"167946671": {
+"fl": 2,
+"mat": "logs",
+"wall": "#4a3c2e",
+"roof": "g"
+},
+"167946672": {
+"fl": 2,
+"mat": "brick",
+"wall": "#a8a296",
+"roof": "b"
+},
+"167449327": {
+"fl": 2,
+"mat": "boards",
+"wall": "#b5832f",
+"roof": "s"
+},
+"167949537": {
+"fl": 2,
+"mat": "boards",
+"wall": "#3f5d58",
+"roof": "r",
+"frame": "#f0f0ec"
+},
+"59853998": {
+"fl": 2,
+"mat": "boards",
+"wall": "#6e6458",
+"roof": "s"
+},
+"59854048": {
+"fl": 1,
+"mat": "boards",
+"wall": "#3f6064",
+"roof": "s",
+"cc": "#6fc05a",
+"frame": "#f0f0ec"
+},
+"167940922": {
+"fl": 2,
+"mat": "boards",
+"wall": "#b08a3c",
+"roof": "g"
+},
+"169100168": {
+"fl": 1,
+"mat": "boards",
+"wall": "#6b5a3e",
+"roof": "s"
+},
+"668473479": {
+"fl": 2,
+"mat": "brick",
+"wall": "#e6d68c",
+"roof": "k",
+"kind": "house"
+},
+"169100162": {
+"fl": 1,
+"mat": "siding",
+"wall": "#ddd3a8",
+"roof": "r"
+},
+"169100160": {
+"fl": 1,
+"mat": "boards",
+"wall": "#4a3a28",
+"roof": "s"
+},
+"667958220": {
+"fl": 3,
+"mat": "boards",
+"wall": "#4a3626",
+"roof": "s"
+},
+"628957013": {
+"fl": 2,
+"mat": "boards",
+"wall": "#4a3626",
+"roof": "s"
+},
+"628957015": {
+"fl": 3,
+"mat": "plaster",
+"wall": "#a9cdc8"
+},
+"628957016": {
+"fl": 1,
+"mat": "plaster",
+"wall": "#d3ddd8"
+},
+"667958609": {
+"fl": 1,
+"mat": "boards",
+"wall": "#b9cda0",
+"roof": "d"
+},
+"667958610": {
+"fl": 2,
+"mat": "boards",
+"wall": "#b9cda0",
+"roof": "d"
+},
+"667958606": {
+"fl": 1,
+"mat": "boards",
+"wall": "#6a4336",
+"roof": "s"
+},
+"623559201": {
+"fl": 3,
+"mat": "brick",
+"wall": "#dcd6cc",
+"roof": "r"
+},
+"628957006": {
+"fl": 2,
+"mat": "boards",
+"wall": "#8f9488",
+"roof": "s"
+},
+"668674472": {
+"fl": 1,
+"mat": "brick",
+"wall": "#d9d7d2",
+"roof": "g"
+},
+"59779543": {
+"fl": 2,
+"mat": "boards",
+"wall": "#7a5a44",
+"roof": "g"
+},
+"169100166": {
+"fl": 2,
+"mat": "boards",
+"wall": "#8a7d66",
+"roof": "g"
+},
+"59779537": {
+"fl": 1,
+"mat": "siding",
+"wall": "#d9cf9a",
+"roof": "d"
+},
+"668676495": {
+"fl": 1,
+"mat": "boards",
+"wall": "#a8622c",
+"roof": "s"
+},
+"668676496": {
+"fl": 1,
+"mat": "boards",
+"wall": "#2f5a3a",
+"roof": "o"
+},
+"668676497": {
+"fl": 1,
+"mat": "boards",
+"wall": "#4f8fb8",
+"roof": "g"
+},
+"442036474": {
+"fl": 1,
+"mat": "boards",
+"wall": "#e2ddc4",
+"roof": "s"
+},
+"442036449": {
+"fl": 1,
+"mat": "boards",
+"wall": "#2f8f4a",
+"roof": "g"
+},
+"372505645": {
+"fl": 3,
+"mat": "brick",
+"wall": "#b9b2a4",
+"roof": "g"
+},
+"442036370": {
+"fl": 1,
+"mat": "boards",
+"wall": "#d6c060",
+"roof": "g",
+"gd": "1",
+"cc": "#c4d4e4"
+},
+"442036360": {
+"fl": 1,
+"mat": "boards",
+"wall": "#8a5038",
+"roof": "o"
+},
+"168255142": {
+"fl": 2,
+"mat": "boards",
+"wall": "#62787a",
+"roof": "s",
+"shape": "hip",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"168426461": {
+"fl": 1,
+"mat": "boards",
+"wall": "#7a5f34",
+"roof": "k",
+"gd": "1"
+},
+"776218028": {
+"fl": 1,
+"mat": "logs",
+"wall": "#3d2f22",
+"roof": "g"
+},
+"664397118": {
+"fl": 1,
+"mat": "boards",
+"wall": "#c8b838",
+"roof": "s",
+"gd": "0",
+"frame": "#f0f0ec"
+},
+"664397117": {
+"fl": 1,
+"mat": "boards",
+"wall": "#b86c2c",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec",
+"cc": "#6a4a30"
+},
+"442036514": {
+"fl": 1,
+"mat": "siding",
+"wall": "#6f5a44",
+"roof": "k"
+},
+"71729431": {
+"fl": 1,
+"mat": "boards",
+"wall": "#3a2e25",
+"roof": "s"
+},
+"71500660": {
+"fl": 5,
+"mat": "brick",
+"wall": "#c4b7a2"
+},
+"71191010": {
+"fl": 3,
+"mat": "brick",
+"wall": "#c0b194"
+},
+"71191002": {
+"fl": 5,
+"mat": "brick",
+"wall": "#bfae92"
+},
+"776153637": {
+"fl": 1,
+"mat": "siding",
+"wall": "#c9b9a2",
+"roof": "n"
+},
+"168434615": {
+"fl": 2,
+"mat": "siding",
+"wall": "#d8cc80",
+"roof": "g",
+"gd": "1",
+"frame": "#3a2c26",
+"case": "none"
+},
+"169093167": {
+"fl": 2,
+"mat": "siding",
+"wall": "#d8cfb8",
+"roof": "n",
+"gd": "1",
+"shape": "mans",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"442036379": {
+"fl": 1,
+"mat": "boards",
+"wall": "#2f8f8c",
+"roof": "s"
+},
+"168434595": {
+"fl": 1,
+"mat": "siding",
+"wall": "#dcd8c8",
+"roof": "g"
+},
+"662744376": {
+"fl": 1,
+"mat": "siding",
+"wall": "#dcdad0",
+"roof": "g"
+},
+"442036487": {
+"fl": 2,
+"mat": "boards",
+"wall": "#cbb23a",
+"roof": "r"
+},
+"442036367": {
+"fl": 2,
+"mat": "boards",
+"wall": "#b0622f",
+"roof": "k"
+},
+"442036403": {
+"fl": 1,
+"mat": "boards",
+"wall": "#8a5a38",
+"roof": "n"
+},
+"167426772": {
+"fl": 2,
+"mat": "logs",
+"wall": "#57493f",
+"roof": "s",
+"shape": "gable",
+"frame": "#f0f0ec"
+},
+"167426775": {
+"fl": 3,
+"mat": "brick",
+"wall": "#c9bca4"
+},
+"315978573": {
+"fl": 3,
+"mat": "brick",
+"wall": "#c9bca4",
+"roof": "s"
+},
+"95062024": {
+"fl": 1,
+"mat": "boards",
+"wall": "#b78a4a",
+"roof": "o"
+},
+"95071973": {
+"fl": 3,
+"mat": "brick",
+"wall": "#c9bda8",
+"roof": "g"
+},
+"95071933": {
+"fl": 1,
+"mat": "brick",
+"wall": "#e0dcd2",
+"roof": "k"
+},
+"95071913": {
+"fl": 1,
+"mat": "boards",
+"wall": "#c08a3a",
+"roof": "g"
+},
+"671908779": {
+"fl": 1,
+"mat": "logs",
+"wall": "#8a6f52",
+"roof": "s"
+},
+"59853995": {
+"fl": 1.5,
+"mat": "boards",
+"wall": "#dd9a34",
+"roof": "g",
+"gd": "1",
+"n": "3",
+"frame": "#f0f0ec",
+"cc": "#f0f0ec",
+"pitch": "1.0"
+},
+"441142135": {
+"fl": 1,
+"mat": "prof",
+"wall": "#f0efe8",
+"roof": "r",
+"shape": "gable",
+"pitch": ".16",
+"case": "none",
+"ww": "1.7",
+"wh": "1.5",
+"cc": "#e8c21f"
+},
+"94916981": {
+"fl": 2,
+"mat": "boards",
+"wall": "#5a4638",
+"roof": "s",
+"frame": "#f3f3ef",
+"cc": "#efece2"
+},
+"94916958": {
+"fl": 1,
+"mat": "brick",
+"wall": "#7a5443",
+"roof": "g",
+"shape": "gable",
+"case": "none",
+"frame": "#6b4030"
+},
+"94916963": {
+"fl": 1.5,
+"mat": "siding",
+"wall": "#dde8d6",
+"roof": "n",
+"case": "wood",
+"cc": "#f3f3ef",
+"gd": "1",
+"pitch": "1.1"
+},
+"94916970": {
+"fl": 1.5,
+"mat": "boards",
+"wall": "#b5702e",
+"roof": "k",
+"gd": "1",
+"pitch": "1.2"
+},
+"94917013": {
+"fl": 2,
+"mat": "boards",
+"wall": "#6e3f2c",
+"roof": "s",
+"frame": "#f3f3ef",
+"cc": "#efece2"
+},
+"94917012": {
+"fl": 2,
+"mat": "boards",
+"wall": "#8a6048",
+"roof": "s",
+"frame": "#f3f3ef"
+},
+"94917021": {
+"fl": 2,
+"mat": "boards",
+"wall": "#7a5644",
+"roof": "s"
+},
+"94924087": {
+"fl": 2,
+"mat": "boards",
+"wall": "#54402f",
+"roof": "s",
+"shape": "hip",
+"frame": "#f3f3ef"
+},
+"94924099": {
+"fl": 1,
+"mat": "siding",
+"wall": "#dbe5d2",
+"roof": "n",
+"gd": "1",
+"pitch": ".75",
+"cc": "#f3f3ef",
+"n": "2"
+},
+"94924098": {
+"fl": 2,
+"mat": "boards",
+"wall": "#6a4a38",
+"roof": "s"
+},
+"623445748": {
+"fl": 2,
+"mat": "boards",
+"wall": "#b98a34",
+"roof": "g",
+"frame": "#f3f3ef",
+"case": "none"
+},
+"94916995": {
+"fl": 1,
+"mat": "siding",
+"wall": "#d9cfba",
+"roof": "k",
+"gd": "0",
+"pitch": ".8",
+"cc": "#f3f3ef"
+},
+"94917038": {
+"fl": 2,
+"mat": "boards",
+"wall": "#a5702f",
+"roof": "s"
+},
+"94916938": {
+"fl": 2,
+"mat": "boards",
+"wall": "#756d63",
+"roof": "s",
+"shape": "hip",
+"frame": "#f3f3ef",
+"cc": "#efece2"
+},
+"94917020": {
+"fl": 1,
+"mat": "boards",
+"wall": "#1f7d52",
+"roof": "g",
+"gd": "1",
+"cc": "#f5f5f2",
+"pitch": ".95"
+},
+"94916974": {
+"fl": 1,
+"mat": "boards",
+"wall": "#a4592b",
+"roof": "k",
+"gd": "0",
+"case": "none",
+"frame": "#f3f3ef"
+},
+"94917041": {
+"fl": 2,
+"mat": "siding",
+"wall": "#e2dac4",
+"roof": "k"
+},
+"374690347": {
+"fl": 2,
+"mat": "brick",
+"wall": "#dcd4c4",
+"roof": "s",
+"kind": "block"
+},
+"374690348": {
+"fl": 2,
+"mat": "brick",
+"wall": "#d8cfc0",
+"roof": "s",
+"kind": "block"
+},
+"94917001": {
+"fl": 2,
+"mat": "boards",
+"wall": "#55705c",
+"roof": "s",
+"shape": "hip",
+"frame": "#f3f3ef",
+"cc": "#e9e9e2"
+},
+"94916965": {
+"fl": 2,
+"mat": "siding",
+"wall": "#a9d8b0",
+"roof": "g",
+"frame": "#f3f3ef",
+"cc": "#f3f3ef"
+},
+"94916999": {
+"fl": 2,
+"mat": "boards",
+"wall": "#5b7b75",
+"roof": "s",
+"shape": "hip",
+"frame": "#f3f3ef"
+},
+"94917036": {
+"fl": 1,
+"mat": "boards",
+"wall": "#6b6f73",
+"roof": "s",
+"low": "#2f62a8"
+},
+"315685890": {
+"fl": 1.5,
+"mat": "siding",
+"wall": "#d6a23c",
+"roof": "k",
+"shape": "gable",
+"frame": "#6a3a20",
+"cc": "#6a4028"
+},
+"315685889": {
+"fl": 1.5,
+"mat": "siding",
+"wall": "#c9b48c",
+"roof": "k"
+},
+"95941728": {
+"fl": 2,
+"mat": "boards",
+"wall": "#4e3228",
+"roof": "s",
+"cc": "#f0f0ec",
+"frame": "#f0f0ec"
+},
+"95941642": {
+"fl": 2,
+"mat": "boards",
+"wall": "#8f6c30",
+"roof": "s"
+},
+"95092828": {
+"fl": 2,
+"mat": "boards",
+"wall": "#9a7438",
+"shape": "none",
+"case": "none"
+},
+"95935849": {
+"fl": 1,
+"mat": "siding",
+"wall": "#d9d4c4",
+"roof": "s"
+},
+"95935825": {
+"fl": 1.5,
+"mat": "siding",
+"wall": "#dcd3b4",
+"roof": "g",
+"gd": "0"
+},
+"95092806": {
+"fl": 1,
+"mat": "siding",
+"wall": "#e4e2dc",
+"roof": "s",
+"gd": "1",
+"n": "3",
+"cc": "#5a4030",
+"frame": "#f3f3ef",
+"case": "wood"
+},
+"95935854": {
+"fl": 1,
+"mat": "boards",
+"wall": "#bb8c36",
+"roof": "s",
+"gd": "1",
+"n": "3",
+"cc": "#f3f3ef",
+"frame": "#f3f3ef"
+},
+"95935896": {
+"fl": 2,
+"mat": "boards",
+"wall": "#8c877e",
+"roof": "g",
+"frame": "#f3f3ef"
+},
+"95092812": {
+"fl": 2,
+"mat": "boards",
+"wall": "#8a5a30",
+"roof": "s",
+"shape": "hip"
+},
+"329350735": {
+"fl": 3,
+"mat": "brick",
+"wall": "#a8543f",
+"roof": "r",
+"case": "none"
+},
+"329350739": {
+"fl": 2,
+"mat": "brick",
+"wall": "#b5583f",
+"roof": "k",
+"case": "none",
+"n": "0",
+"step": "99"
+},
+"678845173": {
+"fl": 2,
+"mat": "plaster",
+"wall": "#d5e0cf",
+"roof": "g",
+"cc": "#d5e0cf"
+},
+"95071884": {
+"fl": 2,
+"mat": "boards",
+"wall": "#87968f",
+"roof": "s",
+"shape": "hip",
+"cc": "#b5883c",
+"frame": "#f0f0ec"
+},
+"95062044": {
+"fl": 1,
+"mat": "boards",
+"wall": "#dfb01e",
+"roof": "g",
+"gd": "0",
+"n": "3",
+"frame": "#f3f3ef",
+"cc": "#f3f3ef"
+},
+"95062073": {
+"fl": 1,
+"mat": "boards",
+"wall": "#a36c36",
+"roof": "r"
+},
+"95062031": {
+"fl": 2,
+"mat": "boards",
+"wall": "#7a4030",
+"roof": "s",
+"frame": "#f3f3ef"
+},
+"95071929": {
+"fl": 1,
+"mat": "boards",
+"wall": "#43b79a",
+"roof": "r",
+"gd": "1",
+"n": "3",
+"cc": "#f0f0ec",
+"frame": "#f0f0ec"
+},
+"95071943": {
+"fl": 1,
+"mat": "boards",
+"wall": "#b9692f",
+"roof": "r",
+"gd": "1",
+"n": "3",
+"frame": "#f0f0ec"
+},
+"95071934": {
+"fl": 1,
+"mat": "boards",
+"wall": "#4a9bd0",
+"roof": "s",
+"gd": "1",
+"n": "3",
+"frame": "#f0f0ec",
+"cc": "#f0f0ec"
+},
+"95062079": {
+"fl": 1,
+"mat": "siding",
+"wall": "#a9b6bf",
+"roof": "g",
+"gd": "1",
+"n": "1",
+"pitch": "1.1"
+},
+"95062026": {
+"fl": 1,
+"mat": "siding",
+"wall": "#e6dfbe",
+"roof": "g",
+"gd": "1",
+"n": "3",
+"frame": "#9fb0c4"
+},
+"95062067": {
+"fl": 1,
+"mat": "boards",
+"wall": "#8a3f30",
+"roof": "k",
+"gd": "1",
+"n": "3",
+"frame": "#f0f0ec",
+"cc": "#f0f0ec"
+},
+"95062075": {
+"fl": 1,
+"mat": "boards",
+"wall": "#6fcfae",
+"roof": "s",
+"gd": "1",
+"n": "3",
+"frame": "#f0f0ec"
+},
+"95062078": {
+"fl": 1,
+"mat": "boards",
+"wall": "#a39a86",
+"roof": "g",
+"gd": "1",
+"n": "3",
+"frame": "#f3f3ef",
+"cc": "#c9a56a"
+},
+"95062041": {
+"fl": 3,
+"mat": "plaster",
+"wall": "#c4a59c",
+"roof": "g",
+"case": "none",
+"cc": "#c4a59c"
+},
+"95062035": {
+"fl": 1,
+"mat": "brick",
+"wall": "#c9b78c",
+"roof": "b",
+"case": "none"
+},
+"95062060": {
+"fl": 5,
+"mat": "brick",
+"wall": "#b8573a",
+"roof": "g",
+"case": "none"
+},
+"775546604": {
+"fl": 2,
+"mat": "logs",
+"wall": "#6a4a2c",
+"roof": "w",
+"gd": "1",
+"pitch": "1.0"
+},
+"95062056": {
+"fl": 2,
+"mat": "brick",
+"wall": "#b9834a",
+"roof": "w",
+"case": "none"
+},
+"95061059": {
+"fl": 1,
+"mat": "siding",
+"wall": "#ece5c4",
+"roof": "g",
+"frame": "#f3f3ef"
+},
+"95061026": {
+"fl": 1,
+"mat": "siding",
+"wall": "#e4d9bb",
+"roof": "w",
+"pitch": "1.1"
+},
+"95061052": {
+"fl": 1,
+"mat": "logs",
+"wall": "#a98550",
+"roof": "r",
+"gd": "1",
+"n": "3",
+"frame": "#f3f3ef",
+"cc": "#f3f3ef",
+"case": "wood"
+},
+"95061055": {
+"fl": 1,
+"mat": "siding",
+"wall": "#ece8d8",
+"roof": "d",
+"gd": "1",
+"pitch": "1.2",
+"frame": "#7a2f2c"
+},
+"95061070": {
+"fl": 1,
+"mat": "boards",
+"wall": "#a9b3a2",
+"roof": "r",
+"gd": "1",
+"n": "3",
+"frame": "#f3f3ef"
+},
+"95061072": {
+"fl": 1,
+"mat": "boards",
+"wall": "#cfa04c",
+"roof": "g",
+"gd": "1",
+"n": "4",
+"frame": "#f3f3ef",
+"cc": "#f3f3ef",
+"pl": "#2f5a48"
+},
+"853181291": {
+"fl": 1,
+"mat": "boards",
+"wall": "#77806f",
+"roof": "g"
+},
+"376183088": {
+"fl": 1,
+"mat": "boards",
+"wall": "#6a4a35",
+"roof": "s",
+"gd": "0"
+},
+"167287683": {
+"fl": 2,
+"mat": "boards",
+"wall": "#7fb4c8",
+"roof": "r",
+"frame": "#f0f0ec",
+"cc": "#e8e2c8"
+},
+"167287671": {
+"fl": 1,
+"mat": "brick",
+"wall": "#c98a45",
+"roof": "d"
+},
+"167287657": {
+"fl": 1,
+"mat": "brick",
+"wall": "#c98a45",
+"roof": "d"
+},
+"1548318463": {
+"fl": 3,
+"mat": "brick",
+"wall": "#b5583a",
+"roof": "w",
+"case": "none",
+"cc": "#d6a94e"
+},
+"1548318462": {
+"fl": 1,
+"mat": "panel",
+"wall": "#8f8f94",
+"roof": "b",
+"case": "none"
+},
+"376182995": {
+"fl": 1.5,
+"mat": "boards",
+"wall": "#6e4430",
+"roof": "s",
+"shape": "gable"
+},
+"376182446": {
+"fl": 2,
+"mat": "boards",
+"wall": "#a9b0b2",
+"roof": "s",
+"shape": "hip",
+"frame": "#f0f0ec"
+},
+"167287665": {
+"fl": 2,
+"mat": "boards",
+"wall": "#7fa593",
+"roof": "g",
+"frame": "#f3f3ef",
+"shape": "gable"
+},
+"75801791": {
+"fl": 1,
+"mat": "plaster",
+"wall": "#eceae4",
+"roof": "g",
+"case": "none"
+},
+"167287669": {
+"fl": 1,
+"mat": "siding",
+"wall": "#a5d79c",
+"roof": "n",
+"gd": "1",
+"n": "3",
+"frame": "#f3f3ef",
+"cc": "#d9a08c",
+"case": "wood"
+},
+"167287681": {
+"fl": 1,
+"mat": "siding",
+"wall": "#e2d9a5",
+"roof": "d",
+"frame": "#f3f3ef"
+},
+"167287679": {
+"fl": 1,
+"mat": "siding",
+"wall": "#e4dcc0",
+"roof": "v"
+},
+"167287675": {
+"fl": 2,
+"mat": "boards",
+"wall": "#8a3f2f",
+"roof": "s",
+"frame": "#f0f0ec"
+},
+"167292610": {
+"fl": 2,
+"mat": "boards",
+"wall": "#8b8155",
+"roof": "s",
+"frame": "#f3f3ef"
+},
+"441564152": {
+"fl": 1,
+"mat": "boards",
+"wall": "#d08050",
+"roof": "r",
+"gd": "1",
+"n": "3",
+"frame": "#f0f0ec",
+"cc": "#f0f0ec",
+"case": "wood"
+},
+"441564232": {
+"fl": 1,
+"mat": "boards",
+"wall": "#d9742c",
+"roof": "b",
+"gd": "1",
+"n": "3",
+"frame": "#f0f0ec",
+"cc": "#f0f0ec",
+"pl": "#5aa0cc",
+"case": "wood"
+},
+"441564273": {
+"fl": 1,
+"mat": "boards",
+"wall": "#8f9088",
+"roof": "s",
+"gd": "1",
+"n": "3",
+"frame": "#f0f0ec"
+},
+"441564095": {
+"fl": 1,
+"mat": "siding",
+"wall": "#d3c3a5",
+"roof": "r",
+"gd": "1",
+"n": "2",
+"frame": "#f3f3ef",
+"cc": "#5a4030"
+},
+"441564050": {
+"fl": 1.5,
+"mat": "logs",
+"wall": "#6f5a44",
+"roof": "g",
+"gd": "1"
+},
+"632837029": {
+"fl": 1,
+"mat": "siding",
+"wall": "#8f9aa8",
+"roof": "b"
+},
+"441564058": {
+"fl": 1,
+"mat": "boards",
+"wall": "#e6e2d0",
+"roof": "g",
+"gd": "1",
+"n": "3",
+"frame": "#f0f0ec",
+"pl": "#8fc3bb"
+},
+"441564090": {
+"fl": 1.5,
+"mat": "siding",
+"wall": "#dcc893",
+"roof": "d"
+},
+"441564189": {
+"fl": 1,
+"mat": "boards",
+"wall": "#7a4a34",
+"roof": "r",
+"gd": "1",
+"n": "3",
+"frame": "#f0f0ec"
+},
+"671837659": {
+"fl": 1,
+"mat": "boards",
+"wall": "#b98f3c",
+"roof": "s",
+"gd": "1",
+"n": "3",
+"frame": "#f0f0ec",
+"pl": "#77706a"
+},
+"59854035": {
+"fl": 1.5,
+"mat": "siding",
+"wall": "#e2d29c",
+"roof": "b",
+"shape": "gable"
+},
+"441564070": {
+"fl": 1,
+"mat": "boards",
+"wall": "#c9772c",
+"roof": "g"
+},
+"59854017": {
+"fl": 1,
+"mat": "siding",
+"wall": "#88b39a",
+"roof": "b",
+"gd": "1"
+},
+"671908774": {
+"fl": 1,
+"mat": "logs",
+"wall": "#7a5a3c",
+"roof": "b",
+"frame": "#f0f0ec"
+},
+"1029299928": {
+"fl": 1.5,
+"mat": "panel",
+"wall": "#2c4f9e",
+"roof": "b",
+"case": "none"
+},
+"658678573": {
+"fl": 2,
+"mat": "brick",
+"wall": "#6e5f52",
+"roof": "g",
+"gd": "1"
+},
+"59854041": {
+"fl": 1,
+"mat": "boards",
+"wall": "#9aa09a",
+"roof": "g",
+"frame": "#f0f0ec"
+},
+"59854029": {
+"fl": 1,
+"mat": "boards",
+"wall": "#7fbcb4",
+"roof": "b",
+"frame": "#f0f0ec"
+},
+"59854044": {
+"fl": 1,
+"mat": "boards",
+"wall": "#9a988c",
+"roof": "b",
+"gd": "1",
+"pl": "#ddd3a8"
+},
+"671839902": {
+"fl": 1,
+"mat": "logs",
+"wall": "#a9744a",
+"roof": "g",
+"gd": "1",
+"pitch": ".9",
+"pl": "#a9a69b"
+},
+"671839901": {
+"fl": 2,
+"mat": "siding",
+"wall": "#e3dca0",
+"roof": "g",
+"low": "#8a4a40",
+"frame": "#5a3a30"
+},
+"59854027": {
+"fl": 1,
+"mat": "siding",
+"wall": "#e8e4d6",
+"roof": "g",
+"gd": "1"
+},
+"59854006": {
+"fl": 1,
+"mat": "boards",
+"wall": "#2f7a68",
+"roof": "r",
+"gd": "1",
+"n": "3",
+"frame": "#f0f0ec",
+"cc": "#2a6556",
+"case": "wood"
+},
+"627256774": {
+"fl": 2,
+"mat": "boards",
+"wall": "#98948a",
+"roof": "s",
+"shape": "hip",
+"frame": "#f0f0ec"
+},
+"627256775": {
+"fl": 2,
+"mat": "boards",
+"wall": "#6c655c",
+"roof": "s",
+"shape": "hip",
+"frame": "#f0f0ec"
+},
+"671832099": {
+"fl": 1,
+"mat": "boards",
+"wall": "#5fb08c",
+"roof": "r",
+"gd": "1",
+"n": "3",
+"frame": "#f0f0ec",
+"cc": "#f0f0ec",
+"pl": "#5a4636",
+"case": "wood"
+},
+"59854049": {
+"fl": 1,
+"mat": "boards",
+"wall": "#8a3a2a",
+"roof": "r",
+"gd": "1",
+"n": "3",
+"frame": "#f0f0ec",
+"cc": "#8a3a2a",
+"pl": "#77705e"
+},
+"59991532": {
+"fl": 1,
+"mat": "boards",
+"wall": "#dba32a",
+"roof": "g",
+"gd": "1",
+"n": "2",
+"frame": "#f0f0ec",
+"cc": "#2f8a68",
+"case": "wood"
+},
+"441564093": {
+"fl": 1,
+"mat": "brick",
+"wall": "#e6e6e2",
+"roof": "b",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"628954734": {
+"fl": 1.5,
+"mat": "plaster",
+"wall": "#e6e2c6",
+"roof": "r",
+"gd": "1",
+"n": "2",
+"pitch": "1.0",
+"cc": "#b98a3c",
+"frame": "#b98a3c"
+},
+"59854026": {
+"fl": 2,
+"mat": "siding",
+"wall": "#e8e2cc",
+"roof": "n"
+},
+"628954733": {
+"fl": 2,
+"mat": "boards",
+"wall": "#77716a",
+"roof": "g",
+"shape": "hip"
+},
+"628954732": {
+"fl": 1.5,
+"mat": "siding",
+"wall": "#cfe0b4",
+"roof": "n",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"441564063": {
+"fl": 1,
+"mat": "brick",
+"wall": "#c9b28a",
+"roof": "g"
+},
+"628954735": {
+"fl": 1,
+"mat": "boards",
+"wall": "#d0673a",
+"roof": "g",
+"gd": "1",
+"n": "3",
+"frame": "#f0f0ec",
+"cc": "#f0f0ec",
+"pl": "#5fae78",
+"case": "wood"
+},
+"628954736": {
+"fl": 1,
+"mat": "brick",
+"wall": "#d8d0ae",
+"roof": "d",
+"gd": "1",
+"low": "#9a4636"
+},
+"441564104": {
+"fl": 1.5,
+"mat": "boards",
+"wall": "#9dc0c4",
+"roof": "g",
+"gd": "1",
+"n": "3",
+"pl": "#2f5f94",
+"frame": "#f0f0ec",
+"cc": "#9a7350",
+"pitch": ".8"
+},
+"441564163": {
+"fl": 1,
+"mat": "brick",
+"wall": "#b0573d",
+"roof": "s",
+"gd": "1"
+},
+"441564237": {
+"fl": 1,
+"mat": "siding",
+"wall": "#e4e0cc",
+"roof": "n",
+"gd": "1"
+},
+"670798624": {
+"fl": 1,
+"mat": "logs",
+"wall": "#7d3f2c",
+"roof": "s",
+"gd": "0",
+"mez": "1",
+"frame": "#f0f0ec",
+"cc": "#2f7a5f"
+},
+"670798627": {
+"fl": 1.5,
+"mat": "brick",
+"wall": "#d6cfb4",
+"roof": "s",
+"gd": "1",
+"pitch": "1.0",
+"pl": "#8a3a28"
+},
+"671832400": {
+"fl": 1.5,
+"mat": "logs",
+"wall": "#7a3a2c",
+"roof": "g",
+"gd": "1"
+},
+"441564195": {
+"fl": 2,
+"mat": "brick",
+"wall": "#e2dfd4",
+"roof": "r",
+"gd": "1",
+"pl": "#8a5a34"
+},
+"59854004": {
+"fl": 1,
+"mat": "siding",
+"wall": "#b9ccb4",
+"roof": "g",
+"frame": "#f0f0ec"
+},
+"671832098": {
+"fl": 1.5,
+"mat": "siding",
+"wall": "#a9cbe0",
+"roof": "w",
+"gd": "1"
+},
+"670812533": {
+"fl": 1,
+"mat": "boards",
+"wall": "#7ab6d8",
+"roof": "s",
+"gd": "1",
+"n": "3",
+"frame": "#f0f0ec"
+},
+"670812532": {
+"fl": 1,
+"mat": "siding",
+"wall": "#e6dcb4",
+"roof": "b"
+},
+"628954720": {
+"fl": 2,
+"mat": "logs",
+"wall": "#9fb0a8",
+"roof": "s",
+"gd": "1"
+},
+"671831702": {
+"fl": 1.5,
+"mat": "brick",
+"wall": "#b98058",
+"roof": "s",
+"gd": "1"
+},
+"441564252": {
+"fl": 1,
+"mat": "logs",
+"wall": "#b5502c",
+"roof": "s",
+"gd": "1"
+},
+"441564230": {
+"fl": 1,
+"mat": "boards",
+"wall": "#7a5234",
+"roof": "w",
+"gd": "0",
+"n": "3"
+},
+"441564172": {
+"fl": 1,
+"mat": "brick",
+"wall": "#a8402f",
+"roof": "d",
+"frame": "#f0f0ec"
+},
+"441564098": {
+"fl": 2,
+"mat": "brick",
+"wall": "#4a332a",
+"roof": "d",
+"low": "#cfc8ac",
+"gd": "1"
+},
+"441564128": {
+"fl": 1,
+"mat": "boards",
+"wall": "#c99a3e",
+"roof": "b",
+"gd": "1",
+"n": "3",
+"frame": "#f0f0ec"
+},
+"441564309": {
+"fl": 1,
+"mat": "boards",
+"wall": "#b07a34",
+"roof": "r",
+"gd": "0",
+"n": "3",
+"frame": "#f0f0ec"
+},
+"441564255": {
+"fl": 1,
+"mat": "boards",
+"wall": "#6fa8c0",
+"roof": "w",
+"gd": "1"
+},
+"59854034": {
+"fl": 2,
+"mat": "boards",
+"wall": "#4a3028",
+"roof": "s",
+"shape": "hip",
+"frame": "#c9c5bb"
+},
+"76180014": {
+"fl": 2,
+"mat": "boards",
+"wall": "#7a4636",
+"roof": "s",
+"shape": "hip",
+"frame": "#f0f0ec"
+},
+"1054778402": {
+"fl": 2,
+"mat": "brick",
+"wall": "#d8bf7c",
+"roof": "k",
+"case": "none"
+},
+"167449305": {
+"fl": 1.5,
+"mat": "siding",
+"wall": "#d9b13a",
+"roof": "k",
+"low": "#6f655c"
+},
+"59854036": {
+"fl": 1,
+"mat": "boards",
+"wall": "#9a5238",
+"roof": "s",
+"gd": "1",
+"shape": "gable"
+},
+"818522842": {
+"fl": 2,
+"mat": "brick",
+"wall": "#83786f",
+"roof": "k",
+"case": "none"
+},
+"59854057": {
+"fl": 1,
+"mat": "boards",
+"wall": "#a55a3c",
+"roof": "w",
+"gd": "1",
+"n": "3"
+},
+"71190722": {
+"fl": 3,
+"mat": "brick",
+"wall": "#d8bf7c",
+"roof": "k",
+"case": "none"
+},
+"167449272": {
+"fl": 1,
+"mat": "boards",
+"wall": "#6fb0c8",
+"roof": "s",
+"gd": "1"
+},
+"167449273": {
+"fl": 1.5,
+"mat": "plaster",
+"wall": "#e0c878",
+"roof": "k"
+},
+"678840228": {
+"fl": 1,
+"mat": "logs",
+"wall": "#8a4a30",
+"roof": "k"
+},
+"59854028": {
+"fl": 5,
+"mat": "brick",
+"wall": "#c9b594",
+"roof": "g",
+"case": "none"
+},
+"167449277": {
+"fl": 1.5,
+"mat": "brick",
+"wall": "#c07a4c",
+"roof": "g",
+"gd": "1"
+},
+"775919311": {
+"fl": 1.5,
+"mat": "logs",
+"wall": "#5a3a2a",
+"roof": "n",
+"low": "#b0573d"
+},
+"95935824": {
+"fl": 1,
+"mat": "boards",
+"wall": "#4fae9e",
+"roof": "w",
+"gd": "1",
+"n": "3",
+"frame": "#f0f0ec"
+},
+"95935814": {
+"fl": 1,
+"mat": "logs",
+"wall": "#6a4a34",
+"roof": "g",
+"gd": "1"
+},
+"329350688": {
+"fl": 5,
+"mat": "brick",
+"wall": "#d2c5ac",
+"roof": "g",
+"case": "none"
+},
+"167449283": {
+"fl": 1,
+"mat": "siding",
+"wall": "#6f8f86",
+"roof": "g"
+},
+"167426758": {
+"fl": 1,
+"mat": "logs",
+"wall": "#54382a",
+"roof": "s",
+"shape": "hip",
+"frame": "#f0f0ec"
+},
+"167426759": {
+"fl": 1,
+"mat": "logs",
+"wall": "#4a372b",
+"roof": "g",
+"shape": "hip",
+"frame": "#f0f0ec"
+},
+"167426760": {
+"fl": 1,
+"mat": "logs",
+"wall": "#4a372b",
+"roof": "g",
+"shape": "gable",
+"frame": "#f0f0ec"
+},
+"167426761": {
+"fl": 1,
+"mat": "logs",
+"wall": "#4a8fb0",
+"roof": "r",
+"frame": "#f0f0ec"
+},
+"167426765": {
+"fl": 1,
+"mat": "logs",
+"wall": "#3f3129",
+"roof": "g",
+"shape": "gable",
+"frame": "#e0d8c0"
+},
+"167426766": {
+"fl": 1,
+"mat": "logs",
+"wall": "#4a372b",
+"roof": "r",
+"frame": "#f0f0ec"
+},
+"167426770": {
+"fl": 1,
+"mat": "logs",
+"wall": "#3f3129",
+"roof": "s",
+"shape": "hip",
+"frame": "#f0f0ec"
+},
+"167426773": {
+"fl": 1,
+"mat": "logs",
+"wall": "#4a372b",
+"roof": "s",
+"shape": "hip",
+"frame": "#f0f0ec"
+},
+"167426767": {
+"fl": 5,
+"mat": "brick",
+"wall": "#d6d0c4",
+"roof": "g",
+"case": "none"
+},
+"167426764": {
+"fl": 3,
+"mat": "brick",
+"wall": "#cfc8bb",
+"roof": "g",
+"case": "none"
+},
+"167426769": {
+"fl": 2,
+"mat": "logs",
+"wall": "#57493f",
+"roof": "s",
+"shape": "gable",
+"frame": "#f0f0ec"
+},
+"625734016": {
+"fl": 2,
+"mat": "plaster",
+"wall": "#d8d2c2",
+"roof": "g",
+"case": "none",
+"n": "0"
+},
+"776160881": {
+"fl": 2,
+"mat": "siding",
+"wall": "#e8e2d2",
+"roof": "k",
+"frame": "#5a4030"
+},
+"315685891": {
+"fl": 2,
+"mat": "brick",
+"wall": "#b0512f",
+"roof": "k",
+"case": "none",
+"shape": "hip"
+},
+"315685887": {
+"fl": 2,
+"mat": "brick",
+"wall": "#8f8980",
+"roof": "k",
+"low": "#e0cfae",
+"frame": "#5a3a2a",
+"case": "none"
+},
+"95935908": {
+"fl": 1.5,
+"mat": "plaster",
+"wall": "#e0a68c",
+"roof": "n",
+"gd": "1",
+"frame": "#4a2f22",
+"cc": "#4a2f22"
+},
+"776239333": {
+"fl": 2,
+"mat": "brick",
+"wall": "#d9c48e",
+"roof": "k",
+"case": "none"
+},
+"329350685": {
+"fl": 1,
+"mat": "boards",
+"wall": "#e6bf1c",
+"roof": "s",
+"gd": "1",
+"n": "3",
+"frame": "#f0f0ec",
+"cc": "#f0f0ec"
+},
+"95935819": {
+"fl": 1,
+"mat": "logs",
+"wall": "#a36c3c",
+"roof": "d",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"95935918": {
+"fl": 1,
+"mat": "boards",
+"wall": "#8a7a60",
+"roof": "g"
+},
+"95935864": {
+"fl": 1,
+"mat": "boards",
+"wall": "#8a7a60",
+"roof": "g"
+},
+"95935841": {
+"fl": 1,
+"mat": "boards",
+"wall": "#63b592",
+"roof": "s",
+"gd": "1"
+},
+"95935850": {
+"fl": 1,
+"mat": "boards",
+"wall": "#d9673a",
+"roof": "s",
+"gd": "1",
+"pl": "#3f86a8"
+},
+"95092829": {
+"fl": 1.5,
+"mat": "siding",
+"wall": "#dbe8dc",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"95935858": {
+"fl": 1,
+"mat": "boards",
+"wall": "#b08a48",
+"roof": "s",
+"gd": "1",
+"n": "3",
+"frame": "#f0f0ec"
+},
+"95935811": {
+"fl": 1,
+"mat": "siding",
+"wall": "#e3c6a0",
+"roof": "d",
+"gd": "1"
+},
+"95935840": {
+"fl": 1,
+"mat": "boards",
+"wall": "#d9b04a",
+"roof": "d",
+"gd": "1",
+"n": "3",
+"frame": "#f0f0ec",
+"pl": "#2f7f78"
+},
+"95935899": {
+"fl": 1.5,
+"mat": "logs",
+"wall": "#d3b27c",
+"roof": "k",
+"gd": "1"
+},
+"95092810": {
+"fl": 1,
+"mat": "boards",
+"wall": "#a8432f",
+"roof": "r",
+"gd": "1"
+},
+"95935905": {
+"fl": 1.5,
+"mat": "boards",
+"wall": "#dcc23c",
+"roof": "k",
+"gd": "1",
+"frame": "#f0f0ec",
+"pl": "#a9703a"
+},
+"95092813": {
+"fl": 1.5,
+"mat": "brick",
+"wall": "#d9c48e",
+"roof": "k",
+"case": "none"
+},
+"95935889": {
+"fl": 1,
+"mat": "boards",
+"wall": "#6a5a48",
+"roof": "s"
+},
+"95935822": {
+"fl": 1.5,
+"mat": "siding",
+"wall": "#dcc23c",
+"roof": "d",
+"gd": "1"
+},
+"95935838": {
+"fl": 1,
+"mat": "plaster",
+"wall": "#d9d5c8",
+"roof": "s",
+"case": "none"
+},
+"95941729": {
+"fl": 1,
+"mat": "boards",
+"wall": "#c79a3c",
+"roof": "d",
+"frame": "#f0f0ec"
+},
+"95935862": {
+"fl": 1.5,
+"mat": "boards",
+"wall": "#6a6258",
+"roof": "g",
+"shape": "gable",
+"gd": "1",
+"low": "#8fbf8a",
+"frame": "#f0f0ec"
+},
+"95941718": {
+"fl": 1,
+"mat": "logs",
+"wall": "#5a4434",
+"roof": "d",
+"shape": "hip",
+"frame": "#f0f0ec"
+},
+"95941698": {
+"fl": 1,
+"mat": "siding",
+"wall": "#c9dcc4",
+"roof": "n",
+"frame": "#f0f0ec",
+"mez": "1"
+},
+"95941709": {
+"fl": 2,
+"mat": "brick",
+"wall": "#dcdad2",
+"roof": "d",
+"gd": "1",
+"case": "none"
+},
+"95941662": {
+"fl": 1,
+"mat": "plaster",
+"wall": "#cfc0a4",
+"roof": "k",
+"gd": "1",
+"case": "none"
+},
+"95941666": {
+"fl": 1,
+"mat": "boards",
+"wall": "#c98a3c",
+"roof": "d"
+},
+"167946670": {
+"fl": 1,
+"mat": "siding",
+"wall": "#e6d9a8",
+"roof": "g",
+"low": "#c98a3c",
+"frame": "#f3f3ef",
+"gd": "1"
+},
+"95941715": {
+"fl": 1.5,
+"mat": "boards",
+"wall": "#b0a08a",
+"roof": "g"
+},
+"167940919": {
+"fl": 2,
+"mat": "logs",
+"wall": "#b98a55",
+"roof": "g",
+"gd": "1",
+"shape": "gable"
+},
+"167940920": {
+"fl": 1.5,
+"mat": "brick",
+"wall": "#b9654a",
+"roof": "g",
+"gd": "1"
+},
+"95935903": {
+"fl": 1,
+"mat": "logs",
+"wall": "#b5602c",
+"roof": "s",
+"gd": "1",
+"pitch": "1.35",
+"frame": "#f0f0ec",
+"cc": "#4a96b4"
+},
+"95935844": {
+"fl": 1,
+"mat": "boards",
+"wall": "#4a96c8",
+"roof": "d",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"95935837": {
+"fl": 1,
+"mat": "boards",
+"wall": "#7f857f",
+"roof": "s",
+"gd": "1",
+"n": "3",
+"frame": "#f0f0ec",
+"pl": "#6a4a38"
+},
+"95935826": {
+"fl": 1.5,
+"mat": "siding",
+"wall": "#dfe6d2",
+"roof": "n",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"95935815": {
+"fl": 1.5,
+"mat": "logs",
+"wall": "#c9a24c",
+"roof": "k",
+"gd": "1"
+},
+"95935882": {
+"fl": 1,
+"mat": "boards",
+"wall": "#8a8f8a",
+"roof": "n",
+"gd": "1",
+"pitch": "1.1"
+},
+"95941714": {
+"fl": 2,
+"mat": "brick",
+"wall": "#c5602f",
+"roof": "d",
+"case": "none",
+"gd": "1"
+},
+"95941736": {
+"fl": 1,
+"mat": "boards",
+"wall": "#3f7fc0",
+"roof": "b",
+"frame": "#f0f0ec"
+},
+"95941739": {
+"fl": 1,
+"mat": "logs",
+"wall": "#5a4434",
+"roof": "g",
+"frame": "#f0f0ec"
+},
+"95935917": {
+"fl": 1,
+"mat": "boards",
+"wall": "#8a6a2c",
+"roof": "g",
+"gd": "1",
+"n": "3",
+"frame": "#f0f0ec"
+},
+"95941645": {
+"fl": 1.5,
+"mat": "plaster",
+"wall": "#d9b27a",
+"roof": "n",
+"case": "none"
+},
+"95941667": {
+"fl": 2,
+"mat": "brick",
+"wall": "#d9c48e",
+"roof": "k",
+"case": "none",
+"gd": "1"
+},
+"95941646": {
+"fl": 1.5,
+"mat": "siding",
+"wall": "#b8a582",
+"roof": "k",
+"shape": "hip",
+"frame": "#f0f0ec",
+"cc": "#3f2f25"
+},
+"95941746": {
+"fl": 1,
+"mat": "boards",
+"wall": "#a9643c",
+"roof": "s",
+"gd": "1"
+},
+"95941664": {
+"fl": 1,
+"mat": "siding",
+"wall": "#a08a62",
+"roof": "k",
+"gd": "1",
+"n": "3",
+"frame": "#3f2f25",
+"cc": "#3f2f25"
+},
+"95935808": {
+"fl": 2,
+"mat": "brick",
+"wall": "#b9ad98",
+"roof": "g",
+"case": "none"
+},
+"167946660": {
+"fl": 1,
+"mat": "boards",
+"wall": "#9a7a34",
+"roof": "d",
+"mez": "1"
+},
+"167979536": {
+"fl": 1,
+"mat": "plaster",
+"wall": "#e6e2d6",
+"roof": "g",
+"mez": "1",
+"shape": "gable",
+"frame": "#6a3a34"
+},
+"167979542": {
+"fl": 1,
+"mat": "boards",
+"wall": "#d9d4c6",
+"roof": "s",
+"shape": "hip",
+"mez": "1",
+"frame": "#f0f0ec"
+},
+"167979584": {
+"fl": 1,
+"mat": "plaster",
+"wall": "#eceae2",
+"roof": "g"
+},
+"167979565": {
+"fl": 2,
+"mat": "plaster",
+"wall": "#dcc8a4",
+"roof": "g",
+"cc": "#eceae2",
+"frame": "#7a4438"
+},
+"167983927": {
+"fl": 1,
+"mat": "panel",
+"wall": "#c9c6bc",
+"roof": "s"
+},
+"167983925": {
+"fl": 1,
+"mat": "boards",
+"wall": "#dcc22c",
+"roof": "b",
+"shape": "mans",
+"frame": "#f0f0ec"
+},
+"167983924": {
+"fl": 2,
+"mat": "boards",
+"wall": "#8f8a7c",
+"roof": "s",
+"frame": "#f0f0ec"
+},
+"167949507": {
+"fl": 2,
+"mat": "boards",
+"wall": "#6a6a58",
+"roof": "s",
+"shape": "hip",
+"frame": "#c9c5bb"
+},
+"167985344": {
+"fl": 2,
+"mat": "plaster",
+"wall": "#a9bac9",
+"roof": "b",
+"low": "#8f9c84",
+"frame": "#f0f0ec"
+},
+"658678572": {
+"fl": 1,
+"mat": "panel",
+"wall": "#d9d2b0",
+"roof": "k"
+},
+"167949514": {
+"fl": 1,
+"mat": "logs",
+"wall": "#5a4a3c",
+"roof": "g",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"167949515": {
+"fl": 1,
+"mat": "brick",
+"wall": "#a5503c",
+"roof": "g"
+},
+"167949508": {
+"fl": 1,
+"mat": "plaster",
+"wall": "#d9824a",
+"roof": "g"
+},
+"168255018": {
+"fl": 1,
+"mat": "boards",
+"wall": "#a39f96",
+"roof": "s",
+"frame": "#a5604a",
+"gd": "0"
+},
+"168255059": {
+"fl": 1.5,
+"mat": "boards",
+"wall": "#bfe0c4",
+"roof": "s",
+"gd": "1",
+"n": "2",
+"frame": "#f0f0ec",
+"cc": "#f0f0ec",
+"pitch": "1.2",
+"low": "#7a736a"
+},
+"168255076": {
+"fl": 1.5,
+"mat": "siding",
+"wall": "#b99a74",
+"roof": "g",
+"gd": "1"
+},
+"168255106": {
+"fl": 1,
+"mat": "boards",
+"wall": "#8fc3bf",
+"roof": "s",
+"gd": "1",
+"n": "3",
+"frame": "#f0f0ec"
+},
+"168255040": {
+"fl": 1.5,
+"mat": "plaster",
+"wall": "#e0c87a",
+"roof": "s",
+"gd": "1"
+},
+"168255049": {
+"fl": 2,
+"mat": "logs",
+"wall": "#b99a68",
+"roof": "d",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"168429384": {
+"fl": 1,
+"mat": "boards",
+"wall": "#2f9a66",
+"roof": "g",
+"gd": "1",
+"n": "3",
+"frame": "#f0f0ec"
+},
+"168429382": {
+"fl": 1,
+"mat": "boards",
+"wall": "#8fc97a",
+"roof": "s",
+"frame": "#f0f0ec"
+},
+"168429390": {
+"fl": 2,
+"mat": "siding",
+"wall": "#b9ab94",
+"roof": "g"
+},
+"168429391": {
+"fl": 1,
+"mat": "boards",
+"wall": "#b9702f",
+"roof": "k",
+"gd": "1",
+"n": "3",
+"frame": "#e9e3cf",
+"cc": "#e9e3cf"
+},
+"169093159": {
+"fl": 1.5,
+"mat": "brick",
+"wall": "#c9a45c",
+"roof": "d",
+"gd": "1"
+},
+"656837631": {
+"fl": 1,
+"mat": "logs",
+"wall": "#6a4c38",
+"roof": "s",
+"gd": "0",
+"n": "3"
+},
+"656836525": {
+"fl": 1,
+"mat": "boards",
+"wall": "#a9683c",
+"roof": "s",
+"frame": "#f0f0ec"
+},
+"169093148": {
+"fl": 1,
+"mat": "siding",
+"wall": "#dcd9d0",
+"roof": "d"
+},
+"168538951": {
+"fl": 1,
+"mat": "siding",
+"wall": "#a9d6b4",
+"roof": "g"
+},
+"168255111": {
+"fl": 2,
+"mat": "boards",
+"wall": "#a8622c",
+"roof": "g",
+"low": "#2f7f9c",
+"frame": "#f0f0ec",
+"shape": "hip",
+"case": "none"
+},
+"168255033": {
+"fl": 1,
+"mat": "boards",
+"wall": "#7a3a2e",
+"roof": "s",
+"frame": "#f0f0ec",
+"shape": "hip"
+},
+"168255036": {
+"fl": 1,
+"mat": "boards",
+"wall": "#7a3a2e",
+"roof": "g"
+},
+"168255119": {
+"fl": 3,
+"mat": "brick",
+"wall": "#d2c3a6",
+"roof": "g",
+"case": "none"
+},
+"168255129": {
+"fl": 3,
+"mat": "brick",
+"wall": "#c8beb4",
+"roof": "g",
+"case": "none",
+"shape": "hip",
+"low": "#dcdcd6",
+"frame": "#f0f0ec"
+},
+"1180930645": {
+"fl": 2,
+"mat": "siding",
+"wall": "#d8d8d4",
+"roof": "d",
+"case": "none",
+"gd": "0",
+"frame": "#f0f0ec"
+},
+"168255014": {
+"fl": 1,
+"mat": "boards",
+"wall": "#7a2f2a",
+"roof": "s",
+"frame": "#f0f0ec"
+},
+"168255012": {
+"fl": 3,
+"mat": "brick",
+"wall": "#c9b591",
+"roof": "g",
+"case": "none"
+},
+"168255099": {
+"fl": 5,
+"mat": "brick",
+"wall": "#c9b088",
+"roof": "g",
+"case": "none"
+},
+"168255114": {
+"fl": 1,
+"mat": "plaster",
+"wall": "#dcdad2",
+"roof": "g",
+"case": "wood"
+},
+"168426458": {
+"fl": 2,
+"mat": "boards",
+"wall": "#8f918a",
+"roof": "s",
+"frame": "#f0f0ec"
+},
+"168426446": {
+"fl": 1,
+"mat": "boards",
+"wall": "#6a4a30",
+"roof": "g"
+},
+"168426456": {
+"fl": 1,
+"mat": "brick",
+"wall": "#c4532c",
+"roof": "g",
+"frame": "#f0f0ec"
+},
+"168255116": {
+"fl": 2,
+"mat": "brick",
+"wall": "#e4e2dc",
+"roof": "s",
+"case": "none"
+},
+"60904694": {
+"fl": 1.5,
+"mat": "logs",
+"wall": "#7a4a30",
+"roof": "k",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"60822263": {
+"fl": 1.5,
+"mat": "siding",
+"wall": "#8fa9a6",
+"roof": "s",
+"gd": "1",
+"pl": "#2f8fb4",
+"frame": "#f0f0ec",
+"cc": "#f0f0ec"
+},
+"60904695": {
+"fl": 2,
+"mat": "boards",
+"wall": "#7a4c30",
+"roof": "d",
+"shape": "hip",
+"frame": "#f0f0ec"
+},
+"60822287": {
+"fl": 1,
+"mat": "siding",
+"wall": "#e3e0d2",
+"roof": "d"
+},
+"60904688": {
+"fl": 1,
+"mat": "brick",
+"wall": "#c9603c",
+"roof": "n",
+"gd": "1"
+},
+"60822289": {
+"fl": 1,
+"mat": "siding",
+"wall": "#a9a898",
+"roof": "d",
+"frame": "#f0f0ec"
+},
+"60822301": {
+"fl": 1,
+"mat": "boards",
+"wall": "#a9683c",
+"roof": "s",
+"frame": "#f0f0ec"
+},
+"60904680": {
+"fl": 1.5,
+"mat": "boards",
+"wall": "#7fd6b4",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec",
+"cc": "#f0f0ec"
+},
+"60822281": {
+"fl": 1,
+"mat": "boards",
+"wall": "#b8603a",
+"roof": "s",
+"frame": "#f0f0ec"
+},
+"60904677": {
+"fl": 1,
+"mat": "boards",
+"wall": "#c0603a",
+"roof": "s",
+"gd": "0",
+"frame": "#f0f0ec",
+"cc": "#f0f0ec",
+"case": "wood"
+},
+"441591877": {
+"fl": 1,
+"mat": "boards",
+"wall": "#e4d070",
+"roof": "s",
+"frame": "#e8e2d0",
+"gd": "1",
+"case": "wood"
+},
+"60904681": {
+"fl": 1,
+"mat": "plaster",
+"wall": "#e9e9e2",
+"roof": "s",
+"gd": "1",
+"cc": "#4fb0d0"
+},
+"60822271": {
+"fl": 1,
+"mat": "siding",
+"wall": "#e0b8a4",
+"roof": "r",
+"gd": "1"
+},
+"441591893": {
+"fl": 1,
+"mat": "siding",
+"wall": "#dccdb8",
+"roof": "g",
+"gd": "1",
+"frame": "#f0f0ec",
+"cc": "#f0f0ec"
+},
+"441591938": {
+"fl": 1,
+"mat": "boards",
+"wall": "#b5562c",
+"roof": "s",
+"frame": "#f0f0ec",
+"gd": "1",
+"pitch": "1.2"
+},
+"441591939": {
+"fl": 1.5,
+"mat": "siding",
+"wall": "#e3d29a",
+"roof": "g",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"668470388": {
+"fl": 1.5,
+"mat": "boards",
+"wall": "#b8963e",
+"roof": "s",
+"gd": "1"
+},
+"668470389": {
+"fl": 1,
+"mat": "boards",
+"wall": "#6a4c34",
+"roof": "s"
+},
+"668470390": {
+"fl": 1,
+"mat": "siding",
+"wall": "#ecdfa8",
+"roof": "r",
+"gd": "1",
+"case": "none"
+},
+"668470391": {
+"fl": 2,
+"mat": "boards",
+"wall": "#5c4636",
+"roof": "d",
+"low": "#c9c4b8",
+"frame": "#f0f0ec"
+},
+"60977663": {
+"fl": 1,
+"mat": "boards",
+"wall": "#d2ad48",
+"roof": "g",
+"gd": "1"
+},
+"60977684": {
+"fl": 1,
+"mat": "boards",
+"wall": "#8a7a62",
+"roof": "b"
+},
+"60977690": {
+"fl": 1.5,
+"mat": "boards",
+"wall": "#d2ad48",
+"roof": "d",
+"gd": "1",
+"case": "none"
+},
+"441564102": {
+"fl": 1,
+"mat": "plaster",
+"wall": "#d9b98a",
+"roof": "g",
+"case": "none"
+},
+"60977668": {
+"fl": 1,
+"mat": "brick",
+"wall": "#e2e0da",
+"roof": "g",
+"case": "none"
+},
+"441564132": {
+"fl": 2,
+"mat": "boards",
+"wall": "#5e4432",
+"roof": "g",
+"shape": "hip",
+"frame": "#f0f0ec"
+},
+"60977671": {
+"fl": 2,
+"mat": "boards",
+"wall": "#8c8a84",
+"roof": "s",
+"frame": "#f0f0ec"
+},
+"60977676": {
+"fl": 1,
+"mat": "boards",
+"wall": "#b5562c",
+"roof": "s"
+},
+"441564296": {
+"fl": 1,
+"mat": "brick",
+"wall": "#e2ddd0",
+"roof": "g",
+"gd": "1",
+"case": "none"
+},
+"441564276": {
+"fl": 1,
+"mat": "brick",
+"wall": "#dcd7ca",
+"roof": "g",
+"case": "none"
+},
+"60977699": {
+"fl": 2,
+"mat": "plaster",
+"wall": "#c8c0b0",
+"roof": "g",
+"case": "none"
+},
+"60977697": {
+"fl": 1,
+"mat": "boards",
+"wall": "#6a4c34",
+"roof": "s"
+},
+"441591678": {
+"fl": 2,
+"mat": "siding",
+"wall": "#e2e2de",
+"roof": "g",
+"gd": "1",
+"case": "none",
+"frame": "#6a4a34"
+},
+"441564247": {
+"fl": 1,
+"mat": "boards",
+"wall": "#6e5038",
+"roof": "s",
+"gd": "1"
+},
+"59854002": {
+"fl": 1,
+"mat": "boards",
+"wall": "#d0a52e",
+"roof": "g",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"441564129": {
+"fl": 1,
+"mat": "boards",
+"wall": "#c98a34",
+"roof": "s",
+"frame": "#f0f0ec"
+},
+"441564191": {
+"fl": 1,
+"mat": "boards",
+"wall": "#e4dfcf",
+"roof": "s"
+},
+"441564144": {
+"fl": 1,
+"mat": "boards",
+"wall": "#7ab59a",
+"roof": "s",
+"frame": "#f0f0ec",
+"gd": "1"
+},
+"441591803": {
+"fl": 1,
+"mat": "boards",
+"wall": "#a08c70",
+"roof": "s"
+},
+"441564291": {
+"fl": 1,
+"mat": "brick",
+"wall": "#c4bca8",
+"roof": "s"
+},
+"670803069": {
+"fl": 1.5,
+"mat": "boards",
+"wall": "#c2a06a",
+"roof": "d",
+"gd": "1"
+},
+"441591892": {
+"fl": 2,
+"mat": "siding",
+"wall": "#d9c8bc",
+"roof": "d",
+"case": "none"
+},
+"670588204": {
+"fl": 1,
+"mat": "boards",
+"wall": "#a8502e",
+"roof": "r"
+},
+"441564107": {
+"fl": 1,
+"mat": "boards",
+"wall": "#35a5a8",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec",
+"cc": "#f0f0ec"
+},
+"441564148": {
+"fl": 1,
+"mat": "boards",
+"wall": "#6f8f94",
+"roof": "b",
+"frame": "#f0f0ec"
+},
+"441591997": {
+"fl": 1.5,
+"mat": "boards",
+"wall": "#3f6a58",
+"roof": "s",
+"gd": "1"
+},
+"441592011": {
+"fl": 1,
+"mat": "brick",
+"wall": "#d5cbb8",
+"roof": "d",
+"case": "none"
+},
+"60822296": {
+"fl": 2,
+"mat": "boards",
+"wall": "#7a4e2c",
+"roof": "g",
+"frame": "#e8dcd8"
+},
+"372506664": {
+"fl": 1,
+"mat": "brick",
+"wall": "#d8d3c6",
+"roof": "g",
+"case": "none"
+},
+"442036525": {
+"fl": 1.5,
+"mat": "boards",
+"wall": "#5e3426",
+"roof": "s",
+"gd": "0",
+"frame": "#e6d9a8",
+"case": "wood"
+},
+"663770243": {
+"fl": 1,
+"mat": "siding",
+"wall": "#dcc865",
+"roof": "s",
+"gd": "0",
+"frame": "#f0f0ec"
+},
+"442036502": {
+"fl": 1,
+"mat": "boards",
+"wall": "#6b5138",
+"roof": "g",
+"gd": "0",
+"frame": "#f0f0ec"
+},
+"663768981": {
+"fl": 1.5,
+"mat": "boards",
+"wall": "#5a4a3a",
+"roof": "b"
+},
+"442036528": {
+"fl": 1,
+"mat": "boards",
+"wall": "#2458b8",
+"roof": "s",
+"frame": "#f0f0ec",
+"cc": "#f0f0ec",
+"case": "wood"
+},
+"663768985": {
+"fl": 1,
+"mat": "boards",
+"wall": "#4e6a4a",
+"roof": "s",
+"frame": "#f0f0ec"
+},
+"169093118": {
+"fl": 1,
+"mat": "plaster",
+"wall": "#e6e2d8",
+"roof": "g",
+"case": "none"
+},
+"1161292668": {
+"fl": 1,
+"mat": "logs",
+"wall": "#5a3424",
+"roof": "g",
+"case": "none",
+"gd": "1"
+},
+"441434524": {
+"fl": 2,
+"mat": "siding",
+"wall": "#ece8d8",
+"roof": "g",
+"case": "none",
+"cc": "#7fa0a0"
+},
+"441434576": {
+"fl": 1,
+"mat": "brick",
+"wall": "#a89c8c",
+"roof": "g",
+"gd": "0",
+"frame": "#5a3324",
+"case": "none"
+},
+"441434499": {
+"fl": 1,
+"mat": "boards",
+"wall": "#6a727a",
+"roof": "s",
+"frame": "#f0f0ec"
+},
+"442036392": {
+"fl": 1.5,
+"mat": "brick",
+"wall": "#dedad0",
+"roof": "g",
+"gd": "1",
+"case": "none"
+},
+"663768982": {
+"fl": 2,
+"mat": "siding",
+"wall": "#6e4128",
+"roof": "n",
+"gd": "1",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"442036362": {
+"fl": 1.5,
+"mat": "boards",
+"wall": "#a8842e",
+"roof": "g",
+"mez": "1",
+"frame": "#f0f0ec"
+},
+"442036443": {
+"fl": 1,
+"mat": "boards",
+"wall": "#4a3c30",
+"roof": "s",
+"frame": "#f0f0ec"
+},
+"662697618": {
+"fl": 1,
+"mat": "boards",
+"wall": "#c2532c",
+"roof": "g",
+"gd": "1",
+"frame": "#f0f0ec",
+"cc": "#2f8f78"
+},
+"442036445": {
+"fl": 1.5,
+"mat": "boards",
+"wall": "#c9a224",
+"roof": "s",
+"gd": "1",
+"frame": "#6a4a30"
+},
+"662697616": {
+"fl": 1.5,
+"mat": "siding",
+"wall": "#eeeeea",
+"roof": "g",
+"gd": "1",
+"low": "#5a3a2a",
+"case": "none"
+},
+"662697615": {
+"fl": 1,
+"mat": "boards",
+"wall": "#c2a06a",
+"roof": "s",
+"case": "wood"
+},
+"700105616": {
+"fl": 2,
+"mat": "plaster",
+"wall": "#e2dfd6",
+"roof": "s",
+"case": "none"
+},
+"441425750": {
+"fl": 2,
+"mat": "boards",
+"wall": "#6f9a72",
+"roof": "g",
+"frame": "#f0f0ec"
+},
+"656843702": {
+"fl": 2,
+"mat": "brick",
+"wall": "#e4e0d8",
+"roof": "r",
+"case": "none"
+},
+"656843709": {
+"fl": 1,
+"mat": "boards",
+"wall": "#b9622e",
+"roof": "g",
+"gd": "1",
+"frame": "#f0f0ec",
+"cc": "#2f5a46"
+},
+"359990753": {
+"fl": 2,
+"mat": "siding",
+"wall": "#f0efea",
+"roof": "g",
+"gd": "0",
+"low": "#d8342a",
+"case": "none"
+},
+"359994973": {
+"fl": 1,
+"mat": "siding",
+"wall": "#2456b4",
+"roof": "g",
+"gd": "1",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"60119924": {
+"fl": 1,
+"mat": "brick",
+"wall": "#d9d0ba",
+"roof": "g",
+"gd": "1",
+"case": "none"
+},
+"375093367": {
+"fl": 3,
+"mat": "brick",
+"wall": "#b0492c",
+"roof": "g",
+"case": "none",
+"frame": "#e8d8a0",
+"gd": "0",
+"low": "#ecebe6"
+},
+"657945871": {
+"fl": 1,
+"mat": "brick",
+"wall": "#d6d2ca",
+"roof": "n",
+"gd": "1",
+"case": "none"
+},
+"15712584": {
+"fl": 5,
+"mat": "brick",
+"wall": "#d8d5cc",
+"roof": "v",
+"case": "none"
+},
+"1161675522": {
+"fl": 1,
+"mat": "panel",
+"wall": "#c9ccce",
+"roof": "b",
+"case": "none"
+},
+"743550124": {
+"fl": 1,
+"mat": "plaster",
+"wall": "#e8d8bc",
+"roof": "g",
+"case": "none"
+},
+"657945438": {
+"fl": 1,
+"mat": "boards",
+"wall": "#d0a024",
+"roof": "s",
+"frame": "#f0f0ec",
+"cc": "#f0f0ec"
+},
+"15712583": {
+"fl": 5,
+"mat": "brick",
+"wall": "#dad7ce",
+"roof": "v",
+"case": "none"
+},
+"379872112": {
+"fl": 5,
+"mat": "brick",
+"wall": "#d2ccbf",
+"roof": "v",
+"case": "none"
+},
+"379872110": {
+"fl": 5,
+"mat": "brick",
+"wall": "#cfc9bc",
+"roof": "v",
+"case": "none"
+},
+"777905136": {
+"fl": 2,
+"mat": "boards",
+"wall": "#7a5a3e",
+"roof": "t",
+"gd": "0",
+"case": "none"
+},
+"625731643": {
+"fl": 2,
+"mat": "brick",
+"wall": "#b5603a",
+"roof": "r",
+"gd": "1",
+"case": "none"
+},
+"379868388": {
+"fl": 1,
+"mat": "boards",
+"wall": "#d0a52e",
+"roof": "g",
+"gd": "1"
+},
+"59779546": {
+"fl": 2,
+"mat": "brick",
+"wall": "#ddd6c4",
+"roof": "d",
+"gd": "1",
+"case": "none"
+},
+"59779535": {
+"fl": 2,
+"mat": "logs",
+"wall": "#dcc89a",
+"roof": "d",
+"shape": "hip",
+"case": "none"
+},
+"59779556": {
+"fl": 1,
+"mat": "siding",
+"wall": "#d8e0cc",
+"roof": "s",
+"gd": "1",
+"frame": "#7a2f24",
+"cc": "#3f9a8c",
+"case": "wood"
+},
+"59779554": {
+"fl": 1,
+"mat": "boards",
+"wall": "#4a93a6",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec",
+"cc": "#f0f0ec"
+},
+"59779544": {
+"fl": 1,
+"mat": "boards",
+"wall": "#7cc3c8",
+"roof": "s",
+"frame": "#f0f0ec",
+"cc": "#f0f0ec"
+},
+"60360313": {
+"fl": 1,
+"mat": "logs",
+"wall": "#6a5844",
+"roof": "d",
+"gd": "1",
+"frame": "#e0dccf"
+},
+"59779528": {
+"fl": 2,
+"mat": "boards",
+"wall": "#5a3f28",
+"roof": "s",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"59779536": {
+"fl": 1.5,
+"mat": "siding",
+"wall": "#dfe6e4",
+"roof": "r",
+"gd": "1"
+},
+"60360323": {
+"fl": 2,
+"mat": "boards",
+"wall": "#5c4836",
+"roof": "s",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"60360320": {
+"fl": 2,
+"mat": "boards",
+"wall": "#5f4430",
+"roof": "g",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"60360317": {
+"fl": 2,
+"mat": "boards",
+"wall": "#c9cabe",
+"roof": "s",
+"frame": "#f0f0ec"
+},
+"59779547": {
+"fl": 1,
+"mat": "siding",
+"wall": "#ecebe4",
+"roof": "k",
+"shape": "hip",
+"frame": "#5a3a2a",
+"case": "none"
+},
+"60360322": {
+"fl": 1,
+"mat": "boards",
+"wall": "#8a4526",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec",
+"cc": "#f0f0ec"
+},
+"60360309": {
+"fl": 1,
+"mat": "boards",
+"wall": "#e0b060",
+"roof": "n",
+"gd": "1"
+},
+"59779551": {
+"fl": 2,
+"mat": "logs",
+"wall": "#c9985c",
+"roof": "g",
+"gd": "1",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"59779542": {
+"fl": 2,
+"mat": "boards",
+"wall": "#4e2a1c",
+"roof": "g",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"59779539": {
+"fl": 1.5,
+"mat": "siding",
+"wall": "#e6a44a",
+"roof": "g",
+"gd": "0",
+"shape": "mans",
+"frame": "#f0f0ec"
+},
+"59854056": {
+"fl": 1,
+"mat": "plaster",
+"wall": "#e6e0c8",
+"roof": "g",
+"gd": "0"
+},
+"59854012": {
+"fl": 1,
+"mat": "siding",
+"wall": "#dcd6c8",
+"roof": "g",
+"gd": "1"
+},
+"59779530": {
+"fl": 1.5,
+"mat": "boards",
+"wall": "#7a4a30",
+"roof": "r",
+"gd": "0"
+},
+"750048840": {
+"fl": 1,
+"mat": "boards",
+"wall": "#d29a3a",
+"roof": "d",
+"gd": "1"
+},
+"441591847": {
+"fl": 1.5,
+"mat": "brick",
+"wall": "#9a5a44",
+"roof": "g",
+"shape": "mans",
+"gd": "1",
+"case": "none"
+},
+"441592001": {
+"fl": 1,
+"mat": "boards",
+"wall": "#45b8c4",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec",
+"cc": "#f0f0ec"
+},
+"441591972": {
+"fl": 1.5,
+"mat": "logs",
+"wall": "#e8b830",
+"roof": "d",
+"shape": "mans",
+"gd": "1",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"441591943": {
+"fl": 2,
+"mat": "boards",
+"wall": "#8c3a28",
+"roof": "g",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"441591909": {
+"fl": 2,
+"mat": "boards",
+"wall": "#a06a48",
+"roof": "g",
+"shape": "hip",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"441591821": {
+"fl": 2,
+"mat": "boards",
+"wall": "#5a2c22",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"441591910": {
+"fl": 2,
+"mat": "boards",
+"wall": "#8c3a28",
+"roof": "g",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"430279898": {
+"fl": 1.5,
+"mat": "boards",
+"wall": "#c4552c",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec",
+"cc": "#48b4ae"
+},
+"441592031": {
+"fl": 1,
+"mat": "boards",
+"wall": "#1f8a68",
+"roof": "s",
+"gd": "0",
+"frame": "#d08a2a",
+"cc": "#c8b43a"
+},
+"430279895": {
+"fl": 2,
+"mat": "boards",
+"wall": "#a8603c",
+"roof": "g",
+"gd": "1",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"441591999": {
+"fl": 1.5,
+"mat": "siding",
+"wall": "#e6e8ea",
+"roof": "s",
+"gd": "1",
+"case": "none"
+},
+"430279885": {
+"fl": 2,
+"mat": "siding",
+"wall": "#e8e8e2",
+"roof": "g",
+"gd": "1",
+"case": "none"
+},
+"441591989": {
+"fl": 1,
+"mat": "boards",
+"wall": "#cfa84e",
+"roof": "s",
+"gd": "1"
+},
+"441592017": {
+"fl": 1.5,
+"mat": "siding",
+"wall": "#e6e8e8",
+"roof": "o",
+"shape": "mans",
+"gd": "1",
+"case": "none"
+},
+"441591799": {
+"fl": 1,
+"mat": "siding",
+"wall": "#dcd8b8",
+"roof": "k",
+"gd": "1",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"441591868": {
+"fl": 1,
+"mat": "brick",
+"wall": "#e6e2da",
+"roof": "s",
+"gd": "0",
+"frame": "#4a8ab8",
+"case": "none"
+},
+"441592029": {
+"fl": 1,
+"mat": "boards",
+"wall": "#2f7a5a",
+"roof": "k",
+"shape": "hip",
+"frame": "#f0f0ec",
+"cc": "#e8e2c8"
+},
+"441591837": {
+"fl": 1,
+"mat": "boards",
+"wall": "#e8e0b4",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec",
+"cc": "#3f8a84"
+},
+"441591801": {
+"fl": 1,
+"mat": "boards",
+"wall": "#c84a26",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec",
+"cc": "#e6e6da"
+},
+"441591872": {
+"fl": 1,
+"mat": "siding",
+"wall": "#efeac0",
+"roof": "g",
+"gd": "1",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"441591970": {
+"fl": 1,
+"mat": "boards",
+"wall": "#b8522e",
+"roof": "r",
+"gd": "1"
+},
+"441592004": {
+"fl": 1,
+"mat": "boards",
+"wall": "#9ccf9a",
+"roof": "n",
+"gd": "1",
+"low": "#ddd8b8"
+},
+"441591785": {
+"fl": 1.5,
+"mat": "siding",
+"wall": "#e8e6d8",
+"roof": "n",
+"gd": "1",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"441591958": {
+"fl": 1,
+"mat": "siding",
+"wall": "#e8e6d8",
+"roof": "n",
+"gd": "1",
+"case": "none"
+},
+"441591935": {
+"fl": 1,
+"mat": "siding",
+"wall": "#dcd8a4",
+"roof": "g",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"441591991": {
+"fl": 1.5,
+"mat": "plaster",
+"wall": "#9a9a92",
+"roof": "d",
+"gd": "1",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"441591829": {
+"fl": 1,
+"mat": "boards",
+"wall": "#8a4a2c",
+"roof": "g",
+"gd": "1",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"441591736": {
+"fl": 1,
+"mat": "boards",
+"wall": "#8a4a2a",
+"roof": "o",
+"gd": "1",
+"frame": "#f0f0ec",
+"case": "wood"
+},
+"441591982": {
+"fl": 2,
+"mat": "plaster",
+"wall": "#d6c89a",
+"roof": "d",
+"gd": "1",
+"frame": "#5a3a2a",
+"case": "none"
+},
+"441591870": {
+"fl": 1,
+"mat": "boards",
+"wall": "#3f86b0",
+"roof": "g",
+"gd": "1",
+"frame": "#e8e4d0",
+"cc": "#e0dcc0"
+},
+"441591764": {
+"fl": 1,
+"mat": "boards",
+"wall": "#3a7ec0",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"441591747": {
+"fl": 1,
+"mat": "boards",
+"wall": "#b8622e",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"441592028": {
+"fl": 1,
+"mat": "boards",
+"wall": "#3fae94",
+"roof": "g",
+"gd": "1",
+"frame": "#e8e4d8",
+"cc": "#d8d4b0"
+},
+"441591867": {
+"fl": 2,
+"mat": "siding",
+"wall": "#dcd09a",
+"roof": "d",
+"gd": "1",
+"frame": "#3a3230",
+"case": "none"
+},
+"441591733": {
+"fl": 2,
+"mat": "boards",
+"wall": "#a08058",
+"roof": "g",
+"shape": "mans",
+"gd": "0",
+"frame": "#5a3a28",
+"case": "none"
+},
+"441591959": {
+"fl": 1.5,
+"mat": "boards",
+"wall": "#8a4a2c",
+"roof": "g",
+"gd": "1"
+},
+"441591773": {
+"fl": 1,
+"mat": "boards",
+"wall": "#a8843a",
+"roof": "k",
+"gd": "1"
+},
+"441591904": {
+"fl": 1,
+"mat": "boards",
+"wall": "#b8842a",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"441591734": {
+"fl": 1,
+"mat": "boards",
+"wall": "#5a2e24",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec",
+"cc": "#3a6a94",
+"case": "wood"
+},
+"441592003": {
+"fl": 2,
+"mat": "boards",
+"wall": "#5a2c22",
+"roof": "g",
+"shape": "hip",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"663809900": {
+"fl": 1,
+"mat": "boards",
+"wall": "#e2d27a",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec",
+"cc": "#5ab8b0",
+"case": "wood"
+},
+"663809901": {
+"fl": 1,
+"mat": "boards",
+"wall": "#c8a84a",
+"roof": "g",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"663809902": {
+"fl": 1,
+"mat": "boards",
+"wall": "#a8502c",
+"roof": "g",
+"gd": "1"
+},
+"663809906": {
+"fl": 1,
+"mat": "boards",
+"wall": "#b8803a",
+"roof": "g",
+"gd": "1"
+},
+"441425907": {
+"fl": 2,
+"mat": "boards",
+"wall": "#e4e6e6",
+"roof": "g",
+"gd": "1",
+"frame": "#3a2c26",
+"case": "none"
+},
+"441425769": {
+"fl": 2,
+"mat": "brick",
+"wall": "#e4e2dc",
+"roof": "s",
+"gd": "1",
+"case": "none"
+},
+"441425790": {
+"fl": 2,
+"mat": "siding",
+"wall": "#e8eaea",
+"roof": "k",
+"gd": "1",
+"shape": "mans",
+"frame": "#4a3a34",
+"case": "none"
+},
+"441425886": {
+"fl": 2,
+"mat": "brick",
+"wall": "#d8c8b4",
+"roof": "g",
+"gd": "1",
+"case": "none",
+"frame": "#f0f0ec"
+},
+"663803027": {
+"fl": 1,
+"mat": "boards",
+"wall": "#6a4a34",
+"roof": "d",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"177113680": {
+"fl": 2,
+"mat": "brick",
+"wall": "#e2e0da",
+"roof": "g",
+"case": "none"
+},
+"441591918": {
+"fl": 1,
+"mat": "boards",
+"wall": "#5a2028",
+"roof": "g",
+"gd": "1",
+"frame": "#f0f0ec",
+"cc": "#5aa0c0",
+"case": "wood"
+},
+"441591942": {
+"fl": 1,
+"mat": "boards",
+"wall": "#3a78b4",
+"roof": "g",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"60822273": {
+"fl": 1,
+"mat": "boards",
+"wall": "#a8402e",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"60822284": {
+"fl": 2,
+"mat": "brick",
+"wall": "#cda46a",
+"roof": "d",
+"case": "none",
+"frame": "#f0f0ec"
+},
+"441591905": {
+"fl": 1.5,
+"mat": "logs",
+"wall": "#b06a3c",
+"roof": "g",
+"gd": "1",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"441591683": {
+"fl": 1.5,
+"mat": "siding",
+"wall": "#b89a68",
+"roof": "g",
+"gd": "1",
+"frame": "#3a2c26",
+"case": "none"
+},
+"441591668": {
+"fl": 1,
+"mat": "boards",
+"wall": "#c0643c",
+"roof": "d",
+"gd": "1",
+"frame": "#d8d4cc",
+"cc": "#5aa0b8",
+"case": "wood"
+},
+"441591722": {
+"fl": 1.5,
+"mat": "logs",
+"wall": "#c98a34",
+"roof": "g",
+"gd": "1",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"441591666": {
+"fl": 2,
+"mat": "panel",
+"wall": "#a8523c",
+"roof": "n",
+"gd": "1",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"441591881": {
+"fl": 1,
+"mat": "boards",
+"wall": "#e0a82a",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec",
+"cc": "#c8d4da"
+},
+"441425771": {
+"fl": 1,
+"mat": "boards",
+"wall": "#6fb0c0",
+"roof": "g",
+"case": "none",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"441425779": {
+"fl": 2,
+"mat": "brick",
+"wall": "#7a726a",
+"roof": "k",
+"shape": "hip",
+"frame": "#2c2422",
+"case": "none"
+},
+"441425785": {
+"fl": 1,
+"mat": "siding",
+"wall": "#dcd6b8",
+"roof": "k",
+"gd": "1",
+"case": "none"
+},
+"442036369": {
+"fl": 1,
+"mat": "boards",
+"wall": "#b4b2ae",
+"roof": "s",
+"gd": "1"
+},
+"441425874": {
+"fl": 1,
+"mat": "boards",
+"wall": "#d8b020",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"441425881": {
+"fl": 1,
+"mat": "boards",
+"wall": "#e8dcae",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"442036429": {
+"fl": 1,
+"mat": "logs",
+"wall": "#6a5238",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec",
+"case": "wood"
+},
+"441425858": {
+"fl": 1,
+"mat": "boards",
+"wall": "#e8e8e0",
+"roof": "s",
+"gd": "1",
+"cc": "#4ab09a",
+"frame": "#f0f0ec"
+},
+"441425928": {
+"fl": 1,
+"mat": "boards",
+"wall": "#b8622e",
+"roof": "n",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"379870744": {
+"fl": 1,
+"mat": "plaster",
+"wall": "#e0d8ca",
+"roof": "b",
+"case": "none"
+},
+"442036415": {
+"fl": 1,
+"mat": "plaster",
+"wall": "#dcd4c8",
+"roof": "d",
+"case": "none"
+},
+"441425890": {
+"fl": 1,
+"mat": "boards",
+"wall": "#2f7a56",
+"roof": "r",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"441425949": {
+"fl": 1,
+"mat": "siding",
+"wall": "#e6e8e6",
+"roof": "g",
+"gd": "1",
+"case": "none"
+},
+"441425825": {
+"fl": 1,
+"mat": "siding",
+"wall": "#dcd6b8",
+"roof": "n",
+"gd": "1",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"441425936": {
+"fl": 1,
+"mat": "boards",
+"wall": "#c8a02a",
+"roof": "n",
+"gd": "1"
+},
+"441425767": {
+"fl": 1,
+"mat": "siding",
+"wall": "#dccf9c",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"60822269": {
+"fl": 1,
+"mat": "boards",
+"wall": "#2a6a52",
+"roof": "g",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"441591691": {
+"fl": 1,
+"mat": "boards",
+"wall": "#b05a28",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec",
+"cc": "#8fc0a8"
+},
+"441591724": {
+"fl": 1,
+"mat": "boards",
+"wall": "#b05a28",
+"roof": "g",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"441591615": {
+"fl": 1.5,
+"mat": "logs",
+"wall": "#d2a266",
+"roof": "d",
+"gd": "1",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"441591657": {
+"fl": 1.5,
+"mat": "boards",
+"wall": "#8a7458",
+"roof": "d",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"442036416": {
+"fl": 1,
+"mat": "boards",
+"wall": "#e09a24",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec",
+"cc": "#2f7ab0",
+"case": "wood"
+},
+"442036452": {
+"fl": 1,
+"mat": "boards",
+"wall": "#e6cc3a",
+"roof": "d",
+"gd": "1",
+"frame": "#f0f0ec",
+"cc": "#2f7a58"
+},
+"441591825": {
+"fl": 1.5,
+"mat": "siding",
+"wall": "#dcd6a8",
+"roof": "d",
+"gd": "1",
+"low": "#5aa848"
+},
+"441591750": {
+"fl": 1,
+"mat": "boards",
+"wall": "#d2963c",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"441592038": {
+"fl": 1,
+"mat": "boards",
+"wall": "#5abf62",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"441591941": {
+"fl": 1,
+"mat": "boards",
+"wall": "#3fb4cc",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"441591971": {
+"fl": 1,
+"mat": "boards",
+"wall": "#a85c26",
+"roof": "g",
+"gd": "1",
+"frame": "#c8a060",
+"cc": "#3f8a9c",
+"case": "none"
+},
+"441591793": {
+"fl": 2,
+"mat": "logs",
+"wall": "#6a5038",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"441591956": {
+"fl": 1.5,
+"mat": "siding",
+"wall": "#e2dcc0",
+"roof": "n",
+"gd": "1",
+"case": "none"
+},
+"441425859": {
+"fl": 1,
+"mat": "boards",
+"wall": "#8a4a2a",
+"roof": "r",
+"gd": "1",
+"frame": "#c8bfae"
+},
+"441425816": {
+"fl": 1,
+"mat": "boards",
+"wall": "#3a9aa8",
+"roof": "s",
+"gd": "1"
+},
+"441425930": {
+"fl": 1,
+"mat": "boards",
+"wall": "#d8bc34",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec",
+"cc": "#4aa890"
+},
+"441425839": {
+"fl": 1,
+"mat": "boards",
+"wall": "#9a5238",
+"roof": "g",
+"gd": "1"
+},
+"441425961": {
+"fl": 1,
+"mat": "boards",
+"wall": "#2f8f7a",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"441425793": {
+"fl": 1,
+"mat": "boards",
+"wall": "#d8b468",
+"roof": "r",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"441425809": {
+"fl": 1,
+"mat": "boards",
+"wall": "#c0cc98",
+"roof": "g",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"441425871": {
+"fl": 1.5,
+"mat": "logs",
+"wall": "#b8702c",
+"roof": "d",
+"gd": "1",
+"frame": "#3a2c26",
+"case": "none"
+},
+"441425801": {
+"fl": 1,
+"mat": "boards",
+"wall": "#7a6a50",
+"roof": "s",
+"gd": "1"
+},
+"441425905": {
+"fl": 1.5,
+"mat": "boards",
+"wall": "#5ab87a",
+"roof": "g",
+"gd": "1",
+"frame": "#f0f0ec",
+"cc": "#2f86b8"
+},
+"441425924": {
+"fl": 1,
+"mat": "boards",
+"wall": "#c0622c",
+"roof": "d",
+"gd": "1"
+},
+"441425912": {
+"fl": 2,
+"mat": "brick",
+"wall": "#b8623e",
+"roof": "g",
+"low": "#c9d6bc",
+"case": "none"
+},
+"775461356": {
+"fl": 2,
+"mat": "logs",
+"wall": "#7a3a26",
+"roof": "r",
+"gd": "1",
+"case": "none"
+},
+"775461355": {
+"fl": 1,
+"mat": "boards",
+"wall": "#3a92c4",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"441591721": {
+"fl": 1.5,
+"mat": "boards",
+"wall": "#a8522a",
+"roof": "k",
+"gd": "1",
+"frame": "#f0f0ec",
+"cc": "#8a3a22"
+},
+"441591696": {
+"fl": 1.5,
+"mat": "boards",
+"wall": "#c0682c",
+"roof": "k",
+"gd": "1"
+},
+"442036465": {
+"fl": 1,
+"mat": "boards",
+"wall": "#3f8fae",
+"roof": "g",
+"gd": "1"
+},
+"442036485": {
+"fl": 1,
+"mat": "boards",
+"wall": "#5a6a72",
+"roof": "d",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"441591731": {
+"fl": 1.5,
+"mat": "boards",
+"wall": "#1f8a5e",
+"roof": "s",
+"gd": "1",
+"shape": "mans",
+"frame": "#f0f0ec",
+"cc": "#e8eaea",
+"case": "none"
+},
+"441591819": {
+"fl": 1,
+"mat": "boards",
+"wall": "#b05a2a",
+"roof": "r",
+"gd": "0",
+"frame": "#f0f0ec"
+},
+"441425902": {
+"fl": 1,
+"mat": "brick",
+"wall": "#7a5048",
+"roof": "s",
+"gd": "1",
+"cc": "#c8a898",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"441591759": {
+"fl": 1,
+"mat": "boards",
+"wall": "#b88468",
+"roof": "g",
+"gd": "1",
+"cc": "#c0d0d4",
+"frame": "#f0f0ec"
+},
+"442036505": {
+"fl": 1,
+"mat": "boards",
+"wall": "#c8a83a",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec",
+"cc": "#5f8a84"
+},
+"664364929": {
+"fl": 1,
+"mat": "boards",
+"wall": "#3a2c24",
+"roof": "g",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"441591646": {
+"fl": 1,
+"mat": "boards",
+"wall": "#6a5a4a",
+"roof": "s",
+"gd": "1"
+},
+"442036417": {
+"fl": 1.5,
+"mat": "siding",
+"wall": "#a8c8b8",
+"roof": "n",
+"gd": "1",
+"case": "none"
+},
+"441591723": {
+"fl": 1,
+"mat": "boards",
+"wall": "#8a6a58",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec",
+"cc": "#4f8a9c"
+},
+"441591695": {
+"fl": 1,
+"mat": "boards",
+"wall": "#9a7a68",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"441591680": {
+"fl": 1,
+"mat": "boards",
+"wall": "#8ac4c0",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"442036357": {
+"fl": 1,
+"mat": "boards",
+"wall": "#c8b23c",
+"roof": "g",
+"gd": "1",
+"cc": "#b8cce0",
+"frame": "#f0f0ec"
+},
+"442036483": {
+"fl": 1,
+"mat": "boards",
+"wall": "#b89030",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"664396515": {
+"fl": 1,
+"mat": "boards",
+"wall": "#3aa090",
+"roof": "s",
+"gd": "0",
+"low": "#2f4fb0",
+"frame": "#e8e4d0"
+},
+"636276607": {
+"fl": 1,
+"mat": "boards",
+"wall": "#4a5a50",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"664397116": {
+"fl": 1.5,
+"mat": "siding",
+"wall": "#bcd8cc",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec",
+"cc": "#f0f0f0",
+"case": "none"
+},
+"663771194": {
+"fl": 1,
+"mat": "boards",
+"wall": "#3a3a34",
+"roof": "s",
+"gd": "1"
+},
+"663771195": {
+"fl": 1,
+"mat": "boards",
+"wall": "#d8c848",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"664397120": {
+"fl": 1,
+"mat": "boards",
+"wall": "#b04a22",
+"roof": "g",
+"gd": "1",
+"frame": "#f0f0ec",
+"cc": "#8a7a6a"
+},
+"168426463": {
+"fl": 1,
+"mat": "boards",
+"wall": "#6a5438",
+"roof": "g",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"666361845": {
+"fl": 1.5,
+"mat": "boards",
+"wall": "#a86c30",
+"roof": "s",
+"gd": "1"
+},
+"168426459": {
+"fl": 1,
+"mat": "brick",
+"wall": "#dcdcd8",
+"roof": "d",
+"shape": "hip",
+"case": "none"
+},
+"168434649": {
+"fl": 1,
+"mat": "plaster",
+"wall": "#b85a4c",
+"roof": "g",
+"shape": "hip",
+"frame": "#f0f0ec"
+},
+"168255026": {
+"fl": 2,
+"mat": "boards",
+"wall": "#9fb4bc",
+"roof": "k",
+"shape": "hip",
+"frame": "#c8d4d8",
+"case": "wood"
+},
+"442036358": {
+"fl": 1.5,
+"mat": "siding",
+"wall": "#d6c8b4",
+"roof": "k",
+"shape": "mans",
+"gd": "0",
+"case": "none"
+},
+"442036447": {
+"fl": 1,
+"mat": "boards",
+"wall": "#dca83a",
+"roof": "k",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"379870746": {
+"fl": 1,
+"mat": "siding",
+"wall": "#d8cba4",
+"roof": "r",
+"gd": "1",
+"case": "none",
+"frame": "#f0f0ec"
+},
+"379870747": {
+"fl": 1,
+"mat": "siding",
+"wall": "#cfc2a0",
+"roof": "s",
+"gd": "1",
+"case": "none"
+},
+"441425814": {
+"fl": 1,
+"mat": "brick",
+"wall": "#e4e2dc",
+"roof": "d",
+"gd": "1",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"441425795": {
+"fl": 1.5,
+"mat": "brick",
+"wall": "#e0e0dc",
+"roof": "d",
+"shape": "mans",
+"cc": "#4a3226",
+"case": "none",
+"gd": "1"
+},
+"441425929": {
+"fl": 1,
+"mat": "boards",
+"wall": "#e09a3c",
+"roof": "s",
+"gd": "1",
+"cc": "#2f7aa0",
+"frame": "#f0f0ec"
+},
+"441425943": {
+"fl": 1,
+"mat": "boards",
+"wall": "#b4502e",
+"roof": "g",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"441425922": {
+"fl": 1,
+"mat": "boards",
+"wall": "#c8d0c8",
+"roof": "t",
+"gd": "1"
+},
+"441425959": {
+"fl": 1,
+"mat": "boards",
+"wall": "#b8904a",
+"roof": "g",
+"gd": "1"
+},
+"657966925": {
+"fl": 1,
+"mat": "boards",
+"wall": "#7a4030",
+"roof": "g",
+"gd": "1"
+},
+"441425811": {
+"fl": 1,
+"mat": "boards",
+"wall": "#d0682c",
+"roof": "g",
+"gd": "0",
+"frame": "#f0f0ec"
+},
+"379869899": {
+"fl": 1,
+"mat": "boards",
+"wall": "#d8bc80",
+"roof": "g",
+"gd": "1",
+"cc": "#b8a890",
+"frame": "#f0f0ec"
+},
+"379869900": {
+"fl": 2,
+"mat": "siding",
+"wall": "#e6d28c",
+"roof": "g",
+"gd": "1",
+"cc": "#3f8cc8",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"379869993": {
+"fl": 1,
+"mat": "brick",
+"wall": "#c4bcb0",
+"roof": "d",
+"gd": "1",
+"cc": "#d2a268",
+"case": "none",
+"frame": "#f0f0ec"
+},
+"441425826": {
+"fl": 1,
+"mat": "siding",
+"wall": "#cdd8b8",
+"roof": "g",
+"gd": "1",
+"case": "none"
+},
+"442036480": {
+"fl": 1,
+"mat": "boards",
+"wall": "#8a5a34",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec",
+"cc": "#2a5a40"
+},
+"441425914": {
+"fl": 1,
+"mat": "siding",
+"wall": "#b8c4a4",
+"roof": "n",
+"gd": "1",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"441425939": {
+"fl": 1,
+"mat": "boards",
+"wall": "#d09838",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"441425938": {
+"fl": 1,
+"mat": "boards",
+"wall": "#3abf9c",
+"roof": "d",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"441425842": {
+"fl": 1,
+"mat": "boards",
+"wall": "#b89858",
+"roof": "d",
+"gd": "0"
+},
+"441425933": {
+"fl": 1,
+"mat": "boards",
+"wall": "#e0cc5c",
+"roof": "g",
+"gd": "0",
+"frame": "#f0f0ec"
+},
+"441425787": {
+"fl": 1,
+"mat": "logs",
+"wall": "#3e3026",
+"roof": "s",
+"gd": "1",
+"frame": "#d8d8d0"
+},
+"441425827": {
+"fl": 1,
+"mat": "logs",
+"wall": "#46382c",
+"roof": "s",
+"gd": "0",
+"frame": "#d8d8d0"
+},
+"441425832": {
+"fl": 1,
+"mat": "boards",
+"wall": "#dcd070",
+"roof": "r",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"441425841": {
+"fl": 1.5,
+"mat": "prof",
+"wall": "#d0a860",
+"roof": "r",
+"gd": "1",
+"case": "none"
+},
+"176868360": {
+"fl": 2,
+"mat": "boards",
+"wall": "#6e4a26",
+"roof": "g",
+"shape": "hip",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"176868354": {
+"fl": 2,
+"mat": "boards",
+"wall": "#8a5e24",
+"roof": "g",
+"shape": "hip",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"441425744": {
+"fl": 1,
+"mat": "boards",
+"wall": "#5a4a38",
+"roof": "g",
+"gd": "0"
+},
+"441425745": {
+"fl": 1,
+"mat": "boards",
+"wall": "#b89a68",
+"roof": "r",
+"gd": "1",
+"case": "none"
+},
+"441425761": {
+"fl": 1,
+"mat": "boards",
+"wall": "#dab038",
+"roof": "s",
+"gd": "1"
+},
+"441425746": {
+"fl": 2,
+"mat": "boards",
+"wall": "#6a3022",
+"roof": "g",
+"gd": "1",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"441425749": {
+"fl": 1.5,
+"mat": "boards",
+"wall": "#7a4424",
+"roof": "s",
+"shape": "hip",
+"frame": "#f0f0ec"
+},
+"442036390": {
+"fl": 1,
+"mat": "boards",
+"wall": "#c48e54",
+"roof": "d",
+"shape": "hip",
+"frame": "#3a2c28",
+"case": "none"
+},
+"663774354": {
+"fl": 1,
+"mat": "logs",
+"wall": "#7a3e28",
+"roof": "w",
+"shape": "hip",
+"frame": "#3a2c28",
+"case": "none"
+},
+"176868362": {
+"fl": 2,
+"mat": "boards",
+"wall": "#1f4a30",
+"roof": "s",
+"shape": "hip",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"176868349": {
+"fl": 2,
+"mat": "boards",
+"wall": "#6a645c",
+"roof": "s",
+"shape": "hip",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"176868357": {
+"fl": 2,
+"mat": "boards",
+"wall": "#6a665e",
+"roof": "s",
+"shape": "hip",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"176868351": {
+"fl": 2,
+"mat": "boards",
+"wall": "#7a756a",
+"roof": "s",
+"shape": "hip",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"442036381": {
+"fl": 2,
+"mat": "boards",
+"wall": "#e6cf7a",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"441591654": {
+"fl": 1,
+"mat": "boards",
+"wall": "#b0522e",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"441591676": {
+"fl": 3,
+"mat": "logs",
+"wall": "#5a4030",
+"roof": "n",
+"gd": "1",
+"frame": "#c8b890",
+"case": "none"
+},
+"441591633": {
+"fl": 1,
+"mat": "boards",
+"wall": "#a88850",
+"roof": "g",
+"gd": "1"
+},
+"441591686": {
+"fl": 1,
+"mat": "boards",
+"wall": "#8fb890",
+"roof": "r",
+"gd": "1",
+"cc": "#c8b898",
+"frame": "#f0f0ec"
+},
+"441591621": {
+"fl": 1,
+"mat": "boards",
+"wall": "#c89a30",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"441591638": {
+"fl": 1,
+"mat": "boards",
+"wall": "#dcc868",
+"roof": "n",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"441591694": {
+"fl": 1,
+"mat": "logs",
+"wall": "#6e4028",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"60822302": {
+"fl": 1,
+"mat": "boards",
+"wall": "#c8a484",
+"roof": "s",
+"gd": "0",
+"frame": "#f0f0ec"
+},
+"668675341": {
+"fl": 1.5,
+"mat": "siding",
+"wall": "#d8b888",
+"roof": "d",
+"gd": "0",
+"case": "none"
+},
+"668755609": {
+"fl": 1,
+"mat": "boards",
+"wall": "#6cc0c0",
+"roof": "g",
+"gd": "1",
+"cc": "#d8b838",
+"frame": "#f0f0ec"
+},
+"668755608": {
+"fl": 1,
+"mat": "boards",
+"wall": "#7a5a48",
+"roof": "g",
+"gd": "1"
+},
+"668755607": {
+"fl": 1,
+"mat": "boards",
+"wall": "#8a7050",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"60549252": {
+"fl": 2,
+"mat": "brick",
+"wall": "#d8c8a8",
+"roof": "s",
+"shape": "hip",
+"case": "none",
+"frame": "#e8e4dc"
+},
+"668674471": {
+"fl": 1,
+"mat": "boards",
+"wall": "#c07a34",
+"roof": "g",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"668675337": {
+"fl": 1,
+"mat": "boards",
+"wall": "#b0a080",
+"roof": "s",
+"gd": "1",
+"frame": "#e8e4dc"
+},
+"441591914": {
+"fl": 1,
+"mat": "boards",
+"wall": "#7a5a34",
+"roof": "s",
+"gd": "1"
+},
+"668473473": {
+"fl": 1,
+"mat": "boards",
+"wall": "#c8b070",
+"roof": "t",
+"gd": "1"
+},
+"628954725": {
+"fl": 2,
+"mat": "brick",
+"wall": "#a8502e",
+"roof": "d",
+"shape": "hip",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"668472013": {
+"fl": 1,
+"mat": "brick",
+"wall": "#9a4a34",
+"roof": "g",
+"gd": "0",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"668472010": {
+"fl": 2,
+"mat": "boards",
+"wall": "#a8752e",
+"roof": "s",
+"gd": "0",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"668472007": {
+"fl": 2,
+"mat": "boards",
+"wall": "#6e3a20",
+"roof": "s",
+"shape": "hip",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"441564112": {
+"fl": 1,
+"mat": "boards",
+"wall": "#4a3c32",
+"roof": "s",
+"gd": "1"
+},
+"441434528": {
+"fl": 1,
+"mat": "boards",
+"wall": "#7a5a3a",
+"roof": "r",
+"gd": "1"
+},
+"441434532": {
+"fl": 2,
+"mat": "boards",
+"wall": "#6a6054",
+"roof": "r",
+"gd": "1",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"441434565": {
+"fl": 1,
+"mat": "boards",
+"wall": "#c0853c",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec",
+"cc": "#5a7a8a"
+},
+"441434572": {
+"fl": 1,
+"mat": "boards",
+"wall": "#c8a850",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"441434574": {
+"fl": 1,
+"mat": "boards",
+"wall": "#b8b45c",
+"roof": "o",
+"gd": "0",
+"frame": "#f0f0ec"
+},
+"441425964": {
+"fl": 2,
+"mat": "plaster",
+"wall": "#d8d4c8",
+"roof": "s",
+"shape": "hip",
+"frame": "#8a4a30",
+"case": "none"
+},
+"978533153": {
+"fl": 2,
+"mat": "boards",
+"wall": "#28523a",
+"roof": "s",
+"shape": "hip",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"441425867": {
+"fl": 2,
+"mat": "boards",
+"wall": "#8a6024",
+"roof": "s",
+"shape": "hip",
+"frame": "#d8d4c8",
+"case": "none"
+},
+"441425833": {
+"fl": 2,
+"mat": "boards",
+"wall": "#6a5a34",
+"roof": "s",
+"shape": "hip",
+"case": "none"
+},
+"379871119": {
+"fl": 2,
+"mat": "boards",
+"wall": "#1f5a3c",
+"roof": "s",
+"shape": "hip",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"441425966": {
+"fl": 2,
+"mat": "boards",
+"wall": "#244e34",
+"roof": "g",
+"shape": "hip",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"379871325": {
+"fl": 2,
+"mat": "plaster",
+"wall": "#dad4c4",
+"roof": "s",
+"shape": "hip",
+"frame": "#b08040",
+"case": "none"
+},
+"379871328": {
+"fl": 2,
+"mat": "boards",
+"wall": "#a8663a",
+"roof": "s",
+"gd": "1",
+"cc": "#5a86b0",
+"case": "none"
+},
+"441434505": {
+"fl": 1,
+"mat": "boards",
+"wall": "#5a9cbc",
+"roof": "s",
+"gd": "1"
+},
+"176868352": {
+"fl": 2,
+"mat": "siding",
+"wall": "#c8c4b4",
+"roof": "s",
+"shape": "hip",
+"case": "none"
+},
+"176868361": {
+"fl": 2,
+"mat": "siding",
+"wall": "#c4c8c0",
+"roof": "s",
+"shape": "hip",
+"case": "none",
+"frame": "#f0f0ec"
+},
+"379870175": {
+"fl": 2,
+"mat": "plaster",
+"wall": "#d4d0c4",
+"roof": "g",
+"shape": "hip",
+"case": "none",
+"frame": "#f0f0ec"
+},
+"441425778": {
+"fl": 1,
+"mat": "siding",
+"wall": "#d8c8a4",
+"roof": "r",
+"gd": "1",
+"case": "none",
+"frame": "#f0f0ec"
+},
+"441425944": {
+"fl": 1,
+"mat": "boards",
+"wall": "#5a8ea8",
+"roof": "d",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"441425895": {
+"fl": 1,
+"mat": "siding",
+"wall": "#dcd4c0",
+"roof": "r",
+"gd": "1"
+},
+"441425855": {
+"fl": 1,
+"mat": "siding",
+"wall": "#e0c860",
+"roof": "g",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"379870741": {
+"fl": 2,
+"mat": "plaster",
+"wall": "#dcd8cc",
+"roof": "g",
+"gd": "1",
+"case": "none"
+},
+"657955055": {
+"fl": 1.5,
+"mat": "plaster",
+"wall": "#dcc8b4",
+"roof": "d",
+"gd": "1",
+"case": "none",
+"frame": "#3a2a22"
+},
+"441425821": {
+"fl": 1.5,
+"mat": "boards",
+"wall": "#c8b890",
+"roof": "s",
+"shape": "mans",
+"gd": "0",
+"case": "none"
+},
+"441425831": {
+"fl": 1.5,
+"mat": "siding",
+"wall": "#f0eee6",
+"roof": "r",
+"gd": "1",
+"cc": "#e8e0c8",
+"frame": "#9a5a34",
+"case": "wood"
+},
+"441425840": {
+"fl": 1,
+"mat": "boards",
+"wall": "#a87838",
+"roof": "g",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"441425850": {
+"fl": 1,
+"mat": "boards",
+"wall": "#a8c878",
+"roof": "s",
+"gd": "1",
+"cc": "#6cc8a0",
+"frame": "#f0f0ec"
+},
+"441425937": {
+"fl": 1,
+"mat": "boards",
+"wall": "#8cc060",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"441425873": {
+"fl": 1.5,
+"mat": "siding",
+"wall": "#eeeee6",
+"roof": "g",
+"gd": "1",
+"frame": "#5a3428",
+"case": "none"
+},
+"441425863": {
+"fl": 1,
+"mat": "boards",
+"wall": "#e0c050",
+"roof": "r",
+"gd": "1",
+"case": "none"
+},
+"441425934": {
+"fl": 1,
+"mat": "boards",
+"wall": "#b8803c",
+"roof": "g",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"441425854": {
+"fl": 1,
+"mat": "logs",
+"wall": "#5a5246",
+"roof": "s",
+"gd": "0",
+"case": "none"
+},
+"441425901": {
+"fl": 1,
+"mat": "brick",
+"wall": "#8a4a34",
+"roof": "g",
+"gd": "1",
+"case": "none"
+},
+"441425909": {
+"fl": 1,
+"mat": "boards",
+"wall": "#7a4a34",
+"roof": "g",
+"gd": "0"
+},
+"379871380": {
+"fl": 1,
+"mat": "boards",
+"wall": "#b88a40",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec",
+"cc": "#3a4a5a"
+},
+"379871373": {
+"fl": 1,
+"mat": "boards",
+"wall": "#8a6a48",
+"roof": "s",
+"gd": "0"
+},
+"379871453": {
+"fl": 1,
+"mat": "boards",
+"wall": "#8a5a30",
+"roof": "o",
+"gd": "0",
+"frame": "#e8ecec",
+"case": "none"
+},
+"379871755": {
+"fl": 1.5,
+"mat": "boards",
+"wall": "#a8452c",
+"roof": "g",
+"gd": "1",
+"cc": "#d0b080",
+"frame": "#f0f0ec"
+},
+"379871756": {
+"fl": 1,
+"mat": "boards",
+"wall": "#c8b8a0",
+"roof": "d",
+"gd": "1"
+},
+"375093909": {
+"fl": 1,
+"mat": "boards",
+"wall": "#1f6a4c",
+"roof": "s",
+"shape": "hip",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"379871757": {
+"fl": 2,
+"mat": "boards",
+"wall": "#c08048",
+"roof": "g",
+"gd": "1",
+"low": "#d8d4cc",
+"case": "none",
+"frame": "#f0f0ec"
+},
+"177113682": {
+"fl": 3,
+"mat": "brick",
+"wall": "#d2c4a8",
+"roof": "g",
+"shape": "hip",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"359995752": {
+"fl": 1,
+"mat": "panel",
+"wall": "#4a2c26",
+"roof": "d",
+"shape": "hip",
+"frame": "#4a2c26",
+"case": "none"
+},
+"379869995": {
+"fl": 1.5,
+"mat": "siding",
+"wall": "#e2c870",
+"roof": "g",
+"gd": "1",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"379869996": {
+"fl": 1,
+"mat": "boards",
+"wall": "#6a4a38",
+"roof": "g",
+"gd": "0"
+},
+"441425963": {
+"fl": 1,
+"mat": "siding",
+"wall": "#c4dcc4",
+"roof": "g",
+"gd": "1",
+"case": "none"
+},
+"657947102": {
+"fl": 2,
+"mat": "brick",
+"wall": "#e8e6e0",
+"roof": "d",
+"gd": "1",
+"case": "none"
+},
+"657947754": {
+"fl": 1,
+"mat": "boards",
+"wall": "#a8bcb0",
+"roof": "o",
+"gd": "0",
+"frame": "#c8b89c"
+},
+"657947756": {
+"fl": 1,
+"mat": "boards",
+"wall": "#6a7a74",
+"roof": "s",
+"gd": "1",
+"frame": "#e8e6e0",
+"case": "wood"
+},
+"657947757": {
+"fl": 1,
+"mat": "logs",
+"wall": "#6a5440",
+"roof": "g",
+"gd": "1",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"657947962": {
+"fl": 1,
+"mat": "siding",
+"wall": "#9cc8a8",
+"roof": "n",
+"gd": "1",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"657947963": {
+"fl": 1,
+"mat": "boards",
+"wall": "#b0602e",
+"roof": "s",
+"gd": "1",
+"cc": "#2a8a58",
+"frame": "#f0f0ec"
+},
+"657947967": {
+"fl": 1,
+"mat": "boards",
+"wall": "#c08a3c",
+"roof": "o",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"657946477": {
+"fl": 1.5,
+"mat": "siding",
+"wall": "#e6e6e0",
+"roof": "k",
+"shape": "mans",
+"gd": "1",
+"case": "none"
+},
+"657946753": {
+"fl": 1.5,
+"mat": "logs",
+"wall": "#c08a3a",
+"roof": "k",
+"gd": "1",
+"low": "#b0aca4",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"775472166": {
+"fl": 1,
+"mat": "brick",
+"wall": "#d8cfc8",
+"roof": "s",
+"gd": "0",
+"case": "none"
+},
+"657945873": {
+"fl": 1,
+"mat": "boards",
+"wall": "#c8a040",
+"roof": "s",
+"gd": "1"
+},
+"379870363": {
+"fl": 1,
+"mat": "boards",
+"wall": "#d8b048",
+"roof": "o",
+"gd": "1",
+"cc": "#b0a890",
+"frame": "#f0f0ec",
+"case": "wood"
+},
+"168434651": {
+"fl": 2,
+"mat": "boards",
+"wall": "#7a6648",
+"roof": "s",
+"shape": "hip",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"442036479": {
+"fl": 1,
+"mat": "logs",
+"wall": "#4a3426",
+"roof": "g",
+"gd": "0",
+"frame": "#c8b890",
+"case": "none"
+},
+"168434646": {
+"fl": 1,
+"mat": "boards",
+"wall": "#5a3c28",
+"roof": "s",
+"gd": "1",
+"cc": "#c8ccc8",
+"frame": "#f0f0ec"
+},
+"168434654": {
+"fl": 1.5,
+"mat": "siding",
+"wall": "#e2e4e2",
+"roof": "n",
+"gd": "1",
+"case": "none"
+},
+"168434653": {
+"fl": 2,
+"mat": "boards",
+"wall": "#6a4a34",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"372503187": {
+"fl": 1.5,
+"mat": "brick",
+"wall": "#c8c6c0",
+"roof": "d",
+"gd": "1",
+"case": "none",
+"frame": "#3a3028"
+},
+"169093168": {
+"fl": 1,
+"mat": "boards",
+"wall": "#b89858",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"775188936": {
+"fl": 1,
+"mat": "logs",
+"wall": "#3a3028",
+"roof": "s",
+"gd": "1",
+"frame": "#d8d4c8",
+"case": "none"
+},
+"169093134": {
+"fl": 1,
+"mat": "siding",
+"wall": "#dcdcd4",
+"roof": "g",
+"gd": "1",
+"case": "none"
+},
+"176868359": {
+"fl": 5,
+"mat": "brick",
+"wall": "#d0c4b8",
+"roof": "f",
+"case": "none",
+"frame": "#f0f0ec"
+},
+"703091629": {
+"fl": 1,
+"mat": "boards",
+"wall": "#c08050",
+"roof": "g",
+"gd": "1",
+"cc": "#8fa8b8",
+"frame": "#f0f0ec"
+},
+"703091628": {
+"fl": 1,
+"mat": "boards",
+"wall": "#8fb8a8",
+"roof": "g",
+"gd": "1"
+},
+"656841440": {
+"fl": 1,
+"mat": "siding",
+"wall": "#d8c8a4",
+"roof": "g",
+"gd": "1",
+"frame": "#4a3028",
+"case": "none"
+},
+"379872316": {
+"fl": 5,
+"mat": "brick",
+"wall": "#e2dacc",
+"roof": "f",
+"case": "none",
+"frame": "#f0f0ec"
+},
+"379872315": {
+"fl": 5,
+"mat": "brick",
+"wall": "#e2dacc",
+"roof": "f",
+"case": "none",
+"frame": "#f0f0ec"
+},
+"169093143": {
+"fl": 1,
+"mat": "boards",
+"wall": "#c88a40",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"169093157": {
+"fl": 1,
+"mat": "boards",
+"wall": "#9a5a3a",
+"roof": "n",
+"gd": "1"
+},
+"168255094": {
+"fl": 2,
+"mat": "boards",
+"wall": "#3a2a22",
+"roof": "s",
+"shape": "hip",
+"low": "#e0dcd4",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"168426452": {
+"fl": 1,
+"mat": "boards",
+"wall": "#d09434",
+"roof": "s",
+"shape": "hip",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"775189588": {
+"fl": 1,
+"mat": "brick",
+"wall": "#e2dac8",
+"roof": "d",
+"gd": "1",
+"case": "none"
+},
+"168255047": {
+"fl": 3,
+"mat": "brick",
+"wall": "#c4beb6",
+"roof": "g",
+"gd": "0",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"168426450": {
+"fl": 1,
+"mat": "boards",
+"wall": "#7a5a3a",
+"roof": "s",
+"shape": "hip"
+},
+"168255110": {
+"fl": 1,
+"mat": "logs",
+"wall": "#6a5a42",
+"roof": "s",
+"shape": "hip",
+"case": "none"
+},
+"667307271": {
+"fl": 2,
+"mat": "logs",
+"wall": "#7a5a34",
+"roof": "s",
+"gd": "0",
+"case": "none"
+},
+"168255041": {
+"fl": 2,
+"mat": "siding",
+"wall": "#e2dab8",
+"roof": "k",
+"shape": "hip",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"775191588": {
+"fl": 1,
+"mat": "siding",
+"wall": "#c4d6cc",
+"roof": "k",
+"gd": "0",
+"case": "none"
+},
+"168255097": {
+"fl": 1.5,
+"mat": "brick",
+"wall": "#e4e2dc",
+"roof": "d",
+"gd": "1",
+"cc": "#c8a878",
+"case": "none"
+},
+"667307272": {
+"fl": 1,
+"mat": "logs",
+"wall": "#8a6034",
+"roof": "s",
+"shape": "hip",
+"case": "none"
+},
+"168255096": {
+"fl": 1,
+"mat": "siding",
+"wall": "#5c4234",
+"roof": "g",
+"gd": "1",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"168255090": {
+"fl": 2,
+"mat": "boards",
+"wall": "#5a5038",
+"roof": "s",
+"shape": "hip",
+"frame": "#e0e0dc",
+"case": "none"
+},
+"168255016": {
+"fl": 2,
+"mat": "boards",
+"wall": "#4a3a2a",
+"roof": "s",
+"shape": "hip",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"168426444": {
+"fl": 2,
+"mat": "boards",
+"wall": "#6a3026",
+"roof": "s",
+"shape": "hip",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"168255146": {
+"fl": 2,
+"mat": "boards",
+"wall": "#5a2c22",
+"roof": "s",
+"shape": "hip",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"168255143": {
+"fl": 2,
+"mat": "boards",
+"wall": "#90502e",
+"roof": "g",
+"shape": "hip",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"168255128": {
+"fl": 1,
+"mat": "plaster",
+"wall": "#dcd8d0",
+"roof": "g",
+"shape": "hip",
+"frame": "#8a4a34",
+"case": "none"
+},
+"168255149": {
+"fl": 2,
+"mat": "plaster",
+"wall": "#e8d8cc",
+"roof": "s",
+"shape": "hip",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"1180930646": {
+"fl": 2,
+"mat": "siding",
+"wall": "#dce0e0",
+"roof": "r",
+"gd": "0",
+"low": "#8fc8a4",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"168255069": {
+"fl": 2,
+"mat": "boards",
+"wall": "#7a4a38",
+"roof": "s",
+"shape": "hip",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"168255017": {
+"fl": 1,
+"mat": "boards",
+"wall": "#c8842c",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"168426449": {
+"fl": 1,
+"mat": "boards",
+"wall": "#c07830",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"168255091": {
+"fl": 1,
+"mat": "boards",
+"wall": "#8a4630",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"168255127": {
+"fl": 1,
+"mat": "boards",
+"wall": "#7a4438",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"168255025": {
+"fl": 2,
+"mat": "boards",
+"wall": "#d89a28",
+"roof": "s",
+"gd": "1",
+"cc": "#2a8a68",
+"frame": "#f0f0ec"
+},
+"168255065": {
+"fl": 1,
+"mat": "logs",
+"wall": "#6a4030",
+"roof": "g",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"168255023": {
+"fl": 1,
+"mat": "boards",
+"wall": "#78b088",
+"roof": "g",
+"gd": "1",
+"cc": "#c8d0c0",
+"frame": "#f0f0ec"
+},
+"168255029": {
+"fl": 1,
+"mat": "boards",
+"wall": "#b8782c",
+"roof": "s",
+"gd": "1",
+"cc": "#5a8a94",
+"frame": "#f0f0ec"
+},
+"168255105": {
+"fl": 1,
+"mat": "boards",
+"wall": "#d8d4c0",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"168255103": {
+"fl": 1,
+"mat": "boards",
+"wall": "#c0602a",
+"roof": "g",
+"gd": "1",
+"cc": "#4aa0c0",
+"frame": "#f0f0ec"
+},
+"168255108": {
+"fl": 1,
+"mat": "boards",
+"wall": "#c8662a",
+"roof": "o",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"168434587": {
+"fl": 1,
+"mat": "boards",
+"wall": "#3ab0c0",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"168434589": {
+"fl": 1,
+"mat": "boards",
+"wall": "#a86a34",
+"roof": "g",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"168434581": {
+"fl": 1,
+"mat": "boards",
+"wall": "#dcd4c0",
+"roof": "s",
+"gd": "1",
+"cc": "#8a9a70",
+"frame": "#4a2c24"
+},
+"168434601": {
+"fl": 1,
+"mat": "boards",
+"wall": "#c08a34",
+"roof": "s",
+"gd": "1",
+"cc": "#3a7a8a",
+"frame": "#f0f0ec"
+},
+"168434604": {
+"fl": 2,
+"mat": "brick",
+"wall": "#dcc890",
+"roof": "r",
+"shape": "hip",
+"case": "none"
+},
+"168434585": {
+"fl": 1,
+"mat": "boards",
+"wall": "#c8b040",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"168434584": {
+"fl": 1,
+"mat": "boards",
+"wall": "#d0b030",
+"roof": "s",
+"gd": "1",
+"cc": "#2f88b8",
+"low": "#8a4038",
+"frame": "#f0f0ec"
+},
+"168434586": {
+"fl": 1,
+"mat": "boards",
+"wall": "#48b0b8",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"168434612": {
+"fl": 1,
+"mat": "boards",
+"wall": "#e4d494",
+"roof": "g",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"168434613": {
+"fl": 1,
+"mat": "boards",
+"wall": "#6cc890",
+"roof": "g",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"168434614": {
+"fl": 1,
+"mat": "boards",
+"wall": "#3a98b8",
+"roof": "g",
+"gd": "1"
+},
+"168434603": {
+"fl": 1,
+"mat": "boards",
+"wall": "#d88a28",
+"roof": "g",
+"gd": "1",
+"frame": "#f0f0ec",
+"cc": "#dcd8d0"
+},
+"168434605": {
+"fl": 1,
+"mat": "boards",
+"wall": "#b0502a",
+"roof": "s",
+"gd": "1"
+},
+"169093137": {
+"fl": 1,
+"mat": "siding",
+"wall": "#c8c0b4",
+"roof": "d",
+"gd": "1",
+"case": "none"
+},
+"775183034": {
+"fl": 1.5,
+"mat": "boards",
+"wall": "#d8c048",
+"roof": "d",
+"gd": "1",
+"frame": "#3a3030",
+"case": "none"
+},
+"169093151": {
+"fl": 1,
+"mat": "brick",
+"wall": "#c8c4bc",
+"roof": "s",
+"gd": "1",
+"case": "none"
+},
+"372503722": {
+"fl": 5,
+"mat": "brick",
+"wall": "#ccb8a4",
+"roof": "s",
+"case": "none",
+"frame": "#f0f0ec"
+},
+"169093147": {
+"fl": 1,
+"mat": "boards",
+"wall": "#c0c4c4",
+"roof": "g",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"169093138": {
+"fl": 1,
+"mat": "boards",
+"wall": "#8a6a40",
+"roof": "s",
+"gd": "1"
+},
+"656840740": {
+"fl": 1,
+"mat": "boards",
+"wall": "#7a3426",
+"roof": "g",
+"gd": "1",
+"cc": "#d8a030",
+"frame": "#f0f0ec"
+},
+"656839146": {
+"fl": 1,
+"mat": "boards",
+"wall": "#d0a038",
+"roof": "o",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"169093156": {
+"fl": 1,
+"mat": "boards",
+"wall": "#8a3428",
+"roof": "s",
+"gd": "1"
+},
+"169093146": {
+"fl": 1,
+"mat": "boards",
+"wall": "#c08048",
+"roof": "s",
+"gd": "1",
+"cc": "#ecece8",
+"low": "#dcdcd4"
+},
+"169093129": {
+"fl": 1,
+"mat": "boards",
+"wall": "#d8a838",
+"roof": "s",
+"gd": "1",
+"low": "#b05a4c",
+"frame": "#f0f0ec"
+},
+"656839308": {
+"fl": 1,
+"mat": "boards",
+"wall": "#d0a03a",
+"roof": "s",
+"gd": "1",
+"frame": "#f0f0ec"
+},
+"169093172": {
+"fl": 1.5,
+"mat": "siding",
+"wall": "#dce8e4",
+"roof": "g",
+"gd": "1",
+"cc": "#3a9a90",
+"frame": "#f0f0ec"
+},
+"372365151": {
+"fl": 2,
+"mat": "boards",
+"wall": "#4a3020",
+"roof": "s",
+"shape": "hip",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"372365165": {
+"fl": 2,
+"mat": "boards",
+"wall": "#3e2a24",
+"roof": "s",
+"shape": "hip",
+"frame": "#e8e4dc",
+"case": "none"
+},
+"372364672": {
+"fl": 2,
+"mat": "boards",
+"wall": "#46301e",
+"roof": "s",
+"shape": "hip",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"372364671": {
+"fl": 2,
+"mat": "boards",
+"wall": "#48301f",
+"roof": "s",
+"shape": "hip",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"372364491": {
+"fl": 2,
+"mat": "siding",
+"wall": "#d8c884",
+"roof": "s",
+"shape": "hip",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"372364561": {
+"fl": 2,
+"mat": "boards",
+"wall": "#4a3224",
+"roof": "s",
+"shape": "hip",
+"low": "#c8bfa8",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"372364490": {
+"fl": 2,
+"mat": "boards",
+"wall": "#8a6a34",
+"roof": "s",
+"shape": "hip",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"372364297": {
+"fl": 2,
+"mat": "boards",
+"wall": "#9a4a2c",
+"roof": "s",
+"shape": "hip",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"372364298": {
+"fl": 2,
+"mat": "boards",
+"wall": "#c07838",
+"roof": "s",
+"shape": "hip",
+"frame": "#e8e4dc",
+"case": "none"
+},
+"372364296": {
+"fl": 2,
+"mat": "boards",
+"wall": "#9a4a34",
+"roof": "s",
+"shape": "hip",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"372364299": {
+"fl": 2,
+"mat": "boards",
+"wall": "#a86a38",
+"roof": "s",
+"shape": "hip",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"168434634": {
+"fl": 2,
+"mat": "boards",
+"wall": "#5a3c28",
+"roof": "s",
+"shape": "hip",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"372365223": {
+"fl": 2,
+"mat": "boards",
+"wall": "#5a3c28",
+"roof": "s",
+"shape": "hip",
+"frame": "#f0f0ec",
+"case": "none"
+},
+"168538964": {
+"fl": 1,
+"mat": "boards",
+"wall": "#3a5a48",
+"roof": "k",
+"gd": "1",
+"case": "none"
+}
+}

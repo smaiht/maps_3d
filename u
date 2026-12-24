@@ -1,0 +1,35 @@
+#!/bin/bash
+# Все команды проекта.  ./u команда ...   Готовые файлы попадают в out/
+#   build ИМЯ             полная сборка: рельеф, земля, дома, дворы, сцена -> out/ИМЯ.blend
+#   houses ИМЯ            после правок домов: дома, дворы, сцена (рельеф и земля прежние)
+#   piece ИМЯ x,y,радиус  кусок города для быстрой проверки (после build или houses)
+#   check ИМЯ             проверить out/ИМЯ.blend
+#   shot ИМЯ КАРТИНКА Ш В СЭМПЛЫ "вид:x,y,+высота,азимут,наклон,угол" [--gpu]   -> out/КАРТИНКА_вид.jpg
+#   hm                    карта высот 16 бит -> out/heightmap_1m_16bit.png
+#   who num near prof sv plan rec plan_st relmap pz   инструменты из game/src/tools, описание в начале каждого файла
+set -e
+ROOT="$(cd "$(dirname "$0")" && pwd)"; G="$ROOT/game/src"; PY="$ROOT/.venv/bin/python"; O="$ROOT/work/ustyug.json"; OUT="$ROOT/out"
+[ -x "$PY" ] && [ -f "$ROOT/work/g/g2.npz" ] || { echo "Сначала: bash setup.sh"; exit 1; }
+mkdir -p "$OUT"; cd "$ROOT/work/g"; C="$1"; [ -n "$C" ] || { sed -n '2,9p' "$ROOT/u"; exit 0; }; shift
+scene() { "$PY" "$G/blend.py" w "$ROOT/work/tx" "$ROOT/work/trees3" "$OUT/$1.blend" --osm "$O" "${@:2}"; }
+houses() {
+  "$PY" "$G/detail.py" "$O" w > detail.log 2>&1 & local d=$!
+  "$PY" "$G/bldg.py" "$O" w > bldg.log 2>&1 || { tail -5 bldg.log; exit 1; }
+  wait $d || { tail -5 detail.log; exit 1; }
+  tail -1 bldg.log | cut -c1-200; grep -q "ошибок 0" bldg.log || { echo "ОШИБКИ В ДОМАХ, см. work/g/bldg.log"; exit 1; }
+  rm -f w/who.pkl
+}
+case "$C" in
+  build) [ -n "$1" ] || { echo "./u build ИМЯ"; exit 1; }
+    "$PY" "$G/heights.py" "$O" g2.npz w/hgt.json; "$PY" "$G/relief.py" "$O" dtm.npz w
+    "$PY" "$G/ground.py" "$O" w > ground.log 2>&1 & g=$!; houses; wait $g || { tail -5 ground.log; exit 1; }; tail -1 ground.log
+    "$PY" "$G/yards.py" "$O" w dtm.npz; scene "$1" --lods; echo "ГОТОВО out/$1.blend" ;;
+  houses) [ -n "$1" ] || { echo "./u houses ИМЯ"; exit 1; }
+    houses; "$PY" "$G/yards.py" "$O" w dtm.npz; scene "$1" --lods; echo "ГОТОВО out/$1.blend" ;;
+  piece) scene "$1" --around "$2" --lods; echo "ГОТОВО out/$1.blend" ;;
+  check) "$PY" "$G/check.py" "$OUT/$1.blend" w/relief.npy ;;
+  shot) f="$1"; p="$2"; shift 2; "$PY" "$G/shot.py" "$OUT/$f.blend" "$OUT/$p" "$@" ;;
+  hm) "$PY" "$G/tools/hm.py" w/relief.npy "$OUT/heightmap_1m_16bit.png" ;;
+  who|num|near|prof|sv|plan|rec|plan_st|relmap|pz) "$PY" "$G/tools/$C.py" "$@" ;;
+  *) echo "Нет такой команды: $C"; sed -n '2,9p' "$ROOT/u"; exit 1 ;;
+esac

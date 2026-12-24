@@ -1,0 +1,376 @@
+"""Каждый дом города отдельным мешем: стены с проёмами, рамы, крыша, труба, крыльцо, цоколь. Три подробности: 0 полная, 1 упрощённая, 2 замкнутый объём.
+  python houses.py ustyug.json DIR   ->  DIR/houses.pkl
+Контуры OSM. Что осмотрено по панорамам, берётся из src/observed.json и landmarks.py; у остальных тип, цвет, окна и крыша условные."""
+import json, math, os, pickle, sys, time
+import numpy as np, shapely, mapbox_earcut as earcut
+from concurrent.futures import ProcessPoolExecutor
+from shapely.geometry import LineString, Point, Polygon, box
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.join(HERE, '..', '..', 'src')]
+import build_city as bc
+rgb = lambda h: tuple(int(h[i:i+2], 16)/255 for i in (1, 3, 5))
+
+
+class Mesh:
+    """Грани по материалам: вершины, четырёх- и треугольники, развёртка в метрах, оттенок."""
+    def __init__(s): s.v, s.f, s.uv, s.m, s.c = [], [], [], [], []; s.n = 0
+    def face(s, mat, P, col=(1, 1, 1), uv=None):
+        P = [tuple(map(float, p)) for p in P]; k = len(P)
+        if uv is None:
+            a, b, c = np.array(P[0]), np.array(P[1]), np.array(P[2]); n = np.cross(b-a, c-a); l = np.linalg.norm(n)
+            if l < 1e-9: return
+            n /= l; t = np.array([-n[1], n[0], 0.]) if abs(n[2]) < .95 else np.array([1., 0, 0]); t /= np.linalg.norm(t); u = np.cross(n, t); uv = [(np.dot(p, t), np.dot(p, u)) for p in np.array(P)]
+        s.v += P; s.f.append(tuple(range(s.n, s.n+k))); s.uv += list(uv); s.m.append(mat); s.c.append(col); s.n += k
+    def box(s, mat, o, t, n, x0, x1, z0, z1, d0, d1, col=(1, 1, 1), back=False, bottom=True, top=True, ends=True):
+        """Брус в осях стены: x вдоль, z вверх, d наружу."""
+        P = lambda x, d, z: (o[0]+t[0]*x+n[0]*d, o[1]+t[1]*x+n[1]*d, z); A, B, C, D = P(x0, d1, z0), P(x1, d1, z0), P(x1, d1, z1), P(x0, d1, z1); a, b, c, e = P(x0, d0, z0), P(x1, d0, z0), P(x1, d0, z1), P(x0, d0, z1)
+        s.face(mat, (A, B, C, D), col, ((x0, z0), (x1, z0), (x1, z1), (x0, z1))); 
+        if ends: s.face(mat, (B, b, c, C), col); s.face(mat, (a, A, D, e), col)
+        if top: s.face(mat, (D, C, c, e), col)
+        if bottom: s.face(mat, (a, b, B, A), col)
+        if back: s.face(mat, (b, a, e, c), col)
+    def poly(s, mat, g, z, col=(1, 1, 1), up=True):
+        for p in bc.polys(g):
+            for t in bc.flat_tris(p, (lambda x, y: z) if not callable(z) else z, up): s.face(mat, t, col, [(q[0], q[1]) for q in t])
+
+
+BOARD = ['#7a5f3e', '#6b5a47', '#8a6b3f', '#5b564e', '#7b5142', '#6f675c', '#b5893a', '#9fc0bd', '#7a5a33', '#6b4a35', '#7fb596', '#3f6b4a', '#c9a45c', '#8e8a80', '#a9b7a0', '#6e4526', '#8a7a66', '#3f3a33']  # по панорамам: больше некрашеных бурых досок, изредка охра, голубой, зелёный
+SIDING = ['#e6dcc3', '#cfd8c2', '#d9c9a5', '#c4d2d8', '#efe9da', '#d7b98f']; LOGC = ['#8b7a65', '#7a6a58', '#9a8266', '#6f665b', '#a58a68']
+PLASTER = ['#efe3c4', '#f1e9da', '#e9cfa2', '#e8d3c8', '#dfe3d5', '#e6d9b8', '#f3efe6', '#d9cdb6']; BRICK = ['#e9e4da', '#a4604a', '#b06a50', '#dcd3c6', '#97584a']; PROF = ['#4d6b52', '#7a3b34', '#5b4636', '#3f5f78', '#8a8f93', '#6b2f2c', '#2f5a48', '#2f5a48', '#35604f', '#3d6a55', '#74302c']; CASE = ['#f3f1ea', '#f3f1ea', '#f3f1ea', '#dfe6ea', '#c9d8cf', '#e9dcb8']
+
+
+class Wall:
+    def __init__(s, a, b): d = np.subtract(b, a); s.L = float(np.hypot(*d)); s.o = np.array(a, float); s.t = d/max(s.L, 1e-9); s.n = np.array([s.t[1], -s.t[0]])
+
+
+def walls_of(p): r = bc.ccw(bc.ring(p.exterior.coords)); return [Wall(a, b) for a, b in zip(r, np.roll(r, -1, 0)) if np.hypot(*(b-a)) > .05]
+
+
+def wall(M, w, z0, z1, cols, rows, ww, mat, col):
+    """Стена с сеткой проёмов: cols центры, rows [(низ, высота)]."""
+    P = lambda x, z: (w.o[0]+w.t[0]*x, w.o[1]+w.t[1]*x, z)
+    def q(x0, x1, a, b):
+        if x1-x0 > .01 and b-a > .01: M.face(mat, (P(x0, a), P(x1, a), P(x1, b), P(x0, b)), col, ((x0, a), (x1, a), (x1, b), (x0, b)))
+    z = z0
+    if len(cols):
+        for y, h in rows:
+            q(0, w.L, z, y); x = 0
+            for c in cols: q(x, c-ww/2, y, y+h); x = c+ww/2
+            q(x, w.L, y, y+h); z = y+h
+    q(0, w.L, z, z1)
+
+
+def window(M, w, x, y, ww, h, st, r, lod=0):
+    """st: depth откос, frame цвет рамы, case: None | wood | trim, cc цвет наличника, sill, div деление."""
+    P = lambda a, z, d=0.: (w.o[0]+w.t[0]*a+w.n[0]*d, w.o[1]+w.t[1]*a+w.n[1]*d, z); a, b, c, e = x-ww/2, x+ww/2, y, y+h; d = -st['depth']; g = (0, 1, 3, 4, 4, 6, 0, 1, 7, 5, 4)[int(r.integers(0, 11))]; u0, v0 = (g % 4)/4, (g//4)/2; fc = st['frame']; W_ = st.get('rev', (.86, .85, .82))
+    M.face('glass', (P(a, c, d), P(b, c, d), P(b, e, d), P(a, e, d)), (1, 1, 1), ((u0+.01, v0+.01), (u0+.24, v0+.01), (u0+.24, v0+.49), (u0+.01, v0+.49)))
+    for q in ((P(a, c), P(b, c), P(b, c, d), P(a, c, d)), (P(b, c), P(b, e), P(b, e, d), P(b, c, d)), (P(b, e), P(a, e), P(a, e, d), P(b, e, d)), (P(a, e), P(a, c), P(a, c, d), P(a, e, d))): M.face('paint', q, W_)
+    if lod: return
+    f = .06; z = d+.035; fl = lambda x0, x1, y0, y1: M.face('frame', (P(x0, y0, z), P(x1, y0, z), P(x1, y1, z), P(x0, y1, z)), fc)
+    fl(a, a+f, c, e); fl(b-f, b, c, e); fl(a+f, b-f, c, c+f); fl(a+f, b-f, e-f, e); dv = st.get('div', 'T')
+    if ww > .75 or dv == 'T':
+        m = x if dv != 'L' else x+ww*.16
+        if dv == 'T': yt = e-h*.3; fl(a+f, b-f, yt-.03, yt+.03); fl(m-.035, m+.035, c+f, yt-.03)
+        elif dv in ('I', 'L'): fl(m-.04, m+.04, c+f, e-f)
+        elif dv == '6': yt = e-h*.27; fl(a+f, b-f, yt-.03, yt+.03); fl(m-.04, m+.04, c+f, e-f)
+    if st.get('sill'): M.box('zinc', w.o, w.t, w.n, a-.04, b+.04, c-.05, c, 0, .09, (.8, .82, .83), bottom=False, ends=False)
+    cs = st.get('case')
+    if cs:
+        k, t_ = (.13, .04) if cs == 'wood' else (.14, .05); cc = st['cc']; B = lambda x0, x1, y0, y1, dd: M.box('paint', w.o, w.t, w.n, x0, x1, y0, y1, 0, dd, cc, top=y1 > e, bottom=y1 > e or y0 < c-.1)
+        B(a-k, a, c-.02, e, t_); B(b, b+k, c-.02, e, t_); B(a-k-.03, b+k+.03, e, e+.2, t_+.03); B(a-k-.03, b+k+.03, c-.14, c-.02, t_+.02)
+        if st.get('carve'): M.face('paint', (P(a-k, e+.25, .03), P(b+k, e+.25, .03), P(x, e+.25+ww*.22, .03)), cc)
+
+
+def roof_slope(M, mat, col, P, th=.1, under=(.55, .5, .44)):
+    """Скат с толщиной: P по кругу сверху видимой стороны, P[0]-P[1] карниз."""
+    a = np.array(P, float); n = np.cross(a[1]-a[0], a[2]-a[0]); n /= np.linalg.norm(n); a = a if n[2] > 0 else a[::-1]; n = n if n[2] > 0 else -n; t = np.array([-n[1], n[0], 0.]); l = np.linalg.norm(t); t = t/l if l > 1e-6 else np.array([1., 0, 0]); u = np.cross(n, t); M.face(mat, a, col, [(np.dot(p, t), np.dot(p, u)) for p in a])
+    if th: b = a-[0, 0, th]; M.face('soffit', b[::-1], under); k = len(a); [M.face('soffit', (b[i], b[(i+1) % k], a[(i+1) % k], a[i]), under) for i in range(k)]
+
+
+ROT = [False]                                                                            # конёк поперёк длинной стороны, если так видно в панораме
+def mrr(p):
+    c, u, L, W = bc.mrr(p); v = np.array([-u[1], u[0]]); return (c, v, -u, W, L) if ROT[0] else (c, u, v, L, W)
+
+
+def gable(M, p, z, pitch, mat, col, wmat, wcol, o=.45, win=None, r=None, lod=0, z_in=None):
+    """Двускатная по описанному прямоугольнику, фронтоны зашиты."""
+    c, u, v, L, W = mrr(p); h = W/2*pitch; dz = o*pitch; Q = lambda a, b, zz: (*(c+u*a+v*b), zz); a, b = L/2+o, W/2+o; th = 0 if lod else .1; R0, R1 = Q(-a, 0, z+h+.08), Q(a, 0, z+h+.08); e = z-dz+.08
+    roof_slope(M, mat, col, (Q(-a, -b, e), Q(a, -b, e), R1, R0), th); roof_slope(M, mat, col, (Q(a, b, e), Q(-a, b, e), R0, R1), th)
+    for s in (-1, 1):
+        A, B, T = Q(s*L/2, -W/2*s, z), Q(s*L/2, W/2*s, z), Q(s*L/2, 0, z+h); w = Wall(A[:2], B[:2]); M.face(wmat, (A, B, T), wcol, ((0, z), (W, z), (W/2, z+h)))
+        if win and h > 1.5 and not lod: window_box(M, w, W/2, z+h*.22, .7, min(.9, h*.42), win, r)
+        if not lod: [M.box('paint', (T[0], T[1]), np.array([0., 0.]), w.n, 0, 0, 0, 0, 0, 0) for _ in ()]
+    return h
+
+
+def window_box(M, w, x, y, ww, h, st, r):
+    """Окошко накладкой, без проёма (чердак)."""
+    P = lambda a, z, d: (w.o[0]+w.t[0]*a+w.n[0]*d, w.o[1]+w.t[1]*a+w.n[1]*d, z); a, b, c, e = x-ww/2, x+ww/2, y, y+h; cc = st.get('cc', (.95, .94, .92)); k = .1
+    for q in ((a-k, a, c-k, e+k), (b, b+k, c-k, e+k), (a, b, e, e+k), (a, b, c-k, c), (x-.03, x+.03, c, e)): M.box('paint', w.o, w.t, w.n, *q, 0, .05, cc)
+    M.face('glass', (P(a, c, .02), P(b, c, .02), P(b, e, .02), P(a, e, .02)), (1, 1, 1), ((.02, .02), (.2, .02), (.2, .45), (.02, .45)))
+
+
+def rects(p):
+    """Разложить почти прямоугольный контур на крупные прямоугольники по главной оси."""
+    c, u, v, L, W = mrr(p); q = p.simplify(.35); X = np.array(q.exterior.coords)[:-1]; a, b = (X-c) @ u, (X-c) @ v
+    def uniq(t): t = np.sort(t); o = [t[0]]; [o.append(k) for k in t[1:] if k-o[-1] > .9]; o[-1] = max(o[-1], t[-1]); return np.array(o)
+    A, B = uniq(a), uniq(b)
+    if len(A) > 14 or len(B) > 14 or len(A) < 2 or len(B) < 2: return None
+    loc = Polygon([((k-c) @ u, (k-c) @ v) for k in X]); loc = loc if loc.is_valid else loc.buffer(0); K = np.array([[loc.contains(Point((A[i]+A[i+1])/2, (B[j]+B[j+1])/2)) for j in range(len(B)-1)] for i in range(len(A)-1)]); left = K.copy(); out = []
+    while left.any() and len(out) < 7:
+        best = None
+        for i0 in range(len(A)-1):
+            for i1 in range(i0+1, len(A)):
+                for j0 in range(len(B)-1):
+                    for j1 in range(j0+1, len(B)):
+                        if K[i0:i1, j0:j1].all() and left[i0:i1, j0:j1].any():
+                            s = (A[i1]-A[i0])*(B[j1]-B[j0])*(.5+.5*left[i0:i1, j0:j1].mean())
+                            if best is None or s > best[0]: best = (s, i0, i1, j0, j1)
+        if best is None: break
+        _, i0, i1, j0, j1 = best; left[i0:i1, j0:j1] = False; out.append((A[i0], A[i1], B[j0], B[j1]))
+    ar = sum((x1-x0)*(y1-y0) for x0, x1, y0, y1 in out); un = shapely.union_all([box(x0, y0, x1, y1) for x0, x1, y0, y1 in out]).area
+    if not out or abs(un-p.area)/p.area > .14: return None
+    return [Polygon([tuple(c+u*x+v*y) for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]) for x0, x1, y0, y1 in out if min(x1-x0, y1-y0) > 1.6]
+
+
+def hip(M, p, z, pitch, mat, col, o=.5, lod=0):
+    c, u, v, L, W = mrr(p); Q = lambda a, b, zz: (*(c+u*a+v*b), zz); a, b = L/2+o, W/2+o; h = b*pitch; k = max(0, a-b); th = 0 if lod else .1; e = z+.02
+    roof_slope(M, mat, col, (Q(-a, -b, e), Q(a, -b, e), Q(k, 0, e+h), Q(-k, 0, e+h)) if k > .05 else (Q(-a, -b, e), Q(a, -b, e), Q(0, 0, e+h)), th); roof_slope(M, mat, col, (Q(a, b, e), Q(-a, b, e), Q(-k, 0, e+h), Q(k, 0, e+h)) if k > .05 else (Q(a, b, e), Q(-a, b, e), Q(0, 0, e+h)), th); roof_slope(M, mat, col, (Q(a, -b, e), Q(a, b, e), Q(k, 0, e+h)), th); roof_slope(M, mat, col, (Q(-a, b, e), Q(-a, -b, e), Q(-k, 0, e+h)), th); return h
+
+
+def chimney(M, x, y, z0, z1, w=.5, mat='brick', col=(.66, .4, .31)):
+    o, t, n = np.array([x-w/2, y+w/2]), np.array([1., 0]), np.array([0, -1.]); M.box(mat, o, t, n, 0, w, z0, z1, 0, w, col, back=True, bottom=False); M.box(mat, o, t, n, -.05, w+.05, z1-.18, z1-.05, -.05, w+.05, col, back=True); M.box('iron', o, t, n, .1, w-.1, z1, z1+.06, .1, w-.1, (.1, .1, .1))
+
+
+def closed(p, body, shape, z0, H, pitch, rh):
+    """Замкнутый объём с общими вершинами: коробка с двускатной или вальмовой крышей, иначе выдавленный контур."""
+    M = Mesh(); W_, R_ = (.8, .78, .74), (.5, .45, .42)
+    if shape in ('gable', 'hip'):
+        c, u, v, L, W = mrr(body); v = v if u[0]*v[1]-u[1]*v[0] > 0 else -v; Q = lambda a, b, z: (*(c+u*a+v*b), z); a, b = L/2, W/2; C = [(-a, -b), (a, -b), (a, b), (-a, b)]; B, T = [Q(*q, z0) for q in C], [Q(*q, H) for q in C]; h = H+b*pitch; k = a if shape == 'gable' else max(0., a-b); M.face('wall', B[::-1], W_)
+        for j in range(4): M.face('wall', (B[j], B[(j+1) % 4], T[(j+1) % 4], T[j]), W_)
+        if k > .05: r0, r1 = Q(-k, 0, h), Q(k, 0, h); M.face('roof', (T[0], T[1], r1, r0), R_); M.face('roof', (T[2], T[3], r0, r1), R_); m = 'wall' if shape == 'gable' else 'roof'; M.face(m, (T[1], T[2], r1), W_ if m == 'wall' else R_); M.face(m, (T[3], T[0], r0), W_ if m == 'wall' else R_)
+        else: r0 = Q(0, 0, h); [M.face('roof', (T[j], T[(j+1) % 4], r0), R_) for j in range(4)]
+        return M
+    import mapbox_earcut as ec
+    z1 = H+rh*.5 if shape == 'multi' else H+.1
+    for q in bc.polys(shapely.set_precision(p.simplify(.05), .01)):
+        if q.area < .5: continue
+        q = shapely.geometry.polygon.orient(q); R = [np.asarray(r.coords)[:-1, :2] for r in (q.exterior, *q.interiors)]; v = np.concatenate(R); ix = ec.triangulate_float64(v, np.cumsum([len(r) for r in R]).astype(np.uint32)).reshape(-1, 3)
+        for t in ix:
+            a, b, c = v[t]; t = t if (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]) > 0 else t[::-1]; M.face('roof', [(*v[k], z1) for k in t], R_); M.face('wall', [(*v[k], z0) for k in t[::-1]], W_)
+        for r in R:
+            for k in range(len(r)): a, b = r[k], r[(k+1) % len(r)]; M.face('wall', ((*a, z0), (*b, z0), (*b, z1), (*a, z1)), W_)
+    return M
+
+
+def solid(p, z0, z1, rf):
+    """Замкнутый объём: стены, дно, крыша rf(M)."""
+    M = Mesh()
+    for q in bc.polys(p):
+        for w in walls_of(q): M.face('wall', ((*w.o, z0), (*(w.o+w.t*w.L), z0), (*(w.o+w.t*w.L), z1), (*w.o, z1)), (.8, .78, .74))
+        M.poly('wall', q, z0, (.5, .5, .5), up=False)
+    rf(M); return M
+
+
+def roofing(c, q, kind):
+    """Крыша по виду сверху (data/roofs.json, записано на глаз): буква -> материал, цвет, плоская ли."""
+    k = .86+.28*q; m = lambda h: ('prof', tuple(v*k for v in rgb(h)), False)
+    if c == 's': return 'slate', (k*.97, k*.95, k*.92), False
+    if c == 'g': return ('seam', (.95*k, .97*k, k), False) if q < .62 or kind != 'house' else ('slate', (1.16, 1.18, 1.2), False)
+    if c == 'v': return 'slate', (.92*k, 1.02*k, .93*k), False
+    if c in 'fw': return 'bitumen', (1, 1, 1) if c == 'f' else (2., 2., 2.), True
+    return m(dict(r='#a2433f', d='#6f2d2f', o='#b0573d', n='#2f6650', b='#33497c', t='#3f9590', k='#74594c')[c])
+
+
+def by_height(t, g, hg, fl0):
+    """Этажи по измеренной высоте (heights.py). Маленькие дома съёмка занижает, пороги выверены по домам, осмотренным в панорамах."""
+    h, m = hg; S = g.area; k = bc.style(t, g, fl0)[0]
+    if m < .4: return fl0
+    if k in ('house', 'town'): return (2 if h > 5.2 else 1.5 if h > 3.9 else 1) if S < 150 else (2 if h > 5.4 else 1.5 if h > 4.6 else 1) if S < 260 else (3 if h > 10.2 and S > 450 else 2 if h > 5. else 1)
+    if k == 'block': return int(np.clip(round((h-1)/2.9), 2, 5)) if h > 5 else fl0
+    return fl0
+
+
+def build(b, ctx):
+    """b: запись дома, z пола = 0 местных координат. -> (вид, [LOD0, LOD1, LOD2], сведения)"""
+    t, g = b['t'], b['g']; i = b['id']; r = np.random.default_rng(i % (2**31)); ob = ctx['OBS'].get(str(i), {}); sv = ctx['SV'].get(str(i), {}); seen = 'fl' in ob; lv = bc.levels_tag(t); hg = ctx['HG'].get(str(i)); fl = ob.get('fl') or lv or bc.guess_floors(t, g); fl = sv['fl'] if 'fl' in sv else by_height(t, g, hg, fl) if hg and not seen and not lv else fl; n = max(1, int(fl)); kind, *_ = bc.style(t, g, fl); near = math.hypot(g.centroid.x, g.centroid.y) < 950; pick = lambda L: rgb(L[int(r.integers(0, len(L)))]); base = -(b['z']-b['lo'])-.6; c0 = np.array(g.centroid.coords[0]); g = shapely.affinity.translate(g, -c0[0], -c0[1]); p = max(bc.polys(g), key=lambda q: q.area); p = Polygon(p.exterior) if kind != 'block' else p
+    if seen: kind = 'town' if kind in ('shed', 'ind', 'big', 'house') else kind
+    if t['building'] in ('garage', 'garages'): kind = 'garage'
+    if sv.get('kind'): kind = sv['kind']
+    elif sv and kind in ('shed', 'house') and fl >= 2: kind = 'town'
+    elif sv and kind == 'shed': kind = 'house'
+    p = p.simplify(.12) if p.simplify(.12).is_valid else p; c, u, v, L, W = mrr(p); rect = p.area/max(L*W, 1e-6) > .88; pr = p.minimum_rotated_rectangle if rect else p; pr = Polygon(bc.ccw(bc.ring(pr.exterior.coords)))
+    # --- стиль
+    fh = 3.0; st = dict(depth=.1, frame=(.93, .93, .91), sill=False); wmat, wcol = 'plaster', (.9, .88, .82); rmat, rcol = 'slate', (1, 1, 1); shape, pitch, ov = 'hip', .5, .5; plinth = rgb('#a9a49a'); ww, wh, sill0, step = 1.05, 1.5, .85, 2.7
+    q = r.random()
+    if kind == 'house':
+        fh = 2.75; two = n > 1; wmat, wcol = ('boards', pick(BOARD)) if q < .46 else ('logs', pick(LOGC)) if q < .68 else ('siding', pick(SIDING)) if q < .84 else ('brick', pick(BRICK)) if q < .94 else ('plaster', pick(PLASTER)); shape = 'gable' if rect else 'multi'; pitch = r.uniform(.62, .95); q2 = r.random(); rmat, rcol = ('slate', (1, 1, 1)) if q2 < .38 else ('prof', pick(PROF)) if q2 < .84 else ('seam', (.95, .97, 1)); ww, wh, sill0, step = .85, 1.25, .75, 2.1; st.update(case='wood' if wmat != 'siding' or r.random() < .4 else None, cc=pick(CASE), carve=r.random() < .3, div='T' if r.random() < .75 else 'I', depth=.07); plinth = rgb('#9c968b')
+    elif kind == 'town':
+        wood = not seen and r.random() < (.35 if near else .55) and p.area < 700; fh = 3.2 if near or seen else 3.0; wmat, wcol = ('boards', pick(BOARD)) if wood else (('plaster', pick(PLASTER)) if r.random() < .72 else ('brick', pick(BRICK))); shape = 'hip' if rect else 'multi'; pitch = .5; q2 = r.random(); rmat, rcol = ('seam', (.95, .97, 1)) if q2 < .5 else ('slate', (1, 1, 1)) if q2 < .74 else ('prof', pick(PROF)); ww, wh, sill0, step = 1.05, 1.6, .8, 2.6; st.update(depth=.09 if wood else .17, case='wood' if wood else ('trim' if near and r.random() < .5 else None), cc=rgb('#f3f1ea'), sill=not wood, div='T')
+    elif kind == 'block':
+        fh = 2.8; q2 = r.random(); wmat, wcol = ('brick', rgb('#e4dfd4')) if q2 < .55 else ('panel', rgb('#d9d6cc')) if q2 < .8 else ('brick', rgb('#a86a52')); shape = 'flat'; ww, wh, sill0, step = 1.4, 1.5, .85, 3.1; st.update(depth=.13, div='L', sill=True, frame=(.95, .95, .95) if r.random() < .6 else (.45, .30, .20))
+    elif kind == 'ind': fh = 5.4/n if n < 2 else 3.4; wmat, wcol = ('brick', pick(BRICK)) if r.random() < .5 else ('prof', rgb('#b9c2c4')) if r.random() < .5 else ('panel', rgb('#cfccc2')); shape = 'gable' if rect and W < 24 else 'flat'; pitch = .25; rmat, rcol = ('prof', rgb('#9aa3a6')); ww, wh, sill0, step = 2.2, 1.3, 2.4, 4.6; st.update(depth=.12, div='I'); ov = .3
+    elif kind == 'big': fh = 3.5; shape = 'flat'; wmat, wcol = ('plaster', pick(PLASTER)); ww, wh, sill0, step = 1.8, 1.7, .9, 3.2; st.update(depth=.14, div='L', sill=True)
+    elif kind in ('shed', 'garage'): fh = 2.3; wmat, wcol = ('boards', rgb(['#8f877b', '#7d766b', '#a08f76', '#9b9488'][int(r.integers(0, 4))])) if kind == 'shed' else ('brick', pick(BRICK)); shape = 'gable' if rect and p.area < 90 and kind == 'shed' else 'flat' if not rect or p.area > 90 else 'mono'; pitch = r.uniform(.45, .75); rmat, rcol = ('slate', (.95, .95, .95)) if r.random() < .6 else ('bitumen', (.5, .5, .5)); ov = .25
+    if seen: wmat, wcol = 'plaster', rgb(ob['wall']); shape = 'hip' if rect else 'multi'; pitch = 1. if ob.get('shape') == 'mans' else .42; st.update(depth=.18, case='trim', cc=rgb(ob.get('frame', '#f4f1ea')), sill=True, frame=rgb(ob.get('frame', '#f1efe8'))); step = ob.get('step', 2.7); rmat, rcol = 'seam', (.95, .97, 1)
+    if 'roof' in ob: rr = rgb(ob['roof']); grey = max(rr)-min(rr) < .12; rmat, rcol = ('seam', (.95, .97, 1)) if grey else ('prof', tuple(k*.8 for k in rr))
+    if sv:                                                                                # осмотрено в панорамах: материал и цвет стен
+        if 'mat' in sv: wmat = sv['mat']; wood_ = wmat in ('boards', 'logs', 'siding'); st.update(case=sv.get('case', 'wood' if wood_ and wmat != 'siding' else None if wmat != 'plaster' else 'trim'), sill=not wood_, depth=.08 if wood_ else .17, cc=rgb(sv.get('cc', '#f1eee6')))
+        if 'wall' in sv: wcol = rgb(sv['wall'])
+        if 'frame' in sv: st['frame'] = rgb(sv['frame'])
+        if 'step' in sv: step = float(sv['step'])
+        if 'pl' in sv: plinth = rgb(sv['pl'])
+        if 'shape' in sv: shape = sv['shape'] if rect or sv['shape'] == 'flat' else 'multi'
+        if 'pitch' in sv: pitch = float(sv['pitch'])
+        if sv.get('case') in ('none', '0'): st['case'] = None
+        if 'div' in sv: st['div'] = sv['div']
+        if 'ww' in sv: ww = float(sv['ww'])
+        if 'wh' in sv: wh = float(sv['wh'])
+    rc = (sv.get('roof') or ctx['ROOF'].get(str(i))) if 'roof' not in ob else None; q9 = np.random.default_rng(i % (2**31)+99).random(3)
+    if rc is None and 'roof' not in ob and kind in ('house', 'town') and not seen:           # где сверху не смотрел, доли как в осмотренных кварталах
+        cut = (.60, .78) if kind == 'house' else (.45, .80); rc = 's' if q9[0] < cut[0] else 'g' if q9[0] < cut[1] else 'krdnbkdo'[int(q9[1]*8)]
+    if rc: rmat, rcol, flat_ = roofing(rc, q9[2], kind); shape = 'flat' if flat_ and kind not in ('house',) else ('hip' if rect else 'multi') if shape == 'flat' and not flat_ and kind in ('block', 'big') and rc in 'grdnbkto' else shape; pitch = min(pitch, .38) if kind in ('block', 'big') else pitch; ov = .5 if kind in ('block', 'big') and shape != 'flat' else ov
+    if hg and hg[1] > .72 and p.area > 240 and hg[0] > 4.4*max(1, n-.6):                    # высота этажа по съёмке
+        if kind in ('town', 'house') and n > 1: fh = .35*fh+.65*float(np.clip((hg[0]-.8-.17*pitch*min(W, 16))/n, 2.7, 4.0))
+        elif kind in ('ind', 'big'): fh = float(np.clip(hg[0]-.4, 3.2, 15))/n
+    fh = float(sv['fh']) if 'fh' in sv else fh; ROT[0] = bool(int(sv.get('rot', 0)))
+    H = n*fh+(.35 if kind in ('house', 'town') else .5 if kind == 'block' else .2); rows = [(sill0+k*fh, wh) for k in range(n)]
+    if kind == 'house' and fl % 1: H += 1.
+    tree, G0 = ctx['tree'], ctx['geoms']; free = lambda w: not any(ctx['ids'][j] != i and G0[j].contains(Point(*(w.o+w.t*w.L/2+w.n*.9+c0))) for j in tree.query(Point(*(w.o+w.t*w.L/2+w.n*.9+c0))))
+    body = pr; WS = walls_of(body); LV = []
+    # уличная сторона
+    best = None
+    for k, w in enumerate(WS):
+        if w.L < 3: continue
+        m = Point(*(w.o+w.t*w.L/2+w.n*3+c0)); j = ctx['st'].nearest(m); dd = ctx['st'].geometries[j].distance(m)-.3*w.L
+        if best is None or dd < best[0]: best = (dd, k)
+    front = best[1] if best else 0
+    if 'gd' in sv: ROT[0] = False; par = abs(float(mrr(body)[1] @ WS[front].n)) > .7; ROT[0] = par != (str(sv['gd']) == '1')      # gd=1 фронтон на улицу, gd=0 конёк вдоль улицы
+    info = dict(kind=kind, fl=fl, seen=seen, lv=bool(lv))
+    for lod in (0, 1):
+        M = Mesh(); r = np.random.default_rng(i % (2**31)+7)
+        for k, w in enumerate(WS):
+            P = lambda x, z, d=0.: (*(w.o+w.t*x+w.n*d), z); fr = free(w); win = kind not in ('shed', 'garage') and fr and w.L > (2.2 if kind == 'house' else 2.6); N = max(1, int(round((w.L-.5)/step))) if win else 0; cols = [w.L*(a+.5)/N for a in range(N)] if N else []; rw = rows
+            if k == front and 'n' in sv and fr and w.L > 2.4: N = int(sv['n']); cols = [w.L*(a+.5)/N for a in range(N)] if N else []
+            if kind == 'house' and k != front and len(cols) > 3: cols = cols[::2]
+            if kind == 'ind' and k == front and len(cols) > 1: cols = cols[1:]
+            cw = min(ww, w.L/max(N, 1)-.35) if N else ww
+            if N and cw < .5: cols = []
+            wall(M, w, 0, H, cols, rw, cw, wmat, wcol); M.box('concrete', w.o, w.t, w.n, -.05, w.L+.05, base, 0., -.02, .06, plinth, bottom=False) if kind not in ('garage',) else M.face('concrete', (P(0, base), P(w.L, base), P(w.L, 0), P(0, 0)), plinth)
+            for y, h in rw:
+                for x in cols: window(M, w, x, y, cw, h, st, r, lod)
+            if lod: continue
+            if wmat in ('boards', 'logs', 'siding') and kind in ('house', 'town'): cc = tuple(min(1, q*1.12) for q in wcol) if wmat != 'siding' else (.95, .95, .92); M.box('paint', w.o, w.t, w.n, -.06, .1, 0, H, 0, .035, cc); M.box('paint', w.o, w.t, w.n, w.L-.1, w.L+.06, 0, H, 0, .035, cc)
+            if wmat == 'logs' and w.L > 3:                                                # выпуски сруба
+                for x in (0., w.L): M.box('logs', w.o, w.t, w.n, x-.13, x+.13, 0, H-.1, 0, .16, wcol)
+            if kind == 'town' and wmat != 'boards':
+                M.box('paint', w.o, w.t, w.n, -.22, w.L+.22, H-.34, H-.02, 0, .22, (.95, .94, .9)); [M.box('paint', w.o, w.t, w.n, -.08, w.L+.08, q*fh+.18, q*fh+.34, 0, .08, (.95, .94, .9)) for q in range(1, n)] if near or seen else None
+            if kind == 'block':
+                M.box('concrete', w.o, w.t, w.n, -.02, w.L+.02, H, H+.55, -.25, .02, (.8, .8, .78), back=True)
+                if w.L > 24: 
+                    for a, x in enumerate(cols):
+                        if a % 4 in (1, 2) and fl >= 4: [balcony(M, w, x, y-.85, r) for y, h in rw[1:]]
+        # крыльцо, входы, ворота
+        w = WS[front]; P = lambda x, z, d=0.: (*(w.o+w.t*x+w.n*d), z)
+        if not lod:
+            if 'por' in sv and w.L > 4: porch(M, w, w.L*float(sv['por']), base, wmat, wcol, rmat, rcol, r)
+            elif 'dr' in sv: door(M, w, float(sv['dr']), base, r, kind)
+            elif kind == 'house': side = WS[(front+1) % len(WS)] if len(WS) > 3 else w; porch(M, side, min(side.L*.5, side.L-1.2), base, wmat, wcol, rmat, rcol, r)
+            elif kind == 'town': door(M, WS[(front+(0 if seen else len(WS)//2)) % len(WS)], .5, base, r, kind)
+            elif kind == 'block': back = WS[(front+len(WS)//2) % len(WS)]; [door(M, back, (a+.5)/max(1, round(back.L/24)), base, r, kind) for a in range(max(1, round(back.L/24)))]
+            elif kind in ('ind', 'garage', 'shed'): m = max(1, int(w.L//3.6)) if kind == 'garage' else 1; gw = 2.6 if kind != 'shed' else 1.; gh = 3.2 if kind == 'ind' else 2.05; [M.box('iron' if kind != 'shed' else 'boards', w.o, w.t, w.n, x-gw/2, x+gw/2, base*.3 if kind != 'ind' else 0, gh, 0, .05, pick(PROF) if kind != 'shed' else (.5, .46, .4)) for x in [w.L*(a+.5)/m for a in range(m)]]
+        # крыша
+        def roof(M, lod):
+            if shape == 'gable': return gable(M, body, H, pitch, rmat, rcol, wmat if kind != 'ind' else 'prof', wcol, ov, st if kind == 'house' else None, r, lod)
+            if shape == 'hip': return hip(M, body, H, pitch, rmat, rcol, ov, lod)
+            if shape == 'mono': c_, u_, v_, L_, W_ = mrr(body); Q = lambda a, b_, z: (*(c_+u_*a+v_*b_), z); a, b_ = L_/2+ov, W_/2+ov; roof_slope(M, rmat, rcol, (Q(-a, -b_, H-.05), Q(a, -b_, H-.05), Q(a, b_, H+W_*.16), Q(-a, b_, H+W_*.16)), .12 if not lod else 0); [M.face(wmat, f, wcol) for f in ((Q(L_/2, -W_/2, H), Q(L_/2, W_/2, H), Q(L_/2, W_/2, H+W_*.15)), (Q(-L_/2, W_/2, H), Q(-L_/2, -W_/2, H), Q(-L_/2, W_/2, H+W_*.15)), (Q(L_/2, W_/2, H), Q(-L_/2, W_/2, H), Q(-L_/2, W_/2, H+W_*.15), Q(L_/2, W_/2, H+W_*.15)))]; return W_*.16
+            if shape == 'multi':
+                R = rects(body)
+                if R: return max(hip(M, q, H, pitch, rmat, rcol, ov, lod) if kind != 'house' else gable(M, q, H, pitch*.85, rmat, rcol, wmat, wcol, ov, None, r, lod) for q in R)
+                B = bc.Mesh(); bc.hipped(B, body.buffer(ov, join_style=2), H+.02, (1, 1, 1), 0, pitch); a = B.arrays()[0].reshape(-1, 3, 3); [roof_slope(M, rmat, rcol, q, 0) for q in a]; M.poly('soffit', body.buffer(ov, join_style=2), H, (.6, .57, .5), up=False); return float(a[..., 2].max()-H) if len(a) else 0
+            if shape == 'none':                                                          # сгоревший дом без крыши: внутри чернота, сверху обугленные балки
+                M.poly('soil', body, H-2.4, (.25, .22, .2)); c_, u_, v_, L_, W_ = mrr(body); [M.box('soffit', c_+u_*x_-v_*W_/2, v_, u_, 0, W_, H-.05, H+.17, -.09, .09, (.12, .1, .09), back=True) for x_ in np.arange(-L_/2+1.2, L_/2-1, 1.9)] if not lod else None; return 0
+            M.poly('bitumen', body, H+.02, (1, 1, 1)); return 0
+        rh = roof(M, lod)
+        if not lod and shape != 'flat' and kind in ('house', 'town'):
+            for a in range(1 if kind == 'house' else max(1, min(4, int(L/11)))): x, y = c+u*(L*(-.22+.28*a if kind == 'house' else (a+.5)/max(1, min(4, int(L/11)))-.5)*.8)+v*W*.1; chimney(M, x, y, H+max(0, rh*.45), H+rh+(.7 if kind == 'house' else .9), .5 if kind == 'house' else .7, 'brick', rgb('#a8654e') if r.random() < .6 else rgb('#e4dfd3'))
+        if not lod and kind == 'block': [M.box('concrete', c+u*x, u, -v, -.6, .6, H, H+1.3, -.4, .4, (.75, .74, .7), back=True) for x in np.linspace(-L*.38, L*.38, max(2, int(L/16)))]
+        ex_ = {k_: sv[k_] for k_ in ('low', 'ped', 'att', 'mez') if k_ in sv}
+        if (seen or ex_) and not lod: extras(M, {**ob, **ex_, 'wm': wmat if ex_ else 'plaster'}, body, H, fh, n, WS[front], wcol, rmat, rcol, c0, ctx, r, st)
+        LV.append(M)
+    LV.append(closed(p, body, shape, base, H, pitch, rh)); info.update(h=round(H+rh, 1)); return kind, LV, info, c0
+
+
+def balcony(M, w, x, z, r):
+    M.box('concrete', w.o, w.t, w.n, x-1.5, x+1.5, z, z+.12, 0, 1.05, (.75, .74, .7)); q = r.random(); col = rgb(['#d9d4c6', '#8fa8b5', '#c9b48a', '#b9c4b0', '#a9a9a6'][int(r.integers(0, 5))]); M.box('prof' if q < .5 else 'paint', w.o, w.t, w.n, x-1.5, x+1.5, z+.12, z+1.1, .98, 1.05, col, back=True); [M.box('paint', w.o, w.t, w.n, a, a+.05, z+.12, z+1.1, 0, 1.0, col) for a in (x-1.5, x+1.45)]
+    if q > .45:                                                                          # застеклён
+        P = lambda a, zz, d: (*(w.o+w.t*a+w.n*d), zz); M.face('glass', (P(x-1.5, z+1.1, 1.0), P(x+1.5, z+1.1, 1.0), P(x+1.5, z+2.6, 1.0), P(x-1.5, z+2.6, 1.0)), uv=((.26, .52), (.49, .52), (.49, .98), (.26, .98))); [M.box('frame', w.o, w.t, w.n, a, a+.06, z+1.1, z+2.6, .97, 1.04, (.94, .94, .94)) for a in np.linspace(x-1.5, x+1.44, 5)]; M.box('frame', w.o, w.t, w.n, x-1.5, x+1.5, z+2.55, z+2.65, 0, 1.08, (.94, .94, .94))
+
+
+def door(M, w, f, base, r, kind):
+    x = w.L*f; col = rgb(['#5b3a28', '#3b4a44', '#6a6f73', '#7a3b2e'][int(r.integers(0, 4))]); n = max(1, int(-(base+.6)/.17)+1); M.box('paint', w.o, w.t, w.n, x-.75, x+.75, 0, 2.35, 0, .05, (.93, .92, .88)); M.box('wood', w.o, w.t, w.n, x-.55, x+.55, 0, 2.15, .05, .09, col); M.box('concrete', w.o, w.t, w.n, x-1.2, x+1.2, base, -.02, 0, 1.3, (.72, .7, .66)); [M.box('concrete', w.o, w.t, w.n, x-1.2, x+1.2, base, -.02-.17*k, 1.3+.3*(k-1), 1.3+.3*k, (.72, .7, .66)) for k in range(1, min(n+1, 9))]
+    M.box('seam', w.o, w.t, w.n, x-1.4, x+1.4, 2.6, 2.68, 0, 1.5, (.8, .82, .84)); [M.box('iron', w.o, w.t, w.n, x+s-.03, x+s+.03, 0, 2.6, 1.35, 1.41, (.2, .2, .2), back=True) for s in (-1.3, 1.3)] if kind == 'block' else None
+
+
+def porch(M, w, x, base, wmat, wcol, rmat, rcol, r):
+    """Сени с дверью и крыльцом."""
+    a, d = 1.25, 1.7; x = min(max(x, a+.2), w.L-a-.2) if w.L > 2*a+.4 else w.L/2; P = lambda s, z, k: (*(w.o+w.t*s+w.n*k), z); H = 2.35; M.box(wmat, w.o, w.t, w.n, x-a, x+a, 0, H, 0, d, wcol, bottom=False); M.box('concrete', w.o, w.t, w.n, x-a-.03, x+a+.03, base, 0, 0, d+.03, (.6, .58, .54)); dc = rgb(['#6b4a30', '#4d6b52', '#7a3b34', '#8a8f93'][int(r.integers(0, 4))]); M.box('paint', w.o, w.t, w.n, x-.55, x+.55, 0, 2.05, d, d+.03, (.93, .92, .88)); M.box('wood', w.o, w.t, w.n, x-.42, x+.42, 0, 1.95, d+.03, d+.06, dc)
+    n = max(1, int(-(base+.6)/.17)+1); [M.box('boards', w.o, w.t, w.n, x-.7, x+.7, base, -.02-.17*k, d+.8*(k > 0)+.28*max(0, k-1), d+.8+.28*k, (.62, .55, .46)) for k in range(min(n+1, 9))]; o = .3; roof_slope(M, rmat, rcol, (P(x-a-o, H-.02, d+o), P(x+a+o, H-.02, d+o), P(x+a+o, H+.75, 0), P(x-a-o, H+.75, 0)), .08); [M.face(wmat, f, wcol) for f in ((P(x+a, H, d), P(x+a, H, 0), P(x+a, H+.7, 0)), (P(x-a, H, 0), P(x-a, H, d), P(x-a, H+.7, 0)))]
+
+
+def soup(M, B, mats, uvs=True):
+    """Треугольники первой версии -> грани с материалом по цвету."""
+    p, _, c, _ = B.arrays()
+    for t, k in zip(p.reshape(-1, 3, 3), c[::3]): mat, col = mats(tuple(k)); M.face(mat, t, col)
+
+
+def extras(M, ob, body, H, fh, n, w, wcol, rmat, rcol, c0, ctx, r, st):
+    B = bc.Mesh(); tr, dk = rgb('#f4f1ea'), rgb('#51606b'); m, t, nn, FL = w.o+w.t*w.L/2, w.t, w.n, w.L; rf = (.3, .31, .32); wm = ob.get('wm', 'plaster'); PV = lambda c: ('glass', (1, 1, 1)) if c == dk else (rmat, rcol) if c == rf else (wm if c == wcol else 'plaster', c)
+    if ob.get('low') and n > 1: [M.box('plaster', q.o, q.t, q.n, -.05, q.L+.05, 0, .9, 0, .05, rgb(ob['low'])) for q in walls_of(body)]
+    if ob.get('ped'): k = min(FL*.42, 12); bc.pediment(B, m, t, nn, k, H-.02, k*.2, min(6, k*.6), wcol, rf, 0, dk)
+    if ob.get('att'):
+        bc.semi(B, m, t, nn, 1.7, H, tr, 0); [bc.box_at(B, m, t, nn, s*(FL/2-.9), -.35, 1.5, .9, H, H+1.15, tr, tr, 0) for s in (-1, 1)]
+    if ob.get('mez'): k = min(FL*.45, 9); q = bc.box_at(B, m, t, nn, 0, -3.4, k, 6.6, H-.1, H+2.6, wcol, None, 0); gable(M, q, H+2.6, .35, rmat, rcol, wm, wcol, .3, st, r); [window_box(M, Wall(m-t*k/2-nn*.1, m+t*k/2-nn*.1), k*f, H+.75, .9, 1.3, st, r) for f in (.2, .5, .8)]
+    soup(M, B, PV)
+
+
+def church(b, ctx):
+    LM = ctx['LM']; g = b['g']; c0 = np.array(g.centroid.coords[0]); sp = LM.CHURCHES[b['id']]; B = bc.Mesh(); g = shapely.affinity.translate(g, -c0[0], -c0[1]); LM.church(B, g, sp, 0, bc.PAL, bc); wh, gold = LM.hexrgb(sp.get('wall', LM.W)), LM.hexrgb(LM.G); out = []
+    def mats(c):
+        if np.allclose(c, gold, atol=.02) or np.allclose(c, LM.hexrgb('#d9a92f'), atol=.05): return 'gold', (1, 1, 1)
+        s = max(c)-min(c); l = sum(c)/3
+        if np.allclose(c, wh, atol=.02) or l > .82 and s < .2: return 'plaster', c
+        if l < .43 and s < .06 and abs(c[0]-.36) < .03: return 'glass', (1, 1, 1)
+        if s < .1 and .55 < l < .82: return 'seam', (.95, .97, 1)
+        return 'metal', c
+    M = Mesh(); soup(M, B, mats); base = -(b['z']-b['lo'])-.6; k = 0
+    for j, f in enumerate(M.f):                                                             # окна церквей: тёмное стекло с переплётом, плоские тёмные кровли не стекло
+        if M.m[j] == 'glass': a_, b_, c_ = (np.array(M.v[q]) for q in f[:3]); n_ = np.cross(b_-a_, c_-a_); M.m[j] = 'glassd' if abs(n_[2]) < .5*max(np.linalg.norm(n_), 1e-9) else 'metal'; M.c[j] = (1, 1, 1) if M.m[j] == 'glassd' else (.34, .36, .38)
+    for w in walls_of(max(bc.polys(g), key=lambda q: q.area)): M.box('concrete', w.o, w.t, w.n, -.05, w.L+.05, base, .5, -.02, .07, rgb('#b5b0a4'), bottom=False)
+    z = max(p[2] for p in M.v); S = closed(max(bc.polys(g), key=lambda q: q.area), None, 'flat', base, min(9, z*.4), 0, 0); return 'church', [M, M, S], dict(kind='church', h=round(z, 1), seen=bool(sp.get('o')), name=sp.get('name', '')), c0
+
+
+G_ = {}
+def init(d, osm):
+    import landmarks as LM; N = pickle.load(open(d+'/net.pkl', 'rb')); G_.update(B={b['id']: b for b in N['B']}, OBS=json.load(open(os.path.join(HERE, '..', '..', 'src', 'observed.json'), encoding='utf8')), LM=LM, SV=json.load(open(os.path.join(HERE, '..', 'data', 'survey.json'))) if os.path.exists(os.path.join(HERE, '..', 'data', 'survey.json')) else {}, ROOF=json.load(open(os.path.join(HERE, '..', 'data', 'roofs.json'))) if os.path.exists(os.path.join(HERE, '..', 'data', 'roofs.json')) else {}, HG=json.load(open(d+'/hgt.json')) if os.path.exists(d+'/hgt.json') else {}, geoms=[b['g'] for b in N['B']], ids=[b['id'] for b in N['B']]); G_['tree'] = shapely.STRtree(G_['geoms']); G_['st'] = shapely.STRtree([LineString(N['X'][w['i']]) for w in N['W'] if w['drive'] and w['k'] != 'service' and w['k'] != 'track'])
+
+
+def pack(M):
+    mats = sorted(set(M.m)); k = {m: i for i, m in enumerate(mats)}; return dict(mats=mats, v=np.array(M.v, 'f4').reshape(-1, 3), n=np.array([len(f) for f in M.f], 'u1'), mi=np.array([k[m] for m in M.m], 'u1'), uv=np.array(M.uv, 'f4').reshape(-1, 2), c=np.clip(np.array(M.c, 'f4').reshape(-1, 3), 0, 2))
+
+
+def one(i):
+    b = G_['B'][i]
+    try:
+        kind, LV, info, c0 = church(b, G_) if i in G_['LM'].CHURCHES else build(b, G_); return i, dict(o=(*c0, b['z']), lods=[pack(m) for m in LV], info=info, t=b['t'])
+    except Exception as e: import traceback; return i, traceback.format_exc(limit=-2)
+
+
+def main():
+    t0 = time.time(); osm, d = sys.argv[1:3]; N = pickle.load(open(d+'/net.pkl', 'rb')); ids = [b['id'] for b in N['B']]; out, bad = {}, []
+    if len(sys.argv) > 3: ids = ids[::int(sys.argv[3])]
+    with ProcessPoolExecutor(int(os.environ.get('USTYUG_JOBS', 4)), mp_context=__import__('multiprocessing').get_context('spawn'), initializer=init, initargs=(d, osm)) as ex:
+        for i, r in ex.map(one, ids, chunksize=20): (bad if isinstance(r, str) else out).append((i, r)) if isinstance(r, str) else out.__setitem__(i, r)
+    f = [sum(len(r['lods'][k]['n']) for r in out.values()) for k in range(3)]; print(round(time.time()-t0, 1), 'домов', len(out), 'граней по LOD', f, 'ошибок', len(bad), flush=True); [print(b[0], b[1][-500:]) for b in bad[:3]]; pickle.dump(out, open(d+'/houses.pkl', 'wb'), 4)
+
+
+if __name__ == '__main__': main()

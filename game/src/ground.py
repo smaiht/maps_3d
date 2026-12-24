@@ -1,0 +1,140 @@
+"""Земля и дороги плитками 256 м: одна поверхность без щелей, граница каждой дороги проходит по рёбрам сетки.
+  python ground.py ustyug.json DIR        DIR/relief.npy + net.pkl -> DIR/ground/*.npz (по плитке)"""
+import json, math, os, pickle, sys, time
+import numpy as np, cv2, shapely
+from concurrent.futures import ProcessPoolExecutor
+from shapely.geometry import LineString, Point, Polygon, box
+from shapely.ops import unary_union
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.join(HERE, '..', '..', 'src'), os.path.join(HERE, '..', '..', 'v3', 'src')]
+import build_city as bc, roads as RD
+from relief import Grid, X0, Y0, NX, NY, kerbed
+from dem import raster
+TS = 256; SURFS = ['asphalt', 'concrete', 'paving', 'planks', 'gravel', 'sand', 'dirt']; CLS = ['ground', 'bed']+SURFS+['kerb', 'f_asphalt', 'f_concrete', 'f_paving', 'f_planks', 'f_gravel', 'f_sand', 'f_dirt', 'ballast', 'pad']
+U = lambda L, g=.01: shapely.union_all(np.array(L, object), grid_size=g) if len(L) else Polygon()
+drive = lambda w: w['drive'] and not w['bridge'] and not w['tunnel']; foot = lambda w: not w['drive'] and not w['bridge'] and not w['tunnel']
+
+
+def patch():
+    """Подробный отрезок проспекта: там своя земля."""
+    import street as ST, b101 as Q; from shapely import affinity
+    return affinity.affine_transform(ST.PATCH, [Q.T[0], Q.NO[0], Q.T[1], Q.NO[1], *Q.C0]).buffer(0)
+
+
+def partition(osm, N, hole):
+    """Непересекающиеся полигоны: вода, дороги по покрытию, бордюр, тротуары, рельсы, дома."""
+    water = U([N['river'], *[g for _, g, _ in N['lakes']]]); L = {'bed': water}; used = unary_union([water, hole]); X, W = N['X'], N['W']
+    for dr, pre in ((True, ''), (False, 'f_')):
+        for s in SURFS:
+            B = [LineString(X[w['i']]).buffer(w['w']/2, quad_segs=3, cap_style=1 if dr else 2) for w in W if w['s'] == s and (drive(w) if dr else foot(w))]
+            if not B: continue
+            g = U(B); g = g.buffer(2.4, quad_segs=2).buffer(-2.4, quad_segs=2) if dr and s in ('asphalt', 'gravel') else g; g = shapely.set_precision(g.simplify(.04).difference(used), .01); g = unary_union([p for p in bc.polys(g) if p.area > .8]); L[pre+s] = g; used = U([used, g])
+        if dr:
+            K = U([LineString(X[w['i']]).buffer(w['w']/2+.05, quad_segs=3) for w in W if drive(w) and kerbed(w)]); k = shapely.set_precision(L['asphalt'].buffer(.16, join_style=2).difference(U([used, U([L[q].buffer(.3) for q in ('gravel', 'dirt', 'concrete', 'paving') if q in L])])).intersection(K.buffer(1.5)), .005); L['kerb'] = unary_union([p for p in bc.polys(k) if p.area > .05]); used = U([used, L['kerb']], .005)
+    if N.get('REV'):                                                                       # набережная: плиты откоса, смотровая площадка, каменная отсыпка
+        for k, g in (('f_concrete', N['REV']['slab']), ('f_paving', N['REV']['pad'])): g = shapely.set_precision(g.difference(used), .01); L[k] = U([L[k], g]) if k in L else g; used = U([used, g])
+        stone = shapely.set_precision(N['REV']['stone'].difference(used), .01); used = U([used, stone])
+    for q in N.get('LV', []):                                                              # плиты на откосе земляной дамбы и лестница через неё
+        if not q['slab'].is_empty: g = shapely.set_precision(q['slab'].difference(used), .01); L['f_concrete'] = U([L['f_concrete'], g]) if 'f_concrete' in L else g; used = U([used, g])
+    rg = np.random.default_rng(3); sh = []                                                  # грунтовые обочины главных улиц: полоса 1.5-2.6 м с рваным краем
+    for w in W:
+        if not drive(w) or w['name'] not in RD.MAIN or w['s'] != 'asphalt' or kerbed(w) or np.hypot(w['p'][:, 0].mean()+100, w['p'][:, 1].mean()-100) > 2100: continue
+        so = RD.SHOULDER.get(w['name'], 1.35); l = LineString(X[w['i']]); sh.append(l.buffer(w['w']/2+so, quad_segs=2, cap_style=2)); ss = np.arange(1, l.length-1, 2.6)
+        if len(ss) > 1: c = shapely.get_coordinates(shapely.line_interpolate_point(l, ss)); t = np.gradient(c, axis=0); t /= np.maximum(np.hypot(*t.T), 1e-6)[:, None]; n = np.column_stack([-t[:, 1], t[:, 0]]); sh += [Point(*(q+m*sd*(w['w']/2+so-.3))).buffer(v, quad_segs=2) for sd in (-1, 1) for q, m, v in zip(c, n, rg.uniform(.5, 1.75, len(c)))]
+    if sh: g = U(sh).simplify(.12).difference(unary_union([used.buffer(.02), U([b['g'].buffer(.6, quad_segs=1) for b in N['B']], .05)])); g = unary_union([p for p in bc.polys(shapely.set_precision(g, .01)) if p.area > 1.5]); L['dirt'] = U([L['dirt'], g]) if 'dirt' in L else g; used = U([used, g]); print('обочины главных улиц, м2', round(g.area), flush=True)
+    r = U([LineString(c[:, :2]).buffer(1.9, cap_style=2) for c in N['rail']]).difference(used) if N['rail'] else Polygon(); L['ballast'] = U([r, stone]) if N.get('REV') else r; used = U([used, r]); L['pad'] = U([b['g'] for b in N['B']]).difference(used)
+    soft = U([LineString(X[w['i']]).buffer(w['w']/2, quad_segs=2) for w in W if drive(w) and w['s'] in ('gravel', 'dirt', 'sand') and w['k'] in ('residential', 'unclassified', 'tertiary', 'secondary')]); allr = U([L[k] for k in SURFS if k in L]); block = unary_union([U([b['g'].buffer(2.6, quad_segs=1) for b in N['B']], .05), allr.buffer(.35, quad_segs=1), used]); D = [soft.buffer(d, quad_segs=2).simplify(.08).boundary.difference(block) for d in (.75, 1.5, 2.9)]; hard = U([LineString(X[w['i']]).buffer(w['w']/2, quad_segs=2) for w in W if drive(w) and w['s'] in ('asphalt', 'concrete') and not kerbed(w)]); D.append(hard.buffer(1.9, quad_segs=2).simplify(.08).boundary.difference(block))
+    return L, D
+
+
+def lines_of(g):
+    if g.is_empty: return []
+    g = g.boundary if g.geom_type in ('Polygon', 'MultiPolygon', 'GeometryCollection') and g.geom_type != 'GeometryCollection' else g
+    return [q for q in shapely.get_parts(g) if q.geom_type in ('LineString', 'LinearRing') and q.length > .02]
+
+
+def zfun(G, F, W):
+    kb = np.array([kerbed(w) for w in W]); sf = np.array([w['s'] in ('gravel', 'dirt', 'sand') and w['k'] in ('residential', 'unclassified', 'tertiary', 'secondary') for w in W])
+    def z(x, y):
+        h = G(x, y); hr, e, dc, s = F(x, y, k=8, r=22); wi = s[:, 8].astype(int); hr = hr-np.where(sf[wi], .03, .02)*np.clip(dc, 0, 5); near = (dc < 1e5) & (e < .6) & ~shapely.dwithin(HOLE[0], shapely.points(x, y), 17); up = np.where(kb[wi], np.where(e > .1, .12, 0), -.03*np.clip(e, 0, .6)); return np.where(near, hr+up, h), near, wi, np.clip(dc, 0, 30), np.clip(e, -30, 30)
+    return z
+
+
+G_ = {}; HOLE = [Polygon()]
+def init(d, osm):
+    N = pickle.load(open(d+'/net.pkl', 'rb')); Z = np.load(d+'/relief.npy', mmap_mode='r'); L, D = pickle.load(open(d+'/part.pkl', 'rb')); parts = {k: shapely.get_parts(L[k]) for k in L if not L[k].is_empty}; ln = np.array([q for k in L if k != 'pad' for q in lines_of(L[k])]+lines_of(L['pad']), object); dl = np.array([q for q in shapely.get_parts(D) for q in shapely.get_parts(q)], object)
+    HOLE[0] = N['hole']; shapely.prepare(HOLE[0]); G_.update(N=N, Z=Z, G=Grid(Z), F=RD.Field(N['S']), parts={k: (p, shapely.STRtree(p)) for k, p in parts.items()}, ln=ln, lt=shapely.STRtree(ln), dl=dl, dt=shapely.STRtree(dl), hole=N['hole'], cov=np.load(d+'/cover.npy', mmap_mode='r'))
+    c = np.concatenate([np.column_stack([N['X'][w['i']], np.zeros(len(w['i']))]) for w in N['W'] if drive(w)]); G_['cl'] = c[:, :2]; G_['ax'] = np.array([LineString(N['X'][w['i']]) for w in N['W'] if drive(w) and len(w['i']) > 1], object); G_['at'] = shapely.STRtree(G_['ax']); G_['z'] = zfun(G_['G'], G_['F'], N['W'])
+
+
+def tile(a):
+    import bpy; from mathutils.geometry import delaunay_2d_cdt; from mathutils import Vector
+    d, ti, tj = a; x0, y0 = X0+tj*TS, Y0+ti*TS; b = box(x0, y0, x0+TS, y0+TS); Z = np.asarray(G_['Z'][ti*TS:(ti+1)*TS+1, tj*TS:(tj+1)*TS+1], float); hole = G_['hole']
+    if hole.contains(b): return ti, tj, 0
+    V, E = [], []; nv = 0
+    def poly(L, seg):
+        nonlocal nv
+        for q in L:
+            for r in shapely.get_parts(shapely.clip_by_rect(q, x0, y0, x0+TS, y0+TS)):
+                if r.geom_type != 'LineString' or r.length < .02: continue
+                c = shapely.get_coordinates(shapely.segmentize(r, seg)); V.append(c); E.append(np.column_stack([np.arange(len(c)-1), np.arange(1, len(c))])+nv); nv += len(c)
+    poly(G_['ln'][G_['lt'].query(b)], 7.); poly(G_['dl'][G_['dt'].query(b)], 7.); poly(G_['ax'][G_['at'].query(b)], 12.); poly([q for q in lines_of(hole.intersection(b.buffer(1)))], 7.) if hole.intersects(b) else None
+    t = np.arange(0, TS+1, 8.); s = np.concatenate([np.column_stack([x0+t, y0+0*t]), np.column_stack([x0+t, y0+TS+0*t]), np.column_stack([x0+0*t, y0+t]), np.column_stack([x0+TS+0*t, y0+t])]); V.append(s); nv += len(s); c = [(x0, y0), (x0+TS, y0), (x0+TS, y0+TS), (x0, y0+TS)]; V.append(np.array(c, float)); E.append(np.array([[0, 1], [1, 2], [2, 3], [3, 0]])+nv); nv += 4
+    cov = np.asarray(G_['cov'][ti*TS//4:(ti+1)*TS//4, tj*TS//4:(tj+1)*TS//4]); town = cov[..., 0].mean() > 20; tol = np.where(cov[..., 1] > 128, .30, .09 if town else .16); near = np.asarray(G_['cov'][ti*TS//4:(ti+1)*TS//4, tj*TS//4:(tj+1)*TS//4, 4]) > 0; P = []
+    act = np.ones((8, 8), bool); st = 32
+    while st >= 2:                                                                        # дробим клетку, пока ошибка больше допуска
+        n = TS//st; C = Z[::st, ::st]; f = np.arange(st+1)/st; K = act.nonzero(); 
+        if not len(K[0]): break
+        i, j = K; B = (C[i, j][:, None, None]*(1-f)[None, :, None]*(1-f)[None, None]+C[i, j+1][:, None, None]*(1-f)[None, :, None]*f[None, None]+C[i+1, j][:, None, None]*f[None, :, None]*(1-f)[None, None]+C[i+1, j+1][:, None, None]*f[None, :, None]*f[None, None]); ii = i[:, None, None]*st+np.arange(st+1)[None, :, None]; jj = j[:, None, None]*st+np.arange(st+1)[None, None]; er = np.abs(Z[ii, jj]-B).max((1, 2)); q = max(1, st//4); tl = tol[(i*st+st//2)//4, (j*st+st//2)//4]; nr = near[(i*st+st//2)//4, (j*st+st//2)//4] & (st <= 8); sp = (er > tl*(1 if st > 4 else 1.7)) & ~nr
+        P.append(np.column_stack([j*st, i*st])[~sp]); P.append(np.column_stack([j*st+st/2, i*st+st/2])[~sp & (er > .05)]) if st > 2 else None
+        if st == 2: P.append(np.column_stack([j*st, i*st])); break
+        nx = np.zeros((n*2, n*2), bool)
+        for u in (0, 1):
+            for v in (0, 1): nx[i[sp]*2+u, j[sp]*2+v] = True
+        act = nx; st //= 2
+    p = np.unique(np.concatenate(P), axis=0)+[x0, y0]; p = p[(p[:, 0] > x0+1) & (p[:, 0] < x0+TS-1) & (p[:, 1] > y0+1) & (p[:, 1] < y0+TS-1)]; fe = G_['F'](p[:, 0], p[:, 1], k=6, r=20)[1]; p = p[(fe > 3.2) | (fe < -9)]
+    if len(V) > 2: tr = shapely.STRtree(shapely.points(np.concatenate(V))); _, dd = tr.query_nearest(shapely.points(p), return_distance=True, all_matches=False); p = p[dd > .8]
+    cl = G_['cl']; cl = cl[(cl[:, 0] > x0+.5) & (cl[:, 0] < x0+TS-.5) & (cl[:, 1] > y0+.5) & (cl[:, 1] < y0+TS-.5)]; V += [p, cl]; V = np.concatenate(V); E = np.concatenate(E)
+    o = V-[x0, y0]; r = delaunay_2d_cdt([Vector(q) for q in o], E.tolist(), [], 0, 2e-3, False); v = np.array([tuple(q) for q in r[0]])+[x0, y0]; f = np.array(r[2]); cen = v[f].mean(1); cls = np.zeros(len(f), 'u1'); pt = shapely.points(cen)
+    for k, (prt, tre) in G_['parts'].items():
+        c = tre.query(b)
+        if not len(c): continue
+        g = cut_(prt[c], x0, y0) if len(c) < 400 or k != 'pad' else shapely.multipolygons(prt[c]); shapely.prepare(g); cls[shapely.contains(g, pt)] = CLS.index(k)
+    keep = np.ones(len(f), bool)
+    if hole.intersects(b): h = hole.intersection(b.buffer(1)); shapely.prepare(h); keep = ~shapely.contains(h, pt)
+    f, cls = f[keep], cls[keep]; a_, b_ = v[f[:, 1]]-v[f[:, 0]], v[f[:, 2]]-v[f[:, 0]]; ar = a_[:, 0]*b_[:, 1]-a_[:, 1]*b_[:, 0]; f[ar < 0] = f[ar < 0][:, ::-1]; f, cls = f[np.abs(ar) > 1e-5], cls[np.abs(ar) > 1e-5]; z, nr, wi, dc_, e_ = G_['z'](v[:, 0], v[:, 1])
+    bed = np.zeros(len(v), bool); bed[f[cls == 1]] = True; z = np.where(bed, G_['G'](v[:, 0], v[:, 1]), z); s = 1.; G = G_['G']; nx = (G(v[:, 0]-s, v[:, 1])-G(v[:, 0]+s, v[:, 1]))/2; ny = (G(v[:, 0], v[:, 1]-s)-G(v[:, 0], v[:, 1]+s))/2; n = np.column_stack([nx, ny, np.ones(len(v))]); n /= np.linalg.norm(n, axis=1)[:, None]
+    ci = np.clip(((v[:, 1]-Y0)/4).astype(int), 0, G_['cov'].shape[0]-1), np.clip(((v[:, 0]-X0)/4).astype(int), 0, G_['cov'].shape[1]-1); np.savez(f'{d}/ground/{ti:02d}_{tj:02d}.npz', v=np.column_stack([v, z]).astype('f8'), n=n.astype('f4'), f=f.astype('i4'), c=cls, w=np.asarray(G_['cov'])[ci][:, :4], r=np.column_stack([dc_, e_]).astype('f4')); return ti, tj, len(f)
+
+
+def cut_(p, x0, y0):
+    """Обрезка по плитке: быстрая, а если она даёт битый контур, то точная."""
+    try: return shapely.union_all(shapely.clip_by_rect(p, x0-.5, y0-.5, x0+TS+.5, y0+TS+.5))
+    except shapely.errors.GEOSException: return shapely.union_all(shapely.intersection(shapely.make_valid(p), box(x0-.5, y0-.5, x0+TS+.5, y0+TS+.5)))
+
+
+def cover(osm, N):
+    """Что растёт: доли огород, лес, песок, луг на сетке 4 м (плавные переходы) + близость дорог."""
+    els = json.load(open(osm))['elements']; sh = (NY//4, NX//4); M = {k: [] for k in ('yard', 'wood', 'sand', 'meadow', 'lawn')}
+    for e in els:
+        t = e.get('tags', {}); n, lu, le = t.get('natural'), t.get('landuse'), t.get('leisure')
+        if e['type'] == 'node' or 'building' in t: continue
+        k = 'wood' if n in ('wood', 'scrub') or lu in ('forest', 'cemetery') else 'yard' if lu in ('residential', 'garages', 'industrial', 'commercial', 'retail') else 'sand' if n in ('beach', 'sand') else 'lawn' if le in ('park', 'pitch', 'stadium', 'garden') or lu == 'grass' else 'meadow' if lu in ('meadow', 'farmland') or n == 'grassland' else None
+        if k: g = bc.area_of(e); M[k].append(g) if g is not None and not g.is_empty else None
+    R = lambda L, b=0: raster(unary_union(L).buffer(b), X0+2, Y0+2, 4., sh).astype('f4') if L else np.zeros(sh, 'f4'); B = lambda a, s: cv2.GaussianBlur(a, (0, 0), s); Z = np.load(N['d']+'/relief.npy', mmap_mode='r')[2:NY:4, 2:NX:4]; rv = cv2.distanceTransform((R([N['river']]) < .5).astype('u1'), cv2.DIST_L2, 5)*4
+    lawn = R(M['lawn']); wood = R(M['wood']); yard = R(M['yard'])*(1-lawn); bl = B(R([U([b['g'] for b in N['B']], .1)]), 5); yard = np.clip(yard*(.25+bl*3.2), 0, 1)*(1-wood); low = np.clip((56.2-cv2.dilate(np.asarray(Z, 'f4'), np.ones((21, 21), 'u1')))/1.5, 0, 1); sand = np.clip(np.maximum(R(M['sand'])*np.maximum(low, .35), low*np.clip((26-rv)/14, 0, 1)*np.clip((53.6-np.asarray(Z))/1.2, 0, 1)), 0, 1); mead = np.clip(1-lawn-R(M['yard']), 0, 1)*(1-wood)
+    rd = R([U([LineString(N['X'][w['i']]).buffer(w['w']/2+3.4) for w in N['W'] if drive(w)], .1)]); return np.dstack([B(yard, 1.2)*255, B(wood, 1.)*255, B(sand, .8)*255, B(mead, 1.5)*255, rd*255]).astype('u1')
+
+
+def main():
+    t0 = time.time(); say = lambda *a: print(round(time.time()-t0, 1), *a, flush=True); osm, d = sys.argv[1:3]; only = [tuple(map(int, q.split(','))) for q in sys.argv[3:] if ',' in q]; os.makedirs(d+'/ground', exist_ok=True); os.environ['USTYUG_OSM'] = osm
+    if '--reuse' not in sys.argv:
+        N = pickle.load(open(d+'/net.pkl', 'rb')); N['d'] = d; N['hole'] = patch(); L, D = partition(osm, N, N['hole']); pickle.dump((L, D), open(d+'/part.pkl', 'wb')); say('полигоны', {k: round(v.area) for k, v in L.items()}); np.save(d+'/cover.npy', cover(osm, N)); pickle.dump(N, open(d+'/net.pkl', 'wb')); say('покрытие')
+    J = [(d, i, j) for i in range(NY//TS) for j in range(NX//TS) if not only or (i, j) in only]; n = 0
+    with ProcessPoolExecutor(int(os.environ.get('USTYUG_JOBS', 4)), mp_context=__import__('multiprocessing').get_context('spawn'), initializer=init, initargs=(d, osm)) as ex:
+        for k, r in enumerate(ex.map(tile, J, chunksize=1 if only else 3)):
+            n += r[2]; print(r, round(time.time()-t0, 1), flush=True) if only else None
+            if k % 100 == 99: say(k+1, 'плиток, треугольников', n)
+    say('готово, треугольников', n)
+
+
+if __name__ == '__main__': main()
