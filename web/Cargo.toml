@@ -1,0 +1,25 @@
+[package]
+name = "ustyug-web"
+version = "0.1.0"
+edition = "2024"
+description = "Прогулка по Великому Устюгу в браузере: Rust, WebGPU"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+wgpu = { version = "31", default-features = false, features = ["std", "webgpu", "wgsl"] }
+glam = { version = "0.30", features = ["bytemuck"] }
+bytemuck = { version = "1.19", features = ["derive"] }
+wasm-bindgen = "=0.2.128"
+wasm-bindgen-futures = "0.4"
+js-sys = "0.3"
+console_error_panic_hook = "0.1"
+web-sys = { version = "0.3", features = ["HtmlCanvasElement", "ImageBitmap", "console"] }
+
+# Одна сборка и для работы, и для показа: всё в один модуль, паника без раскрутки стека.
+[profile.release]
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+opt-level = 3
