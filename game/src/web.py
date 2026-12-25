@@ -25,13 +25,14 @@ EXTRA = dict(glass=('glass_c', None, 1, 0, 0, 0, 1, .06, 'glass'), glassd=(None,
              picket=('x_picket', None, 1, 0, 0, 1, 1, .85, 'alpha'), mesh=('x_mesh', None, 1, 0, .3, 1, 1, .5, 'alpha'), bars=('x_bars', None, 1, 0, .3, 1, 1, .5, 'alpha'),
              wood_end=('x_wood', None, 1, 0, 0, 0, 1, .9, ''), sandpile=('sand_c', 'sand_n', 3, 1, 0, 0, .8, .97, ''), garden=('soil_c', 'soil_n', 1.5, 1, 0, 0, .9, .95, 'garden'), poly=(None, None, 1, 0, 0, 1, 1, .25, ''), haze=(None, None, 1, 0, 0, 1, 1, 1, ''),
              m_asphalt=('asphalt_c', 'asphalt_n', 2.5, 1, 0, 0, .30, .86, ''), m_planks=('boards_c', 'boards_n', 2.4, 1, 0, 0, .36, .9, ''),
+             m_grass=('grass_c', 'grass_n', 2, 1, 0, 0, .55, .95, ''),
              barko=('barko_c', None, 1, 0, 0, 0, .75, .95, ''), barkb=('barkb_c', None, 1, 0, 0, 0, 1, .95, ''), barkp=('barko_c', None, 1, 0, 0, 0, .9, .95, 'pine'))
 LEAF = dict(linden=(.355, .385, .32), birch=(.47, .50, .36), spruce=(.80, .84, .80), shrub=(.46, .48, .43), pine=(.74, .77, .65), willow=(.50, .51, .48), rowan=(.46, .48, .42))
 for k_, t_ in LEAF.items(): EXTRA['tw_'+k_] = ('tw_'+k_+'_a', None, 1, 0, 0, t_, 1, .8, 'leaf')
 GROUND_TEX = ('grass_c', 'soil_c', 'gravel_c', 'sand_c', 'asphalt_c', 'concrete_c', 'pavers_c', 'boards_c')
 FLAG = {'': 0, 'glass': 1, 'lattice': 2, 'glow': 3, 'alpha': 4, 'leaf': 5, 'pine': 6, 'garden': 7}
 MATS = [*MT, *EXTRA]; MI = {k: i for i, k in enumerate(MATS)}
-NAMES = {**{v: k for k, v in RU.items()}, **{'Д_'+k: k for k in MATS}, 'Штакетник': 'picket', 'Сетка': 'mesh', 'Решётка ограды': 'mesh', 'Прутья': 'bars', 'Дрова': 'wood_end', 'Песок': 'sandpile', 'Огород': 'garden', 'Поликарбонат': 'poly', 'Асфальт': 'm_asphalt', 'Настил': 'm_planks', 'Газон': 'garden', 'Бетонка': 'concrete', 'Плитка': 'pavers'}
+NAMES = {**{v: k for k, v in RU.items()}, **{'Д_'+k: k for k in MATS}, 'Штакетник': 'picket', 'Сетка': 'mesh', 'Решётка ограды': 'mesh', 'Прутья': 'bars', 'Дрова': 'wood_end', 'Песок': 'sandpile', 'Огород': 'garden', 'Поликарбонат': 'poly', 'Асфальт': 'm_asphalt', 'Настил': 'm_planks', 'Газон': 'm_grass', 'Бетонка': 'concrete', 'Плитка': 'pavers'}
 mat = lambda m: MI[V3.get(m, m) if V3.get(m, m) in MI else m if m in MI else 'trim']
 
 
@@ -153,7 +154,7 @@ def houses(D, data, only):
         if key in ('trees', 'tufts'): continue
         for m, P, Nn, U, C, I in q['parts']:
             if m == 'stain': continue
-            j = np.column_stack([I, I[:, 2]]).ravel(); M = mat({'asphalt': 'm_asphalt', 'grass': 'garden'}.get(m, m)); S[0].add(np.asarray(P, 'f8')[j]+q['o'], np.asarray(U)[j]*SIZE[M], (np.clip(np.asarray(C)[j, :3], 0, 1)*255).round().astype('u1'), M, num.get(key, 0), np.asarray(Nn)[j])
+            j = np.column_stack([I, I[:, 2]]).ravel(); M = mat({'asphalt': 'm_asphalt', 'grass': 'm_grass'}.get(m, m)); W = np.asarray(P, 'f8')[j]+q['o']; S[0].add(W, (W[:, :2] if m in ('asphalt', 'grass') else np.asarray(U)[j])*SIZE[M], (np.clip(np.asarray(C)[j, :3], 0, 1)*255).round().astype('u1'), M, num.get(key, 0), np.asarray(Nn)[j])
     return S, L, SEEN, FAC, DT
 
 
@@ -261,7 +262,10 @@ def main():
     os.makedirs(OUT, exist_ok=True); sys.path.insert(0, HERE); data = os.path.join(HERE, '..', 'data'); old = json.load(open(OUT+'/index.json')) if os.path.exists(OUT+'/index.json') else {}; tiles = dict(old.get('tiles', {})) if only is not None else {}
     col, nor, rows = materials(); made = dict(x_wood=wood_ends()); GF = [f for f in sorted(glob.glob(D+'/ground/*.npz')) if only is None or tuple(map(int, os.path.basename(f)[:-4].split('_')))[::-1] in only]
     with ProcessPoolExecutor(int(os.environ.get('USTYUG_JOBS', 8))) as ex:
-        gr = [ex.submit(ground, (OUT, f, D)) for f in GF]; S, L, SEEN, FAC, DT = houses(D, data, only); say('дома', len(L)); M, ring, wood = scene(SC, made); say('сцена')
+        gr = [ex.submit(ground, (OUT, f, D)) for f in GF]; S, L, SEEN, FAC, DT = houses(D, data, only); say('дома', len(L)); M, ring, wood = scene(SC, made); say('сцена'); keep_ = D+'/web_far.pkl'      # мост, река, лес вокруг: в куске сцены их нет, берём от последней полной выгрузки
+        if only is None: pickle.dump((M['far'].a, ring, wood, {k: made[k] for k in made if k != 'x_wood'}), open(keep_, 'wb'))
+        elif os.path.exists(keep_): M['far'].a, ring, wood, mk = pickle.load(open(keep_, 'rb')); made.update(mk)
+        else: sys.exit('Сначала полная выгрузка: ./u web')
         sets = [('a', S[0]), ('b', S[1]), ('m', M['near'])]; js = []
         for pre, s in sets:
             if not s.a: continue

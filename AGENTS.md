@@ -14,6 +14,7 @@
 ```bash
 bash setup.sh                        # один раз, нужен uv; Mac с Apple M, macOS 13+
 USTYUG_JOBS=8 ./u build gorod        # полная сборка -> out/gorod.blend
+./u web                              # погулять по собранному: http://127.0.0.1:5180, подробно web/README.md
 ./u check gorod                      # ждём: не замкнуто 0, не упаковано [], имена повторяются 0
 ```
 

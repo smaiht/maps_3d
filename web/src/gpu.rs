@@ -19,7 +19,7 @@ pub struct Gpu {
 pub fn tex(dev: &Device, label: &str, w: u32, h: u32, layers: u32, mips: u32, samples: u32, format: TextureFormat, usage: TextureUsages) -> Texture {
     dev.create_texture(&TextureDescriptor {
         label: Some(label), size: Extent3d { width: w, height: h, depth_or_array_layers: layers }, mip_level_count: mips, sample_count: samples,
-        dimension: TextureDimension::D2, format, usage, view_formats: &[],
+        dimension: TextureDimension::D2, format, usage, view_formats: &[], texture_binding_view_dimension: None,
     })
 }
 pub fn view(t: &Texture, dim: TextureViewDimension) -> TextureView { t.create_view(&TextureViewDescriptor { dimension: Some(dim), ..Default::default() }) }
@@ -39,7 +39,7 @@ impl Gpu {
         lim.max_storage_buffer_binding_size = al.max_storage_buffer_binding_size.min(1 << 30);
         let (dev, q) = ad.request_device(&DeviceDescriptor { label: Some("Устюг"), required_limits: lim, ..Default::default() }).await.map_err(|e| format!("устройство: {e}"))?;
         let caps = surf.get_capabilities(&ad);
-        let format = caps.formats.iter().copied().find(|f| !f.is_srgb()).unwrap_or(caps.formats[0]);
+        let format = caps.formats.iter().copied().find(|f| matches!(f, TextureFormat::Bgra8Unorm | TextureFormat::Rgba8Unorm)).unwrap_or(caps.formats[0]);
         let mut cfg = surf.get_default_config(&ad, w, h).ok_or("холст не поддержан")?;
         cfg.format = format;
         cfg.alpha_mode = CompositeAlphaMode::Opaque;

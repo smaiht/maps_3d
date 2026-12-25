@@ -103,6 +103,7 @@ impl City {
     pub fn list(&mut self, v: &[u32]) {
         self.tiles = v.chunks_exact(3).map(|t| Tile { key: t[0] << 16 | t[1] << 8 | t[2], x: X0 + t[1] as f64 * T, y: Y0 + t[2] as f64 * T, state: State::Idle, mesh: None }).collect();
     }
+    pub fn chunk_buffer(&self) -> &Buffer { &self.chunks }
     pub fn set_coarse(&mut self, lo: f32, sc: f32, w: usize, h: usize, b: &[u8]) { self.coarse = Some((lo, sc, w, h, u16s(b))); }
     pub fn coarse_f32(&self) -> Option<(u32, u32, Vec<f32>)> { self.coarse.as_ref().map(|(lo, sc, w, h, v)| (*w as u32, *h as u32, v.iter().map(|x| lo + *x as f32 * sc).collect())) }
 

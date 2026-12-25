@@ -14,12 +14,13 @@
 #   kadry улица "НАЗВАНИЕ" ИМЯ   точки вдоль улицы пачкой: work/k_ИМЯ1.js ... (свежий год), z_ (зима 2020), номера домов поверх панорамы; kadry ИМЯ "точка" ... свои точки
 #   pano, google, over  навести панораму Яндекса, Просмотр улиц или спутник Google, наложить модель на снимок сверху
 #   aero lon,lat,азимут,наклон   какой дом где на воздушной панораме
+#   web [x,y,радиус]      посмотреть город в браузере: http://127.0.0.1:5180; с местом обновляет только его, страница подхватит сама
 #   strange [УЛИЦА.txt]   обмеренные дома с подозрительными числами: что проверить глазами
 #   who num prof sv plan rec plan_st relmap pz   инструменты из game/src/tools, описание в начале каждого файла
 set -e
 ROOT="$(cd "$(dirname "$0")" && pwd)"; G="$ROOT/game/src"; PY="$ROOT/.venv/bin/python"; O="$ROOT/work/ustyug.json"; OUT="$ROOT/out"
 [ -x "$PY" ] && [ -f "$ROOT/work/g/g2.npz" ] || { echo "Сначала: bash setup.sh"; exit 1; }
-mkdir -p "$OUT"; cd "$ROOT/work/g"; C="$1"; [ -n "$C" ] || { sed -n '2,18p' "$ROOT/u"; exit 0; }; shift
+mkdir -p "$OUT"; cd "$ROOT/work/g"; C="$1"; [ -n "$C" ] || { sed -n '2,19p' "$ROOT/u"; exit 0; }; shift
 scene() { "$PY" "$G/ground.py" "$O" w --obs; "$PY" "$G/blend.py" w "$ROOT/work/tx" "$ROOT/work/trees3" "$OUT/$1.blend" --osm "$O" "${@:2}"; }
 houses() {
   "$PY" "$G/detail.py" "$O" w > detail.log 2>&1 & local d=$!
@@ -44,10 +45,27 @@ case "$C" in
     "$PY" "$G/bldg.py" "$O" w --near "$XY,$R"; scene kadr --around "$XY,$R" > scene.log 2>&1 || { tail -5 scene.log; exit 1; }
     "$PY" "$G/shot.py" "$OUT/kadr.blend" "$OUT/vid" 1200 423 12 "$SHOT" --gpu $([ -n "$FINE" ] || echo --draft) 2>&1 | grep -E ' с$|rror' ;;
   vids) "$PY" "$G/tools/vids.py" "$@" ;;   # несколько точек, сами делятся на группы; out/vid_ИМЯ1.jpg ... и лист out/sheet_ИМЯ.jpg
+  web) # город в браузер: выгрузка, сборка Rust при изменениях, сервер. ./u web [x,y,радиус] обновить только место; ./u web строить  без сервера
+    W="$OUT/web"; mkdir -p "$W/pkg"; A=(); S="$OUT/gorod.blend"
+    [ -f "$S" ] || { echo "Сначала: ./u build gorod"; exit 1; }
+    if [[ "$1" == *,* ]]; then
+      read -r TL XY R <<< "$("$PY" "$G/tools/web_place.py" "$1")"; "$PY" "$G/bldg.py" "$O" w --near "$XY,$R"; scene kusok_web --around "$XY,$R" > scene.log 2>&1 || { tail -5 scene.log; exit 1; }
+      S="$OUT/kusok_web.blend"; A=(--tiles "$TL")
+    fi
+    if [ -n "${A[*]}" ] || [ ! -f "$W/data/index.json" ] || [ "$S" -nt "$W/data/index.json" ] || [ "$G/web.py" -nt "$W/data/index.json" ]; then "$PY" "$G/web.py" w "$ROOT/work/tx" "$ROOT/work/trees3" "$S" "$W/data" "${A[@]}" 2>&1 | grep -E "^[0-9.]+ |rror"; fi
+    cp "$ROOT"/web/page/* "$W/"
+    if [ -n "$(find "$ROOT/web/src" "$ROOT/web/Cargo.toml" -newer "$W/pkg/ustyug_web_bg.wasm" 2>/dev/null || echo 1)" ] || [ ! -f "$W/pkg/ustyug_web_bg.wasm" ]; then
+      command -v cargo >/dev/null && command -v wasm-bindgen >/dev/null || { echo "Нужны Rust и wasm-bindgen: rustup target add wasm32-unknown-unknown; cargo install wasm-bindgen-cli --version 0.2.128"; exit 1; }
+      (cd "$ROOT/web" && CARGO_TARGET_DIR="$ROOT/work/web-target" cargo build --release --target wasm32-unknown-unknown) || exit 1
+      wasm-bindgen --target web --no-typescript --out-dir "$W/pkg" "$ROOT/work/web-target/wasm32-unknown-unknown/release/ustyug_web.wasm"
+      command -v wasm-opt >/dev/null && wasm-opt -O2 --enable-simd --enable-bulk-memory --enable-nontrapping-float-to-int --enable-sign-ext --enable-mutable-globals --enable-reference-types --enable-multivalue "$W/pkg/ustyug_web_bg.wasm" -o "$W/pkg/ustyug_web_bg.wasm"
+    fi
+    [ "$1" = строить ] || curl -fs -o /dev/null http://127.0.0.1:5180/ && { echo "Страница: http://127.0.0.1:5180"; exit 0; }
+    echo "Страница: http://127.0.0.1:5180  (Ctrl+C остановить)"; exec "$PY" -m http.server 5180 --bind 127.0.0.1 -d "$W" 2>/dev/null ;;
   seen) "$PY" "$G/tools/views.py" "$@" ;;
   progress) "$PY" "$G/tools/progress.py" ;;
   hm) "$PY" "$G/tools/hm.py" w/relief.npy "$OUT/heightmap_1m_16bit.png" ;;
   fas) a="$1"; [ -f "$ROOT/$a" ] && a="$ROOT/$a"; "$PY" "$G/tools/fas.py" "$a" "${@:2}" ;;
   who|num|prof|sv|aero|over|pano|google|plan|rec|plan_st|relmap|pz|kadry|strange) "$PY" "$G/tools/$C.py" "$@" ;;
-  *) echo "Нет такой команды: $C"; sed -n '2,18p' "$ROOT/u"; exit 1 ;;
+  *) echo "Нет такой команды: $C"; sed -n '2,19p' "$ROOT/u"; exit 1 ;;
 esac
