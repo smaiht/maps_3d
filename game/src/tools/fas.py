@@ -165,7 +165,7 @@ def main(a=None, collect=False):
         if k[0] in 'TZS':
             if k[0] == 'T':
                 p0, *more = rest.split('+'); x, y = map(float, p0.split(',')); pts = [(x, y)]+[tuple(map(float, q.split(','))) if ',' in q else (float(q), y) for q in more]
-                for q in pts: X = ground(*q); gnew.append(dict(k='tree', t=k[1:], h=float(hh or (max(crown(X), dict(birch=16, linden=13, spruce=14, poplar=18, pine=16, willow=9, rowan=6).get(k[1:], 0)) if top else 10)), p=[round(float(c), 1) for c in X], **(dict(top=1) if top else {}))); say.append(f'  дерево {k[1:]} {X[0]:.0f},{X[1]:.0f} в {np.hypot(*(X-C)):.0f} м')
+                for q in pts: X = ground(*q); gnew.append(dict(k='tree', t=k[1:], h=float(hh or (max(crown(X), dict(birch=16, linden=13, spruce=14, poplar=18, pine=16, willow=9, rowan=6).get(k[1:], 0)) if top else dict(shrub=2.2).get(k[1:], 10))), p=[round(float(c), 1) for c in X], **(dict(top=1) if top else {}))); say.append(f'  дерево {k[1:]} {X[0]:.0f},{X[1]:.0f} в {np.hypot(*(X-C)):.0f} м')
             elif k[0] == 'S': X = [ground(*map(float, q.split(','))) for q in rest.split(';')]; gnew.append(dict(k='area', t=k[1:], p=[[round(float(c), 1) for c in q] for q in X])); say.append(f'  площадка {k[1:]} {Polygon(X).area:.0f} м2')
             else: X = [ground(*map(float, q.split(','))) for q in rest.split(';')]; gnew.append(dict(k='fence', t=k[1:], c=col or '#555555', h=float(hh or 1.2), p=[[round(float(c), 1) for c in q] for q in X])); say.append(f'  забор {k[1:]} длина {sum(np.hypot(*(X[i+1]-X[i])) for i in range(len(X)-1)):.1f} м')
             continue
