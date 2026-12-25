@@ -67,7 +67,7 @@ def main(a=None, collect=False):
     a = list(a or sys.argv[1:])
     if a[0].endswith('.txt'): return book(a)
     global H_; gg = a[0].startswith('google:'); H_ = 991. if gg else 705.; a = [a[0][7:] if gg else a[0], *a[1:]]
-    auto = 'сдвиг=авто' in a; note = None
+    soft = 'мягко' in a; a = [q for q in a if q != 'мягко']; auto = 'сдвиг=авто' in a; note = None
     if auto:
         a.remove('сдвиг=авто'); v = [float(q) for q in a[0].split(',')]; P = main([('google:' if gg else '')+a[0], *a[1:]], collect=True); H_ = 991. if gg else 705.; C = np.array([(v[0]-46.3034)*54514.63, (v[1]-60.7603)*111425.064])
         if len(P) > 1: s, e = camera(P, C, v[2], W_/2/math.tan(math.radians((v[4] if len(v) > 4 else 117.2)/2))); a.insert(1, f'сдвиг={s[0]:.2f},{s[1]:.2f}'); note = f'  камера сдвинута на {s[0]:.1f},{s[1]:.1f} м по {len(P)} углам, расхождение до {e:.1f} град'
@@ -80,7 +80,7 @@ def main(a=None, collect=False):
         if q.startswith('hc='): hc = float(q[3:]); a.remove(q)
         elif q.startswith('снято='): shot = q[6:]; a.remove(q)
         elif q.startswith('сдвиг='): cam = [float(c) for c in q[6:].split(',')]; a.remove(q)                # камера на деле стоит на столько метров восточнее и севернее
-    if not CACHE: CACHE.update(N=BG.net(D), Z=np.load(D+'relief.npy', mmap_mode='r'))
+    if 'N' not in CACHE: CACHE.update(N=BG.net(D), Z=np.load(D+'relief.npy', mmap_mode='r'))
     N, Z = CACHE['N'], CACHE['Z']; gz = lambda x, y: float(Z[int(round(y))+3072, int(round(x))+3584]); B = {b['id']: b for b in N['B']}
     C = np.array([(lon-46.3034)*54514.63+cam[0], (lat-60.7603)*111425.064+cam[1]]); Cz = gz(*C)+hc; f = W_/2/math.tan(math.radians(span/2)); A, P = math.radians(az), math.radians(pt); F = np.array([math.sin(A)*math.cos(P), math.cos(A)*math.cos(P), math.sin(P)]); R = np.array([math.cos(A), -math.sin(A), 0]); U = np.cross(R, F); key = key_of(('сверху:' if top else 'google:' if gg else '')+a[0].split(':')[-1])
     ray = lambda x, y: F+R*(x-W_/2)/f+U*(H_/2-y)/f
@@ -109,7 +109,7 @@ def main(a=None, collect=False):
         return best[1:]
     def along(w, x, y): d = ray(x, y); s = float((w.o-C)@w.n)/min(float(d[:2]@w.n), -1e-3); return float((C+d[:2]*s-w.o)@w.t)
     def fix(w, u): return u if E is None else (u-E[0])/(E[1]-E[0])*w.L if E[2] is w else u
-    TODO, P0, LE = a[1:], P, None
+    TODO, P0, LE, Cz0, C0 = a[1:], P, None, Cz, C
     def tilt(p):
         nonlocal F, U; F = np.array([math.sin(A)*math.cos(p), math.cos(A)*math.cos(p), math.sin(p)]); U = np.cross(R, F)
     for n_it, it in enumerate(TODO):
@@ -119,10 +119,14 @@ def main(a=None, collect=False):
             for _ in range(12):
                 w, u, z = wall(x, y); q_ = w.o+w.t*float(np.clip(u, 0, w.L))+w.n*.6; e_ = (float(h_) if h_ else gz(*q_)-b['z'])-z
                 if abs(e_) < .005: break
-                tilt(p_+1e-3); dz_ = (wall(x, y)[2]-z)/1e-3; p_ += float(np.clip(e_/dz_, -.06, .06)); tilt(p_)
-            say.append(f'  {cur} наклон вида {math.degrees(p_-P):+.1f} град, {"карниз" if h_ else "земля"} {z:.2f}'); LE and TODO.insert(n_it+1, LE); continue
+                tilt(p_+1e-3); dz_ = (wall(x, y)[2]-z)/1e-3
+                if soft:                                                                    # ошибку делим по вероятности: высота камеры 0.5 м (бугры рельефа под машиной), наклон 1.2 град, расстояние до стены 2 м (0.4, если место уже найдено по краям)
+                    r_ = ray(x, y); g_ = float(r_[2]/max(-float(r_[:2]@w.n), 1e-3)); sd = .4 if cam != [0, 0] else 2.; l_ = e_/((dz_*.021)**2+.5**2+(g_*sd)**2+1e-9); p_ += float(np.clip(dz_*.021**2*l_, -.06, .06)); Cz += .5**2*l_; C = C+w.n*float(np.clip(g_*sd**2*l_, -1.5, 1.5))
+                else: p_ += float(np.clip(e_/dz_, -.06, .06))
+                tilt(p_)
+            say.append(f'  {cur} наклон вида {math.degrees(p_-P):+.1f} град, камера выше на {Cz-Cz0:+.2f}, ближе на {-float((C-C0)@w.n):+.1f} м, {"карниз" if h_ else "земля"} {z:.2f}'); LE and TODO.insert(n_it+1, LE); continue
         if it[0] == '@':
-            tilt(P); LE = None
+            tilt(P); LE = None; Cz, C = Cz0, C0
             cur = it[1:]; i_, _, k_ = cur.partition('/'); b = B.get(int(i_)); new.setdefault(cur, dict(o=[])); E = None; walls = []
             if b is None: continue                                                          # дома нет на карте: дальше должен идти X
             g = body_of(BG.split(b['g'], PJ[i_])[int(k_)-1] if k_ else b['g'], b.get('poly')); walls = BG.walls_of(Polygon(BG.bc.ccw(BG.bc.ring(g.exterior.coords)))); E = None; new.setdefault(cur, dict(o=[])); continue
@@ -159,6 +163,7 @@ def main(a=None, collect=False):
             elif k[0] == 'S': X = [ground(*map(float, q.split(','))) for q in rest.split(';')]; gnew.append(dict(k='area', t=k[1:], p=[[round(float(c), 1) for c in q] for q in X])); say.append(f'  площадка {k[1:]} {Polygon(X).area:.0f} м2')
             else: X = [ground(*map(float, q.split(','))) for q in rest.split(';')]; gnew.append(dict(k='fence', t=k[1:], c=col or '#555555', h=float(hh or 1.2), p=[[round(float(c), 1) for c in q] for q in X])); say.append(f'  забор {k[1:]} длина {sum(np.hypot(*(X[i+1]-X[i])) for i in range(len(X)-1)):.1f} м')
             continue
+        if not rest: raise SystemExit(f'не понимаю элемент {it!r} у дома {cur}')
         p0, *more = rest.split('+'); x0, y0, x1, y1 = map(float, p0.split(',')); xs = [(x0+x1)/2]+[float(q) for q in more]; w0 = None
         for j, xc in enumerate(xs):
             if j == 0: w = wall(xc, (y0+y1)/2)[0]; ua, ub = fix(w, along(w, x0, (y0+y1)/2)), fix(w, along(w, x1, (y0+y1)/2)); ww = abs(ub-ua); uc = (ua+ub)/2; zt, zb = wall((x0+x1)/2, y0)[2], wall((x0+x1)/2, y1)[2]
@@ -178,19 +183,33 @@ def main(a=None, collect=False):
 
 def book(a):
     """Файл улицы: 'точка lon,lat,аз,накл снято=...' начинает вид, дальше строками его элементы, 'дом ID|...' как в sv.py, // заметка."""
-    V, SV_ = [], []
+    V, SV_, AUTO = [], [], False
     for l in open(a[0], encoding='utf8'):
         l = l.split('//')[0].strip()
         if not l: continue
-        if l.startswith('точка '): V.append(l.split()[1:])
+        if l == 'всегда сдвиг=авто': AUTO = True; continue                                   # строка в начале файла: место камеры искать в каждом виде с улицы, выдуманные деревья и сараи в осмотренном секторе (30 м) убирать: всё, что видно, записываем сами
+        if l.startswith('точка '): V.append(l.split()[1:]+((['мягко', 'K30']+(['сдвиг=авто'] if 'сдвиг=' not in l else [])) if AUTO and 'сверху' not in l else []))
         elif l.startswith('дом '): SV_.append('id:'+l[4:].strip())
         else: V[-1] += l.split()
     if a[-1] != '?':                                                                        # прежние записи этих же точек стираем целиком: убранное из файла не должно остаться в данных
         K = {key_of(v[0]) for v in V}; FJ, GJ = load(FA), load(GR)
         for e in FJ.values(): e['o'] = [o for o in e.get('o', []) if o.get('v') not in K]
         json.dump(FJ, open(FA, 'w', encoding='utf8'), ensure_ascii=False, indent=0); json.dump({k: q for k, q in GJ.items() if k not in K}, open(GR, 'w', encoding='utf8'), ensure_ascii=False, indent=0)
-    for v in V: main(v+a[1:])
+    for v in V:
+        try: main(v+a[1:])
+        except Exception as e: raise SystemExit(f'ошибка в виде {v[0]}: {e!r}')
+        if a[-1] != '?' and any(q[0] == 'Y' or q[0] == 'X' or q == 'N' or re.fullmatch(r'F-?[\d.]+', q) for q in v[1:]): CACHE.pop('N', None)       # новые контуры видны следующим видам сразу, второй прогон не нужен
+    if a[-1] != '?': twins({q[1:] for v in V for q in v if q[0] == '@'})
     if SV_ and a[-1] != '?': import subprocess; subprocess.run([sys.executable, _ROOT+'/game/src/tools/sv.py', *SV_], check=True)
+
+
+def twins(ids):
+    """Один проём записан с двух точек: печатает пары, лишний убрать из файла."""
+    FJ = load(FA)
+    for i in ids:
+        O = [o for o in FJ.get(i, {}).get('o', []) if o['k'][0] in 'wWandDG' and o['k'] != 'M']
+        for a, b in ((a, b) for n, a in enumerate(O) for b in O[:n] if a.get('v') != b.get('v') and abs((a['a']-b['a']+180) % 360-180) < 8):
+            if math.hypot(a['X']-b['X'], a['Y']-b['Y']) < .42*(a['w']+b['w']) and min(a['y']+a['h'], b['y']+b['h'])-max(a['y'], b['y']) > .3*min(a['h'], b['h']): print(f"  ДВАЖДЫ {i} {a['k']} на {a['X']:.1f},{a['Y']:.1f} низ {a['y']:.1f}: {b['v']} и {a['v']}")
 
 
 def sector(C, az, span, cap, N):
