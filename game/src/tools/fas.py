@@ -25,6 +25,8 @@
 Google: 'точка google:lon,lat,аз,накл,угол' это Просмотр улиц Google, картинка 2000 x 991 (./u google пишет строку сам). Остальное как у обычной точки
 Камера   сдвиг=авто в строке 'точка': панорама записана не там, где стояла машина (обычно до 3 м); место находится само по краям фасадов E, если контуры верны (взяты сверху).
          сдвиг=-2.4,-1.1 то же руками, метры на восток и на север. Кадр vid тоже сдвинется
+кадр=1536x768   размер окна браузера, в котором отмечены пиксели, если панорама открыта во весь экран (облачный браузер, ./u vidno); угол в точке писать обязательно. Без него прежний кадр 2000 x 705. Работает и для 'сверху:'
+лупа=460,80,2     дальше в этом виде пиксели отмечены на увеличенном куске: левый верхний угол куска в кадре и во сколько раз увеличен. лупа=0 снова весь кадр
 Повторный запуск с той же точки заменяет прежние записи этой точки. hc=2.5 высота камеры, снято=2025-08 дата панорамы для журнала. ? в конце: только показать."""
 import os as _os; _ROOT = _os.path.abspath(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../..'))
 import sys, json, math, pickle, re, numpy as np, shapely
@@ -67,13 +69,27 @@ def key_of(p):
     return ('google ' if p.startswith('google:') else '')+f'{v[0]:.6f},{v[1]:.6f},{v[2]:.0f}'+(f'/{v[4]:.0f}' if len(v) > 4 and v[4] < 110 else '')
 
 
+def lens(it, x0, y0, k):
+    """Элемент, отмеченный на увеличенном куске кадра, в пиксели всего кадра. Кусок начинается в x0,y0 и увеличен в k раз."""
+    X, Y = (lambda x: f'{x0+float(x)/k:.1f}'), (lambda y: f'{y0+float(y)/k:.1f}')
+    def pairs(q): v = q.split(','); return ','.join((X if i % 2 == 0 else Y)(c) for i, c in enumerate(v))
+    if it[0] in '@NKQ' and ':' not in it or re.fullmatch(r'F-?[\d.]+', it): return it
+    if it[0] == 'E': r, _, side = it[1:].partition('/'); return 'E'+','.join(X(q) if q else '' for q in r.split(','))+('/'+side if side else '')
+    if it[0] in 'LH' and re.match(r'[LH]-?[\d.]+,', it): r, _, h = it[1:].partition('='); return it[0]+pairs(r)+('='+h if h else '')
+    m = re.match(r'^(.*:)(.*)$', it) or re.match(r'^([A-Za-z]+)(.*)$', it); pre, r = m.groups()
+    if r[:1] == 'm': return it
+    return pre+'+'.join(';'.join(pairs(p) for p in q.split(';')) for q in r.split('+'))
+
+
 def main(a=None, collect=False):
     a = list(a or sys.argv[1:])
     if a[0].endswith('.txt'): return book(a)
-    global H_; gg = a[0].startswith('google:'); H_ = 991. if gg else 705.; a = [a[0][7:] if gg else a[0], *a[1:]]
+    global W_, H_; gg = a[0].startswith('google:'); fr = [q for q in a if q.startswith('кадр=')][:1]; a = [q for q in a if not q.startswith('кадр=')]
+    def frame(): global W_, H_; W_, H_ = map(float, fr[0][5:].split('x')) if fr else (2000., 991. if gg else 705.)
+    frame(); a = [a[0][7:] if gg else a[0], *a[1:]]
     soft = 'мягко' in a; a = [q for q in a if q != 'мягко']; auto = 'сдвиг=авто' in a; note = None
     if auto:
-        a.remove('сдвиг=авто'); v = [float(q) for q in a[0].split(',')]; P = main([('google:' if gg else '')+a[0], *a[1:]], collect=True); H_ = 991. if gg else 705.; C = np.array([(v[0]-46.3034)*54514.63, (v[1]-60.7603)*111425.064])
+        a.remove('сдвиг=авто'); v = [float(q) for q in a[0].split(',')]; P = main([('google:' if gg else '')+a[0], *fr, *a[1:]], collect=True); frame(); C = np.array([(v[0]-46.3034)*54514.63, (v[1]-60.7603)*111425.064])
         if len(P) > 1: s, e = camera(P, C, v[2], W_/2/math.tan(math.radians((v[4] if len(v) > 4 else 117.2)/2))); a.insert(1, f'сдвиг={s[0]:.2f},{s[1]:.2f}'); note = f'  камера сдвинута на {s[0]:.1f},{s[1]:.1f} м по {len(P)} углам, расхождение до {e:.1f} град'
         else: note = '  сдвиг=авто: нужно два края фасада, видно '+str(len(P))
     dry = a[-1] == '?'; a = a[:-1] if dry else a; top = a[0].startswith('сверху:'); v = [float(q) for q in a[0].split(':')[-1].split(',')]; hc = 2.5
@@ -89,7 +105,7 @@ def main(a=None, collect=False):
     C = np.array([(lon-46.3034)*54514.63+cam[0], (lat-60.7603)*111425.064+cam[1]]); Cz = gz(*C)+hc; f = W_/2/math.tan(math.radians(span/2)); A, P = math.radians(az), math.radians(pt); F = np.array([math.sin(A)*math.cos(P), math.cos(A)*math.cos(P), math.sin(P)]); R = np.array([math.cos(A), -math.sin(A), 0]); U = np.cross(R, F); key = key_of(('сверху:' if top else 'google:' if gg else '')+a[0].split(':')[-1])
     ray = lambda x, y: F+R*(x-W_/2)/f+U*(H_/2-y)/f
     def ground(x, y):
-        if top: s = 54514.63*360/(256*2**zm)*1677/W_; return C+np.array([dx+(x-1000)*s, dy-(y-495.5)*s])      # экран 1677 x 831, картинка 2000 x 991
+        if top: s = 54514.63*360/(256*2**zm)*(1 if fr else 1677/W_); return C+np.array([dx+(x-W_/2)*s, dy-(y-(H_/2 if fr else 495.5))*s])      # экран 1677 x 831, картинка 2000 x 991
         d = ray(x, y); z = gz(*C); q = C
         for _ in range(8):
             if d[2] > -1e-3: raise SystemExit(f'точка {x},{y} выше горизонта, на земле её нет')
@@ -194,9 +210,12 @@ def book(a):
         l = l.split('//')[0].strip()
         if not l: continue
         if l == 'всегда сдвиг=авто': AUTO = True; continue                                   # строка в начале файла: место камеры искать в каждом виде с улицы, выдуманные деревья и сараи в осмотренном секторе (30 м) убирать: всё, что видно, записываем сами
-        if l.startswith('точка '): V.append(l.split()[1:]+((['мягко', 'K30']+(['сдвиг=авто'] if 'сдвиг=' not in l else [])) if AUTO and 'сверху' not in l else []))
+        if l.startswith('точка '): LP = None; V.append(l.split()[1:]+((['мягко', 'K30']+(['сдвиг=авто'] if 'сдвиг=' not in l else [])) if AUTO and 'сверху' not in l else []))
         elif l.startswith('дом '): SV_.append('id:'+l[4:].strip())
-        else: V[-1] += l.split()
+        else:
+            for w in l.split():
+                if w.startswith('лупа='): LP = [float(q) for q in w[5:].split(',')]; LP = LP if len(LP) == 3 else None
+                else: V[-1].append(lens(w, *LP) if LP else w)
     if a[-1] != '?':                                                                        # прежние записи этих же точек стираем целиком: убранное из файла не должно остаться в данных
         K = {key_of(v[0]) for v in V}; FJ, GJ = load(FA), load(GR)
         for e in FJ.values(): e['o'] = [o for o in e.get('o', []) if o.get('v') not in K]

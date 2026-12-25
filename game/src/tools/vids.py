@@ -30,9 +30,9 @@ def main(a):
     import vid; n, R = a[0], float(a[1]); V = []; S = []
     P = []
     for q in a[2:]:
-        f = next((w for w in (q, _ROOT+'/'+q) if _os.path.isfile(w)), None); P += [l.split()[1] for l in open(f, encoding='utf8') if l.startswith('точка ') and 'сверху' not in l and 'google' not in l] if f else [q]
+        f = next((w for w in (q, _ROOT+'/'+q) if _os.path.isfile(w)), None); P += [' '.join(l.split()[1:2]+[w for w in l.split() if w.startswith('кадр=')]) for l in open(f, encoding='utf8') if l.startswith('точка ') and 'сверху' not in l and 'google' not in l] if f else [q]
     for k, q in enumerate(P):
-        o = vid.shot(q, f'{n}{k+1}'); V.append(o[0]); S.append(o[1])
+        q, _, fr = q.partition(' кадр='); w, _, h = fr.partition('x'); o = vid.shot(q, f'{n}{k+1}', hw=round(int(h)/int(w), 4) if h else None); V.append(o[0]); S.append(o[1])
     Q = groups(V, R); C = [f'{g[2][0]:.1f},{g[2][1]:.1f},{R:g}' for g in Q]
     with ThreadPoolExecutor(2) as ex: L = [ex.submit(run, [G+'/bldg.py', OSM, 'w', '--near', *C]), ex.submit(run, [G+'/ground.py', OSM, 'w', '--obs'], 'ground_obs.log')]; print(L[0].result().strip()[-120:]); L[1].result()
     print(f'дома и земля {time.time()-t0:.0f} с, групп {len(Q)}')
@@ -44,8 +44,8 @@ def main(a):
     with ThreadPoolExecutor(min(3, len(Q))) as ex: [print(q) for q in ex.map(one, range(len(Q)))]
     from PIL import Image
     for l in range(0, len(V), 10):                                                          # на листе 10 видов, мельче не разглядеть
-        I = [Image.open(f'{OUT}/vid_{n}{k+1}.jpg') for k in range(l, min(l+10, len(V)))]; w, h = I[0].size; m = (len(I)+1)//2; s = Image.new('RGB', (w*2, h*m), '#222')
-        for k, i in enumerate(I): s.paste(i.resize((w, h)), (w*(k % 2), h*(k//2)))
+        I = [Image.open(f'{OUT}/vid_{n}{k+1}.jpg') for k in range(l, min(l+10, len(V)))]; w = I[0].width; I = [i.resize((w, round(i.height*w/i.width))) for i in I]; h = max(i.height for i in I); m = (len(I)+1)//2; s = Image.new('RGB', (w*2, h*m), '#222')
+        for k, i in enumerate(I): s.paste(i, (w*(k % 2), h*(k//2)))
         s.resize((2000, round(2000*h*m/(w*2)))).save(f'{OUT}/sheet_{n}{"" if len(V) <= 10 else "_"+str(l//10+1)}.jpg', quality=88)
     print(f'листы out/sheet_{n}*.jpg, всего {time.time()-t0:.0f} с')
 
