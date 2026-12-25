@@ -7,13 +7,16 @@
        X12:165,545;917,535   новый контур: фасад по земле слева направо и глубина 12 м. Если карта врёт. X26:m225.2,-91;233,-98.8 то же в метрах, если низ стены закрыт (угол надёжнее искать лучами с двух точек). Нет дома на карте: @-1, @-2...
        L1000,552           низ стены у земли: наклон вида для этого дома подгоняется так, чтобы пиксель попал на землю. Писать после E, до H и окон: камеры завалены до 5 градусов, без L высоты врут до метра
        L890,88=14.6        то же по известной высоте над полом (карниз, измеренный с другой точки), если низа не видно
+       w:/301,.4,.9,.8,1.4 то же без пикселей, для бока, видного вскользь: стена на азимут 301, доля вдоль стены слева направо (если смотреть на неё), ширина, низ над полом, высота в метрах; у M низ считается от карниза
+       W^1.1:...  bb^1.1:... e^1.2:...   балкон: остеклённый короб на выносе, ограждение под ним на том же выносе (пиксели по передней плоскости); e с глубиной это открытая лоджия
        C1865               разрезать контур поперёк стены на этом x, дальше части зовутся ID/1, ID/2 (с запада на восток)
        H900,75             пиксель карниза -> высота стены
-       w255,370,345,475    проём x0,y0,x1,y1; +440+575 повторить с центром на этих x. Виды: w окно, W витрина, a окно с аркой, n узкое, e пустой проём стройки, d дверь, D двойная дверь, G ворота, R перила балкона (^вынос), M домик на крыше, мезонин (M#цвет=3^8: три окна, глубина 8 м),
+       Hs900,75            то же по краю крыши над этой стеной (свес ниже стены и ближе к камере, поправка по ov и pitch из строки 'дом'); Hk1172,30 по вершине щипца. Под свесом с широким карнизом H легко занизить на метр
+       w255,370,345,475    проём x0,y0,x1,y1; +440+575 повторить с центром на этих x. Виды: w окно, W витрина, a окно с аркой, n узкое, e пустой проём стройки, d дверь, D двойная дверь, G ворота, R перила балкона (^вынос), M домик на крыше, мезонин (M#цвет=3^8: три окна, глубина 8 м; M=3-: стоит за свесом, карниз под ним не прерван),
                            A аттик дугой, V аттик треугольником (b для прямого), I шпиль или флагшток (^отступ от стены), U барабан с куполом (^отступ внутрь), s отлив, скатный козырёк под фронтоном: рамка от стены до нижнего края, ^вынос; P крыльцо: рамка от верха площадки до земли, ^вынос площадки, ступени сами
        d#5b3a28:x0,y0,...  цвет; b#ffffff^.2:x0,y0,x1,y1  накладка (вывеска, пилястра, пояс, козырёк), ^вынос в метрах
 Земля: Tbirch,14:240,550   ствол у земли, высота; + так же. Виды: linden birch spruce shrub poplar pine willow rowan
-       Ziron#222222,1.1:500,490;700,490    забор по точкам у земли: iron prof boards picket mesh wall pillar (белые каменные столбы с решёткой, цвет столба) post (кирпичные столбы, между ними профлист этого цвета)
+       Ziron#222222,1.1:500,490;700,490    забор по точкам у земли: iron prof boards picket mesh wall pillar (белые каменные столбы с решёткой, цвет столба) post (столбы из красного кирпича, между ними профлист этого цвета; posty из жёлтого, postw белые) beton (заводской: бетонные плиты этого цвета на кирпичном цоколе, красные столбы через 7,8 м)
        Sasphalt:x,y;x,y;x,y   покрытие площадки многоугольником: asphalt gravel dirt concrete paving grass (трава поверх условного тротуара; записывать раньше дорожек)
        Obeton:285,622      столб у земли: beton или wood
        Qasphalt,9          полоса покрытия шириной 9 м по оси ближайшей улицы
@@ -32,7 +35,8 @@ import os as _os; _ROOT = _os.path.abspath(_os.path.join(_os.path.dirname(_os.pa
 import sys, json, math, pickle, re, numpy as np, shapely
 from shapely.geometry import Polygon, Point, LineString
 sys.path[:0] = [_ROOT+'/game/src', _ROOT+'/src', _ROOT+'/game/src/tools']
-import bldg as BG
+import bldg as BG, zemlya
+SURV = {}                                                                                   # уклон и свес крыш домов: из строк 'дом' этого файла и survey.json
 W_, H_ = 2000., 705.; D = _ROOT+'/work/g/w/'; FA, GR = _ROOT+'/game/data/facades.json', _ROOT+'/game/data/ground.json'
 load = lambda f: json.load(open(f, encoding='utf8')) if _os.path.exists(f) else {}
 def save(o, f):                                                                              # целиком и сразу: сосед, читающий файл в это время, не увидит половину
@@ -127,9 +131,11 @@ def main(a=None, collect=False):
             if near_ is None: raise SystemExit(f'дом {cur} не смотрит на камеру, пиксель {x},{y}')
             t_ = f'  ВНИМАНИЕ {cur}: пиксель {x:.0f},{y:.0f} мимо стены на {near_[0]:.1f} м, нужен край фасада E'; t_ in say or say.append(t_); best = near_
         return best[1:]
-    def along(w, x, y): d = ray(x, y); s = float((w.o-C)@w.n)/min(float(d[:2]@w.n), -1e-3); return float((C+d[:2]*s-w.o)@w.t)
+    def along(w, x, y): d = ray(x, y); s = float((w.o-C)@w.n+OFF[0])/min(float(d[:2]@w.n), -1e-3); return float((C+d[:2]*s-w.o)@w.t)
+    OFF = [0.]                                                                              # вынос балкона: пиксели на его передней плоскости, а не на стене
+    def front(w, x, y): d = ray(x, y); s = float((w.o-C)@w.n+OFF[0])/min(float(d[:2]@w.n), -1e-3); return Cz+d[2]*s-b['z']
     def fix(w, u): return u if E is None else (u-E[0])/(E[1]-E[0])*w.L if E[2] is w else u
-    TODO, P0, LE, Cz0, C0 = a[1:], P, None, Cz, C
+    TODO, P0, LE, Cz0, C0 = a[1:], P, None, Cz, C; ZEM = []
     def tilt(p):
         nonlocal F, U; F = np.array([math.sin(A)*math.cos(p), math.cos(A)*math.cos(p), math.sin(p)]); U = np.cross(R, F)
     def moved(cur, b, P4):                                                                 # занятый номер в другом месте города: не затирать чужой дом
@@ -137,16 +143,16 @@ def main(a=None, collect=False):
     for n_it, it in enumerate(TODO):
         if collect and it[0] not in '@E': continue
         if it[0] == 'L' and re.match(r'L-?[\d.]+,', it):
-            q, _, h_ = it[1:].partition('='); x, y = map(float, q.split(',')); p_ = P
+            q, _, h_ = it[1:].partition('='); x, y = map(float, q.split(',')); p_ = P; e0_ = None
             for _ in range(12):
-                w, u, z = wall(x, y); q_ = w.o+w.t*float(np.clip(u, 0, w.L))+w.n*.6; e_ = (float(h_) if h_ else gz(*q_)-b['z'])-z
+                w, u, z = wall(x, y); q_ = w.o+w.t*float(np.clip(u, 0, w.L))+w.n*.6; e_ = (float(h_) if h_ else gz(*q_)-b['z'])-z; e0_ = e_ if e0_ is None else e0_
                 if abs(e_) < .005: break
                 tilt(p_+1e-3); dz_ = (wall(x, y)[2]-z)/1e-3
                 if soft:                                                                    # ошибку делим по вероятности: высота камеры 0.5 м (бугры рельефа под машиной), наклон 1.2 град, расстояние до стены 2 м (0.4, если место уже найдено по краям)
                     r_ = ray(x, y); g_ = float(r_[2]/max(-float(r_[:2]@w.n), 1e-3)); sd = .4 if cam != [0, 0] else 2.; l_ = e_/((dz_*.021)**2+.5**2+(g_*sd)**2+1e-9); p_ += float(np.clip(dz_*.021**2*l_, -.06, .06)); Cz += .5**2*l_; C = C+w.n*float(np.clip(g_*sd**2*l_, -1.5, 1.5))
                 else: p_ += float(np.clip(e_/dz_, -.06, .06))
                 tilt(p_)
-            say.append(f'  {cur} наклон вида {math.degrees(p_-P):+.1f} град, камера выше на {Cz-Cz0:+.2f}, ближе на {-float((C-C0)@w.n):+.1f} м, {"карниз" if h_ else "земля"} {z:.2f}'); LE and TODO.insert(n_it+1, LE); continue
+            say.append(f'  {cur} наклон вида {math.degrees(p_-P):+.1f} град, камера выше на {Cz-Cz0:+.2f}, ближе на {-float((C-C0)@w.n):+.1f} м, {"карниз" if h_ else "земля"} {z:.2f}'+('' if h_ else f', рельеф у стены выше увиденного на {e0_:+.2f} в {float(np.hypot(*(w.o+w.t*float(np.clip(u, 0, w.L))-C0))):.0f} м, место {q_[0]:.1f},{q_[1]:.1f}')); d_ = float(np.hypot(*(w.o+w.t*float(np.clip(u, 0, w.L))-C0))); h_ or d_ > 18 or ZEM.append((cur.split('/')[0], round(float(q_[0]), 1), round(float(q_[1]), 1), round(float(np.clip(e0_+zemlya.field(q_[0], q_[1]), -1., 1.7)), 2))); LE and TODO.insert(n_it+1, LE); continue
         if it[0] == '@':
             tilt(P); LE = None; Cz, C = Cz0, C0
             cur = it[1:]; i_, _, k_ = cur.partition('/'); b = B.get(int(i_)); new.setdefault(cur, dict(o=[])); E = None; walls = []
@@ -172,6 +178,8 @@ def main(a=None, collect=False):
         if k == 'E':
             LE = it; rest, _, side = rest.partition('/'); walls_ = walls; tol = 5 if side[-1:] == '!' else 40; side = side.rstrip('!'); walls = [q for q in walls if not side or abs((math.degrees(math.atan2(q.n[0], q.n[1]))-float(side)+180) % 360-180) < tol]; x0, x1 = (float(q) if q else None for q in rest.split(',')); one = x0 is None or x1 is None; w = max(walls, key=lambda q: q.L) if side else wall(x1-60 if x0 is None else x0+60 if x1 is None else (x0+x1)/2, 300)[0]; walls = walls_; d0, d1 = ray(x1 if x0 is None else x0, 300), ray(x0 if x1 is None else x1, 300); uu = [float((C+d[:2]*(float((w.o-C)@w.n)/float(d[:2]@w.n))-w.o)@w.t) for d in (d0, d1)]; uu = [uu[1]-w.L, uu[1]] if x0 is None else [uu[0], uu[0]+w.L] if x1 is None else uu; E = (*uu, w, None if one else (x0, x1)); PTS += ([(*w.o, float(rest.split(',')[0]))] if rest.split(',')[0] else [])+([(*(w.o+w.t*w.L), float(rest.split(',')[1]))] if rest.split(',')[1] else []); l_ = f'  {cur} край фасада: по контуру 0..{w.L:.1f}, на экране {uu[0]:.1f}..{uu[1]:.1f}'; l_ in say[-6:] or say.append(l_); r_ = abs(uu[1]-uu[0])/max(w.L, .1); one or collect or .85 < r_ < 1.18 or say.append(f'  РАЗМЕР {cur}: стена на кадре {abs(uu[1]-uu[0]):.1f} м, по контуру {w.L:.1f}: контур, свес или край E неверны'); continue
         if k == 'H': w, u, z = wall(*map(float, rest.split(','))); new[cur]['H'] = round(z, 2); say.append(f'  {cur} карниз {z:.2f} м'); continue
+        if k in ('Hs', 'Hk'):                                                                 # высота стены через свес: Hs край крыши на стене под скатом, Hk вершина щипца; крыша стоит на ov перед стеной
+            x, y = map(float, rest.split(',')); w = E[2] if E is not None else wall(x, y)[0]; q = SURV.get(cur, {}); ov_, pi_ = float(q.get('ov', .45)), float(q.get('pitch', .6)); OFF[0] = ov_; z = front(w, x, y); OFF[0] = 0.; z += ov_*pi_ if k == 'Hs' else -w.L/2*pi_; new[cur]['H'] = round(z, 2); say.append(f'  {cur} стена до крыши {z:.2f} м, по {"свесу" if k == "Hs" else "коньку"}'); continue
         if k[0] == 'Q':                                                                     # полоса покрытия по оси ближайшей улицы
             W = [w for w in N['W'] if w['drive']]; j = min(range(len(W)), key=lambda j: LineString(N['X'][W[j]['i']]).distance(Point(*C))); g = LineString(N['X'][W[j]['i']]).buffer(float(hh)/2, cap_style=2).simplify(.1); gnew.append(dict(k='area', t=k[1:], p=[[round(float(c), 1) for c in q] for q in g.exterior.coords])); say.append(f"  полоса {k[1:]} {hh} м: {W[j]['name']} {g.area:.0f} м2"); continue
         if k[0] == 'O': X = ground(*map(float, rest.split(','))); gnew.append(dict(k='pole', t=k[1:] or 'beton', p=[round(float(c), 1) for c in X])); say.append(f'  столб {X[0]:.0f},{X[1]:.0f}'); continue
@@ -186,10 +194,13 @@ def main(a=None, collect=False):
             else: X = [ground(*map(float, q.split(','))) for q in rest.split(';')]; gnew.append(dict(k='fence', t=k[1:], c=col or '#555555', h=float(hh or 1.2), p=[[round(float(c), 1) for c in q] for q in X])); say.append(f'  забор {k[1:]} длина {sum(np.hypot(*(X[i+1]-X[i])) for i in range(len(X)-1)):.1f} м')
             continue
         if not rest: raise SystemExit(f'не понимаю элемент {it!r} у дома {cur}')
-        p0, *more = rest.split('+'); x0, y0, x1, y1 = map(float, p0.split(',')); xs = [(x0+x1)/2]+[float(q) for q in more]; w0 = None
+        if rest[0] == '/':                                                                  # стена, которую с улицы видно плохо: /азимут,доля вдоль стены,ширина,низ,высота в метрах
+            az_, fr_, ww, zb, hg = map(float, rest[1:].split(',')); w = max((q for q in walls if abs((math.degrees(math.atan2(q.n[0], q.n[1]))-az_+180) % 360-180) < 40), key=lambda q: q.L); uc = float(np.clip(w.L*fr_, min(ww/2, w.L/2), max(w.L-ww/2, w.L/2))); q = w.o+w.t*uc; zb += new[cur].get('H', FJ.get(cur, {}).get('H', 3.)) if k == 'M' else 0
+            new[cur]['o'].append(dict(k=k, X=round(float(q[0]), 2), Y=round(float(q[1]), 2), a=round(math.degrees(math.atan2(w.n[0], w.n[1])) % 360), y=round(zb, 2), w=round(ww, 2), h=round(hg, 2), v=key, **({'c': col} if col else {}), **({'d': float(dep)} if dep else {}), **({'s': txt.replace('_', ' ')} if txt else {}))); say.append(f'  {cur} {k} на стене {az_:.0f}: {uc:.1f} из {w.L:.1f}'); continue
+        p0, *more = rest.split('+'); x0, y0, x1, y1 = map(float, p0.split(',')); xs = [(x0+x1)/2]+[float(q) for q in more]; w0 = None; OFF[0] = float(dep) if dep and (k == 'W' or k == 'bb') and float(dep) > .3 else 0.; k = 'b' if k == 'bb' else k
         for j, xc in enumerate(xs):
-            if j == 0: w = wall(xc, (y0+y1)/2)[0]; ua, ub = fix(w, along(w, x0, (y0+y1)/2)), fix(w, along(w, x1, (y0+y1)/2)); ww = abs(ub-ua); uc = (ua+ub)/2; zt, zb = wall((x0+x1)/2, y0)[2], wall((x0+x1)/2, y1)[2]
-            else: w, uc, _ = wall(xc, (y0+y1)/2); uc = fix(w, uc)
+            if j == 0: w = wall(xc, (y0+y1)/2)[0]; ua, ub = fix(w, along(w, x0, (y0+y1)/2)), fix(w, along(w, x1, (y0+y1)/2)); ww = abs(ub-ua); uc = (ua+ub)/2; zt, zb = (front(w, (x0+x1)/2, q) for q in (y0, y1)) if OFF[0] else (wall((x0+x1)/2, q)[2] for q in (y0, y1))
+            else: w, uc, _ = wall(xc, (y0+y1)/2); uc = fix(w, along(w, xc, (y0+y1)/2) if OFF[0] else uc)
             uc = float(np.clip(uc, min(ww/2, w.L/2), max(w.L-ww/2, w.L/2))); q = w.o+w.t*uc; o = dict(k=k, X=round(float(q[0]), 2), Y=round(float(q[1]), 2), a=round(math.degrees(math.atan2(w.n[0], w.n[1])) % 360), y=round(zb, 2), w=round(ww, 2), h=round(zt-zb, 2), v=key)
             if col: o['c'] = col
             if dep: o['d'] = float(dep)
@@ -201,6 +212,15 @@ def main(a=None, collect=False):
     if gnew: GJ[key] = gnew
     print(f'точка {C[0]:.0f},{C[1]:.0f}'); print('\n'.join(say))
     if not dry: import views; views.log(lon, lat, az, pt, shot, new, key=key, cam=cam, **(dict(kind='top') if top else {})); save(FJ, FA); save(GJ, GR) if gnew else None
+    if not dry and (ZEM or key):                                                            # земля у стен: на сколько исходный рельеф выше увиденного, пойдёт в relief.py
+        ZJ = forget({key}); [ZJ.setdefault(i, dict(x=x, y=y, v={}))['v'].__setitem__(key, dz) for i, x, y, dz in ZEM]; [q.update(dz=round(float(np.median(list(q['v'].values()))), 2)) for q in ZJ.values()]; save(ZJ, zemlya.F)
+
+
+def forget(K):
+    """Земля у стен без записей этих точек."""
+    ZJ = load(zemlya.F) if _os.path.exists(zemlya.F) else {}
+    for q in ZJ.values(): q['v'] = {k: v for k, v in q['v'].items() if k not in K}
+    return {i: q for i, q in ZJ.items() if q['v']}
 
 
 def book(a):
@@ -216,10 +236,12 @@ def book(a):
             for w in l.split():
                 if w.startswith('лупа='): LP = [float(q) for q in w[5:].split(',')]; LP = LP if len(LP) == 3 else None
                 else: V[-1].append(lens(w, *LP) if LP else w)
+    SURV.update(load(_ROOT+'/game/data/survey.json'))
+    for q in SV_: f_ = q[3:].split('|'); SURV[f_[0]] = {**SURV.get(f_[0], {}), **dict(c.split('=', 1) for c in f_[-1].split(',') if '=' in c)}
     if a[-1] != '?':                                                                        # прежние записи этих же точек стираем целиком: убранное из файла не должно остаться в данных
         K = {key_of(v[0]) for v in V}; FJ, GJ = load(FA), load(GR)
         for e in FJ.values(): e['o'] = [o for o in e.get('o', []) if o.get('v') not in K]
-        save(FJ, FA); save({k: q for k, q in GJ.items() if k not in K}, GR)
+        save(FJ, FA); save({k: q for k, q in GJ.items() if k not in K}, GR); save(forget(K), zemlya.F)
     for v in V:
         try: main(v+a[1:])
         except Exception as e: raise SystemExit(f'ошибка в виде {v[0]}: {e!r}')

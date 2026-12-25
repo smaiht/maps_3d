@@ -22,5 +22,5 @@ for a in sys.argv[1:]:
     if len(q)>6:
         for kv in q[6].split(','):
             if '=' not in kv: continue
-            k,v=kv.split('='); e[k]='#'+v if k in ('cc','c1','frame','pl','low','dc','w1','sw') else M[v] if k in ('m1','sm') else v
+            k,v=kv.split('='); e[k]='#'+v if k in ('cc','c1','frame','pl','low','dc','w1','sw','wall') else M[v] if k in ('m1','sm') else v
 json.dump(D,open(p,'w'),ensure_ascii=False,indent=0); print('домов в списке',len(D),'не нашёл:',bad)
