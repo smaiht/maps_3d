@@ -13,6 +13,8 @@ def haze(fp):
     f = 1-np.exp(-np.maximum(a-80, 0)/5200.); f = np.where(a < 1, 0, f)[..., None]; im = cv2.imread(fp).astype('f4'); sky = np.array((226, 211, 196), 'f4'); cv2.imwrite(fp, np.clip(im*(1-f)+sky*f, 0, 255).astype('u1'), [1, 92])
 
 
+if os.environ.get('BEZ'):                                                    # BEZ=деревья: спрятать кроны, чтобы сверить стены с зимним кадром
+    for o in [o for c in bpy.data.collections if c.name.lower().startswith(os.environ['BEZ'].lower()) for o in c.all_objects]: o.hide_render = True
 if '--draft' in sys.argv: sc.cycles.samples = 5; sc.cycles.max_bounces = 2; sc.cycles.transparent_max_bounces = 10; sc.render.resolution_percentage = 80; sc.cycles.denoising_use_gpu = sys.platform == 'darwin'      # черновик для сравнения; EEVEE в bpy на Mac падает
 if '--gpu' in sys.argv and sys.platform == 'darwin':                          # видеокарта Mac через Metal; без ключа считает процессор
     p = bpy.context.preferences.addons['cycles'].preferences; p.compute_device_type = 'METAL'; p.get_devices(); [setattr(q, 'use', True) for q in p.devices]; sc.cycles.device = 'GPU'; print('устройства', [q.name for q in p.devices], flush=True)

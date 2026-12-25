@@ -32,6 +32,9 @@ def main(a):
     for q in a[2:]:
         f = next((w for w in (q, _ROOT+'/'+q) if _os.path.isfile(w)), None); P += [' '.join(l.split()[1:2]+[w for w in l.split() if w.startswith('кадр=')]) for l in open(f, encoding='utf8') if l.startswith('точка ') and 'сверху' not in l and 'google' not in l] if f else [q]
     for k, q in enumerate(P):
+        if q.startswith('шар:'):                                                            # шар:lon,lat,высота,азимут по местности,наклон,угол: вид с аэропанорамы, центр куска там, куда смотрит
+            lo, la, hh, az, pt, fv = map(float, q[4:].split(',')); x, y = (lo-46.3034)*54514.63, (la-60.7603)*111425.064; d = hh/math.tan(math.radians(-pt))-30
+            V.append((x+d*math.sin(math.radians(az)), y+d*math.cos(math.radians(az)), az)); S.append(f'{n}{k+1}:{x:.1f},{y:.1f},+{hh:g},{az},{pt},{fv},.5'); continue
         q, _, fr = q.partition(' кадр='); w, _, h = fr.partition('x'); o = vid.shot(q, f'{n}{k+1}', hw=round(int(h)/int(w), 4) if h else None); V.append(o[0]); S.append(o[1])
     Q = groups(V, R); C = [f'{g[2][0]:.1f},{g[2][1]:.1f},{R:g}' for g in Q]
     with ThreadPoolExecutor(2) as ex: L = [ex.submit(run, [G+'/bldg.py', OSM, 'w', '--near', *C]), ex.submit(run, [G+'/ground.py', OSM, 'w', '--obs'], 'ground_obs.log')]; print(L[0].result().strip()[-120:]); L[1].result()
