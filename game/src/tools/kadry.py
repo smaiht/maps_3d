@@ -82,9 +82,9 @@ def street(c, name, every=False):
         n = d/L; t = np.array([n[1], -n[0]]); P = np.array(g.exterior.coords); near = float(((P-[q.x, q.y])@n).min()); R.append(dict(b=b, q=np.array([q.x, q.y]), n=n, t=t, d=max(near, 5), P=P, az=math.degrees(math.atan2(*n)) % 360))
     V = []; R.sort(key=lambda r: (round(r['az']/90) % 4, float(r['q']@[math.sin(math.radians(r['az']+90)), math.cos(math.radians(r['az']+90))])))
     for r in R:
-        for v in V[-1:]:                                                                    # в прежний вид, если все фасады войдут в +-52 градуса
+        for v in V[-1:]:                                                                    # в прежний вид, если все фасады войдут в +-52 градуса или дома ближе 24 м: панорамы стоят через 25 м, чаще откроется та же самая
             G = v+[r]; q = np.mean([k['q'] for k in G], 0); n = np.mean([k['n'] for k in G], 0); n /= np.hypot(*n); t = np.array([n[1], -n[0]])
-            if abs((r['az']-v[0]['az']+180) % 360-180) < 20 and all(abs(math.degrees(math.atan2((p-q)@t, max((p-q)@n, 1)))) < 52 for k in G for p in k['P'] if (p-q)@n < k['d']+4) and len(G) < 4: v.append(r); break
+            if abs((r['az']-v[0]['az']+180) % 360-180) < 20 and len(G) < 4 and (max(np.hypot(*(k['q']-j['q'])) for k in G for j in G) < 24 or all(abs(math.degrees(math.atan2((p-q)@t, max((p-q)@n, 1)))) < 52 for k in G for p in k['P'] if (p-q)@n < k['d']+4)): v.append(r); break
         else: V.append([r])
     return [((*ll(np.mean([k['q'] for k in v], 0)), round(math.degrees(math.atan2(*np.mean([k['n'] for k in v], 0))) % 360), 3), v) for v in V]
 

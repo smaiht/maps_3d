@@ -33,6 +33,10 @@ sys.path[:0] = [_ROOT+'/game/src', _ROOT+'/src', _ROOT+'/game/src/tools']
 import bldg as BG
 W_, H_ = 2000., 705.; D = _ROOT+'/work/g/w/'; FA, GR = _ROOT+'/game/data/facades.json', _ROOT+'/game/data/ground.json'
 load = lambda f: json.load(open(f, encoding='utf8')) if _os.path.exists(f) else {}
+def save(o, f):                                                                              # целиком и сразу: сосед, читающий файл в это время, не увидит половину
+    q = f'{f}.{_os.getpid()}.tmp'
+    with open(q, 'w', encoding='utf8') as h: json.dump(o, h, ensure_ascii=False, indent=0)
+    _os.replace(q, f)
 def body_of(g, poly=0):
     """Тот же контур, по которому дом строит bldg.build."""
     p = Polygon(max(BG.bc.polys(g), key=lambda q: q.area).exterior); p = p.simplify(.12) if p.simplify(.12).is_valid else p; _, _, L, W = BG.bc.mrr(p); return p.minimum_rotated_rectangle if p.area/max(L*W, 1e-6) > .88 and not poly else p
@@ -112,6 +116,8 @@ def main(a=None, collect=False):
     TODO, P0, LE, Cz0, C0 = a[1:], P, None, Cz, C
     def tilt(p):
         nonlocal F, U; F = np.array([math.sin(A)*math.cos(p), math.cos(A)*math.cos(p), math.sin(p)]); U = np.cross(R, F)
+    def moved(cur, b, P4):                                                                 # занятый номер в другом месте города: не затирать чужой дом
+        if b and (d_ := b['g'].centroid.distance(Polygon(P4).centroid)) > 40: raise SystemExit(f'НОМЕР ЗАНЯТ: дом {cur} уже стоит в {d_:.0f} м отсюда, контур не записан. Свободный номер: {min(int(k) for k in load(_ROOT+"/game/data/outlines.json") if k.lstrip("-").isdigit())-1}')
     for n_it, it in enumerate(TODO):
         if collect and it[0] not in '@E': continue
         if it[0] == 'L' and re.match(r'L-?[\d.]+,', it):
@@ -131,24 +137,24 @@ def main(a=None, collect=False):
             if b is None: continue                                                          # дома нет на карте: дальше должен идти X
             g = body_of(BG.split(b['g'], PJ[i_])[int(k_)-1] if k_ else b['g'], b.get('poly')); walls = BG.walls_of(Polygon(BG.bc.ccw(BG.bc.ring(g.exterior.coords)))); E = None; new.setdefault(cur, dict(o=[])); continue
         if it[0] == 'X':                                                                    # новый контур: линия фасада по земле и глубина
-            q, pp = it[1:].split(':'); p0, p1 = (np.array([float(q) for q in s_.lstrip('m').split(',')]) if pp[0] == 'm' else ground(*map(float, s_.split(','))) for s_ in pp.split(';')); t_ = (p1-p0)/np.hypot(*(p1-p0)); n_ = np.array([t_[1], -t_[0]])*float(q); P4 = [[round(float(c), 2) for c in s_] for s_ in (p0, p1, p1-n_, p0-n_)]; OF = _ROOT+'/game/data/outlines.json'; OJ = load(OF); OJ[cur] = dict(p=P4, v=key); h_ = [gz(*s_) for s_ in P4]; b = B.get(int(cur)) or dict(id=int(cur), t={'building': 'yes'}, z=min(h_)+min(.62*(max(h_)-min(h_)), 1.9)+.3, lo=min(h_)); b['g'] = Polygon(P4)
+            q, pp = it[1:].split(':'); p0, p1 = (np.array([float(q) for q in s_.lstrip('m').split(',')]) if pp[0] == 'm' else ground(*map(float, s_.split(','))) for s_ in pp.split(';')); t_ = (p1-p0)/np.hypot(*(p1-p0)); n_ = np.array([t_[1], -t_[0]])*float(q); P4 = [[round(float(c), 2) for c in s_] for s_ in (p0, p1, p1-n_, p0-n_)]; OF = _ROOT+'/game/data/outlines.json'; OJ = load(OF); moved(cur, b, P4); OJ[cur] = dict(p=P4, v=key); h_ = [gz(*s_) for s_ in P4]; b = B.get(int(cur)) or dict(id=int(cur), t={'building': 'yes'}, z=min(h_)+min(.62*(max(h_)-min(h_)), 1.9)+.3, lo=min(h_)); b['g'] = Polygon(P4)
             if int(cur) not in B: N['B'].append(b)
-            g = body_of(b['g']); walls = BG.walls_of(Polygon(BG.bc.ccw(BG.bc.ring(g.exterior.coords)))); say.append(f'  {cur} новый контур {np.hypot(*(p1-p0)):.1f} x {float(q):.1f} м, до фасада {np.hypot(*((p0+p1)/2-C)):.1f} м'); dry or json.dump(OJ, open(OF, 'w', encoding='utf8'), indent=0); continue
-        if it == 'N': OF = _ROOT+'/game/data/outlines.json'; OJ = load(OF); OJ[cur] = dict(gone=1, v=key); say.append(f'  {cur} дома больше нет'); dry or json.dump(OJ, open(OF, 'w', encoding='utf8'), indent=0); continue
-        if it[0] == 'F' and re.fullmatch(r'F-?[\d.]+', it): OF = _ROOT+'/game/data/outlines.json'; OJ = load(OF); o_ = OJ.setdefault(cur, {}); b['z'] += float(it[1:])-o_.get('dz', 0); o_['dz'] = float(it[1:]); say.append(f'  {cur} пол выше рельефа на {it[1:]} м'); dry or json.dump(OJ, open(OF, 'w', encoding='utf8'), indent=0); continue
+            g = body_of(b['g']); walls = BG.walls_of(Polygon(BG.bc.ccw(BG.bc.ring(g.exterior.coords)))); say.append(f'  {cur} новый контур {np.hypot(*(p1-p0)):.1f} x {float(q):.1f} м, до фасада {np.hypot(*((p0+p1)/2-C)):.1f} м'); dry or save(OJ, OF); continue
+        if it == 'N': OF = _ROOT+'/game/data/outlines.json'; OJ = load(OF); OJ[cur] = dict(gone=1, v=key); say.append(f'  {cur} дома больше нет'); dry or save(OJ, OF); continue
+        if it[0] == 'F' and re.fullmatch(r'F-?[\d.]+', it): OF = _ROOT+'/game/data/outlines.json'; OJ = load(OF); o_ = OJ.setdefault(cur, {}); b['z'] += float(it[1:])-o_.get('dz', 0); o_['dz'] = float(it[1:]); say.append(f'  {cur} пол выше рельефа на {it[1:]} м'); dry or save(OJ, OF); continue
         if it[0] == 'Y':                                                                    # новый контур любой формы по точкам; прежние разрезы дома снимаются, нужны новые C
-            if PJ.pop(cur, None) is not None and not dry: json.dump(PJ, open(PF, 'w', encoding='utf8'), indent=0)
+            if PJ.pop(cur, None) is not None and not dry: save(PJ, PF)
             ov_, _, q_ = it[1:].partition(':'); it = 'Y:'+q_; poly_ = ov_[:1] == '!'; ov_ = ov_.lstrip('!')
-            P4 = [[round(float(c), 2) for c in (map(float, q.lstrip('m').split(',')) if it[2] == 'm' else ground(*map(float, q.split(','))))] for q in it[2:].split(';')]; P4 = [[round(float(c), 2) for c in q] for q in Polygon(P4).buffer(-abs(float(ov_)), join_style=2).exterior.coords[:-1]] if ov_ else P4; OF = _ROOT+'/game/data/outlines.json'; OJ = load(OF); OJ[cur] = {**({'dz': OJ[cur]['dz']} if 'dz' in OJ.get(cur, {}) else {}), 'p': P4, 'v': key, **({'poly': 1} if poly_ else {})}; say.append(f'  {cur} новый контур {Polygon(P4).area:.0f} м2, было {b["g"].area if b else 0:.0f}'); dry or json.dump(OJ, open(OF, 'w', encoding='utf8'), indent=0); continue
-        if it[:2] == 'C:': PJ.setdefault(cur, []).append([[round(float(c), 2) for c in ground(*map(float, q.split(',')))] for q in it[2:].split(';')]); say.append(f'  {cur} разрез, части: '+', '.join(f'{p.area:.0f} м2' for p in BG.split(b['g'], PJ[cur]))); dry or json.dump(PJ, open(PF, 'w', encoding='utf8'), indent=0); continue
+            P4 = [[round(float(c), 2) for c in (map(float, q.lstrip('m').split(',')) if it[2] == 'm' else ground(*map(float, q.split(','))))] for q in it[2:].split(';')]; P4 = [[round(float(c), 2) for c in q] for q in Polygon(P4).buffer(-abs(float(ov_)), join_style=2).exterior.coords[:-1]] if ov_ else P4; OF = _ROOT+'/game/data/outlines.json'; OJ = load(OF); moved(cur, b, P4); OJ[cur] = {**({'dz': OJ[cur]['dz']} if 'dz' in OJ.get(cur, {}) else {}), 'p': P4, 'v': key, **({'poly': 1} if poly_ else {})}; say.append(f'  {cur} новый контур {Polygon(P4).area:.0f} м2, было {b["g"].area if b else 0:.0f}'); dry or save(OJ, OF); continue
+        if it[:2] == 'C:': PJ.setdefault(cur, []).append([[round(float(c), 2) for c in ground(*map(float, q.split(',')))] for q in it[2:].split(';')]); say.append(f'  {cur} разрез, части: '+', '.join(f'{p.area:.0f} м2' for p in BG.split(b['g'], PJ[cur]))); dry or save(PJ, PF); continue
         if it[0] == 'C':                                                                    # разрез контура поперёк стены в этом месте
-            w, u, _ = wall(float(it[1:]), 300); q = w.o+w.t*u; PJ.setdefault(cur, []).append([[round(float(c), 2) for c in q], [round(float(c), 2) for c in q-w.n*10]]); say.append(f'  {cur} разрез на {u:.1f} м стены, части: '+', '.join(f'{cur}/{k+1} {p.area:.0f} м2' for k, p in enumerate(BG.split(b['g'], PJ[cur])))); dry or json.dump(PJ, open(PF, 'w', encoding='utf8'), indent=0); continue
+            w, u, _ = wall(float(it[1:]), 300); q = w.o+w.t*u; PJ.setdefault(cur, []).append([[round(float(c), 2) for c in q], [round(float(c), 2) for c in q-w.n*10]]); say.append(f'  {cur} разрез на {u:.1f} м стены, части: '+', '.join(f'{cur}/{k+1} {p.area:.0f} м2' for k, p in enumerate(BG.split(b['g'], PJ[cur])))); dry or save(PJ, PF); continue
         if it[:2] == 'K:': gnew.append(dict(k='clear', p=[[round(float(c), 1) for c in ground(*map(float, q.split(',')))] for q in it[2:].split(';')])); continue
         if it[0] == 'K': cap = float(it[1:] or 35); gnew.append(dict(k='clear', p=[[round(float(q), 1) for q in p] for p in sector(C, az, span, cap, N)])); continue
         m = re.match(r'^([A-Za-z]+)(#[0-9a-fA-F]{6})?(?:=([^:^]+))?(?:\^([\d.]+))?(?:,([\d.]+))?:?(.*)$', it); k, col, txt, dep, hh, rest = m.groups()
         if hh and k[0] not in 'TZSQOB' or k in ('E', 'H') or not col and not dep and not txt and k[0] not in 'TZSQOB': rest = it[len(k):].lstrip(':')
         if k == 'E':
-            LE = it; rest, _, side = rest.partition('/'); walls_ = walls; tol = 5 if side[-1:] == '!' else 40; side = side.rstrip('!'); walls = [q for q in walls if not side or abs((math.degrees(math.atan2(q.n[0], q.n[1]))-float(side)+180) % 360-180) < tol]; x0, x1 = (float(q) if q else None for q in rest.split(',')); one = x0 is None or x1 is None; w = max(walls, key=lambda q: q.L) if side else wall(x1-60 if x0 is None else x0+60 if x1 is None else (x0+x1)/2, 300)[0]; walls = walls_; d0, d1 = ray(x1 if x0 is None else x0, 300), ray(x0 if x1 is None else x1, 300); uu = [float((C+d[:2]*(float((w.o-C)@w.n)/float(d[:2]@w.n))-w.o)@w.t) for d in (d0, d1)]; uu = [uu[1]-w.L, uu[1]] if x0 is None else [uu[0], uu[0]+w.L] if x1 is None else uu; E = (*uu, w, None if one else (x0, x1)); PTS += ([(*w.o, float(rest.split(',')[0]))] if rest.split(',')[0] else [])+([(*(w.o+w.t*w.L), float(rest.split(',')[1]))] if rest.split(',')[1] else []); l_ = f'  {cur} край фасада: по контуру 0..{w.L:.1f}, на экране {uu[0]:.1f}..{uu[1]:.1f}'; l_ in say[-6:] or say.append(l_); continue
+            LE = it; rest, _, side = rest.partition('/'); walls_ = walls; tol = 5 if side[-1:] == '!' else 40; side = side.rstrip('!'); walls = [q for q in walls if not side or abs((math.degrees(math.atan2(q.n[0], q.n[1]))-float(side)+180) % 360-180) < tol]; x0, x1 = (float(q) if q else None for q in rest.split(',')); one = x0 is None or x1 is None; w = max(walls, key=lambda q: q.L) if side else wall(x1-60 if x0 is None else x0+60 if x1 is None else (x0+x1)/2, 300)[0]; walls = walls_; d0, d1 = ray(x1 if x0 is None else x0, 300), ray(x0 if x1 is None else x1, 300); uu = [float((C+d[:2]*(float((w.o-C)@w.n)/float(d[:2]@w.n))-w.o)@w.t) for d in (d0, d1)]; uu = [uu[1]-w.L, uu[1]] if x0 is None else [uu[0], uu[0]+w.L] if x1 is None else uu; E = (*uu, w, None if one else (x0, x1)); PTS += ([(*w.o, float(rest.split(',')[0]))] if rest.split(',')[0] else [])+([(*(w.o+w.t*w.L), float(rest.split(',')[1]))] if rest.split(',')[1] else []); l_ = f'  {cur} край фасада: по контуру 0..{w.L:.1f}, на экране {uu[0]:.1f}..{uu[1]:.1f}'; l_ in say[-6:] or say.append(l_); r_ = abs(uu[1]-uu[0])/max(w.L, .1); one or collect or .85 < r_ < 1.18 or say.append(f'  РАЗМЕР {cur}: стена на кадре {abs(uu[1]-uu[0]):.1f} м, по контуру {w.L:.1f}: контур, свес или край E неверны'); continue
         if k == 'H': w, u, z = wall(*map(float, rest.split(','))); new[cur]['H'] = round(z, 2); say.append(f'  {cur} карниз {z:.2f} м'); continue
         if k[0] == 'Q':                                                                     # полоса покрытия по оси ближайшей улицы
             W = [w for w in N['W'] if w['drive']]; j = min(range(len(W)), key=lambda j: LineString(N['X'][W[j]['i']]).distance(Point(*C))); g = LineString(N['X'][W[j]['i']]).buffer(float(hh)/2, cap_style=2).simplify(.1); gnew.append(dict(k='area', t=k[1:], p=[[round(float(c), 1) for c in q] for q in g.exterior.coords])); say.append(f"  полоса {k[1:]} {hh} м: {W[j]['name']} {g.area:.0f} м2"); continue
@@ -178,7 +184,7 @@ def main(a=None, collect=False):
     for i, q in new.items(): e = FJ.setdefault(i, dict(o=[])); e['o'] = [o for o in e['o'] if o.get('v') != key]+q['o']; e.update({k: q[k] for k in q if k != 'o'})
     if gnew: GJ[key] = gnew
     print(f'точка {C[0]:.0f},{C[1]:.0f}'); print('\n'.join(say))
-    if not dry: import views; views.log(lon, lat, az, pt, shot, new, key=key, cam=cam, **(dict(kind='top') if top else {})); json.dump(FJ, open(FA, 'w', encoding='utf8'), ensure_ascii=False, indent=0); json.dump(GJ, open(GR, 'w', encoding='utf8'), ensure_ascii=False, indent=0) if gnew else None
+    if not dry: import views; views.log(lon, lat, az, pt, shot, new, key=key, cam=cam, **(dict(kind='top') if top else {})); save(FJ, FA); save(GJ, GR) if gnew else None
 
 
 def book(a):
@@ -194,7 +200,7 @@ def book(a):
     if a[-1] != '?':                                                                        # прежние записи этих же точек стираем целиком: убранное из файла не должно остаться в данных
         K = {key_of(v[0]) for v in V}; FJ, GJ = load(FA), load(GR)
         for e in FJ.values(): e['o'] = [o for o in e.get('o', []) if o.get('v') not in K]
-        json.dump(FJ, open(FA, 'w', encoding='utf8'), ensure_ascii=False, indent=0); json.dump({k: q for k, q in GJ.items() if k not in K}, open(GR, 'w', encoding='utf8'), ensure_ascii=False, indent=0)
+        save(FJ, FA); save({k: q for k, q in GJ.items() if k not in K}, GR)
     for v in V:
         try: main(v+a[1:])
         except Exception as e: raise SystemExit(f'ошибка в виде {v[0]}: {e!r}')

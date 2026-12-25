@@ -378,14 +378,14 @@ def build(b, ctx):
         if not lod:
             if MS and any(o['k'] in 'dDG' for q in MS.values() for _, o in q): pass           # двери уже есть в обмере
             elif 'por' in sv and w.L > 4: porch(M, w, w.L*float(sv['por']), base, wmat, wcol, rmat, rcol, r)
-            elif 'dr' in sv: door(M, w, float(sv['dr']), base, r, kind)
+            elif 'dr' in sv: float(sv['dr']) > 0 and door(M, w, float(sv['dr']), base, r, kind)      # dr=0: двери с улицы нет
             elif kind == 'house': side = WS[(front+1) % len(WS)] if len(WS) > 3 else w; porch(M, side, min(side.L*.5, side.L-1.2), base, wmat, wcol, rmat, rcol, r)
             elif kind == 'town': door(M, WS[(front+(0 if seen else len(WS)//2)) % len(WS)], .5, base, r, kind)
             elif kind == 'block': back = WS[(front+len(WS)//2) % len(WS)]; [door(M, back, (a+.5)/max(1, round(back.L/24)), base, r, kind) for a in range(max(1, round(back.L/24)))]
             elif kind in ('ind', 'garage', 'shed'): m = max(1, int(w.L//3.6)) if kind == 'garage' else 1; gw = 2.6 if kind != 'shed' else 1.; gh = 3.2 if kind == 'ind' else 2.05; [M.box('iron' if kind != 'shed' else 'boards', w.o, w.t, w.n, x-gw/2, x+gw/2, base*.3 if kind != 'ind' else 0, gh, 0, .05, pick(PROF) if kind != 'shed' else (.5, .46, .4)) for x in [w.L*(a+.5)/m for a in range(m)]]
         # крыша
         def roof(M, lod):
-            if shape == 'gable': return gable(M, body, H, pitch, rmat, rcol, wmat if kind != 'ind' else 'prof', wcol, ov, st if kind == 'house' and not (MS and any(o['k'] in 'wW' and o['y'] >= H-.5 for q in MS.values() for _, o in q)) else None, r, lod)
+            if shape == 'gable': return gable(M, body, H, pitch, rmat, rcol, wmat if kind != 'ind' else 'prof', wcol, ov, st if kind == 'house' and not (MS and any(o['k'] in 'wWan' and o['y'] >= H-.5 for q in MS.values() for _, o in q)) else None, r, lod)
             if shape == 'gambrel': return gambrel(M, body, H, pitch, rmat, rcol, wmat, wcol, ov, lod)
             if shape == 'hip': return hip(M, body, H, pitch, rmat, rcol, ov, lod)
             if shape == 'mono': c_, u_, v_, L_, W_ = MONO[0]; k_ = pitch if 'pitch' in sv else .15; Q = lambda a, b_, z: (*(c_+u_*a+v_*b_), z); a, b_ = L_/2+ov, W_/2+ov; roof_slope(M, rmat, rcol, (Q(-a, -b_, H-.05), Q(a, -b_, H-.05), Q(a, b_, H+W_*(k_+.01)), Q(-a, b_, H+W_*(k_+.01))), .12 if not lod else 0); [M.face(wmat, f, wcol) for f in ((Q(L_/2, -W_/2, H), Q(L_/2, W_/2, H), Q(L_/2, W_/2, H+W_*k_)), (Q(-L_/2, W_/2, H), Q(-L_/2, -W_/2, H), Q(-L_/2, W_/2, H+W_*k_)), (Q(L_/2, W_/2, H), Q(-L_/2, W_/2, H), Q(-L_/2, W_/2, H+W_*k_), Q(L_/2, W_/2, H+W_*k_)))]; return W_*.16
