@@ -14,7 +14,7 @@ def main(a):
         if not b['g'].intersects(bx): continue
         i = str(b['id']); parts = BG.split(b['g'], PJ[i]) if i in PJ else [b['g']]
         for k, g in enumerate(parts):
-            n = f'{i}/{k+1}' if len(parts) > 1 else i; q = fas.body_of(g); c = q.centroid; O.append(['p', P(q.exterior.coords), '#00e5ff' if n in FJ else '#ffd400', n+' '+b['t'].get('addr:housenumber', ''), round((c.x-cx)/s), round((cy-c.y)/s)])
+            n = f'{i}/{k+1}' if len(parts) > 1 else i; q = fas.body_of(g, b.get('poly')); c = q.centroid; O.append(['p', P(q.exterior.coords), '#00e5ff' if n in FJ else '#ffd400', n+' '+b['t'].get('addr:housenumber', ''), round((c.x-cx)/s), round((cy-c.y)/s)])
     Y = pickle.load(open(D+'yards.pkl', 'rb')); F = Y.get('F', [])
     for o in obs.fences([f for f in F if shapely.box(*np.array(f[0])[:, :2].min(0), *np.array(f[0])[:, :2].max(0)).intersects(bx)] if F else []):
         c = np.array(o[0])[:, :2]

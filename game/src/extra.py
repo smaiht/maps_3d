@@ -176,6 +176,12 @@ def yards_things(Y):
     for x, y, z, a, L, W_, sd in Y['SH']:
         if not inr(x, y): continue
         own = obs.SHED[int(-1000-sd)] if sd <= -1000 else None; r = np.random.default_rng(int(abs(sd*31+x*7))); q = Q4(); H = own['h'] if own else r.uniform(1.95, 2.35); rh = W_*r.uniform(.24, .38)*(.06 if own and own['t'] in ('flat', 'box') else 1); col = np.array([(.42, .38, .33), (.36, .32, .28), (.47, .40, .31), (.30, .25, .20), (.52, .48, .41)][r.integers(5)])*r.uniform(.8, 1.1); l, w, o = L/2, W_/2, .28; ca, sa = math.cos(a), math.sin(a); cs = [(l*i, w*j) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; lo = min(float(GZ(x+u*ca-v*sa, y+u*sa+v*ca)) for u, v in cs)-z-.15
+        if own and own['t'] == 'stop':                                                                     # остановка: навес на стойках, задняя и боковые стенки, лавка; зад на -w
+            kr = tuple(int((own['c'] or '#3a6a9a')[i:i+2], 16)/255 for i in (1, 3, 5)); st, wl = (.42, .43, .42), (.62, .60, .52); w = max(w, .65); H = 2.35
+            for i, j in ((-1, -1), (1, -1), (-1, 1), (1, 1)): q.box([(i*(l-.05)-.03, j*(w-.08))], [(i*(l-.05)+.03, j*(w-.08))], .06, lo, H, st, 'prof')
+            q.box([(-l+.02, -w+.06)], [(l-.02, -w+.06)], .04, .15, H-.25, wl, 'prof'); [q.box([(i*(l-.04), -w+.06)], [(i*(l-.04), w*.35)], .04, .15, H-.25, wl, 'prof') for i in (-1, 1)]
+            q.box([(-l-.2, 0)], [(l+.2, 0)], 2*w+.4, H, H+.09, kr, 'prof'); q.box([(-l+.3, -w+.32)], [(l-.3, -w+.32)], .36, .42, .47, (.45, .33, .22), 'wood'); [q.box([(i*(l-.5)-.03, -w+.32)], [(i*(l-.5)+.03, -w+.32)], .3, lo, .42, st, 'prof') for i in (-1, 1)]
+            ob = q.out(f'Остановка_{n:05d}', c, mats); ob.location = (x, y, z); ob.rotation_euler[2] = a; n += 1; continue
         if own and own['t'] == 'box': col = np.array([int(own['c'][i:i+2], 16)/255 for i in (1, 3, 5)]) if own['c'] else col          # контейнер, гараж, киоск: стены цвета крыши
         for (x0, y0), (x1, y1) in zip(cs, cs[1:]+cs[:1]): d = math.hypot(x1-x0, y1-y0); q.add([[(x0, y0, lo), (x1, y1, lo), (x1, y1, H), (x0, y0, H)]], [[(0, lo), (d, lo), (d, H), (0, H)]], col, 'boards')
         [q.add([[(i, -w, H), (i, w, H), (i, .02, H+rh), (i, -.02, H+rh)][::(1 if i > 0 else -1)]], [[(0, 0), (W_, 0), (w, rh), (w, rh)]], col, 'boards') for i in (-l, l)]; rm = 'slate' if r.random() < .72 else 'prof'; rc = (.9, .88, .86) if rm == 'slate' else [(.33, .10, .10), (.10, .28, .20), (.30, .24, .20), (.62, .64, .66)][r.integers(4)]; sl = math.hypot(w+o, rh*(w+o)/w)

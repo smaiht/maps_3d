@@ -138,8 +138,8 @@ def measured(M, w, H, ops, mat, col, st, r, lod, z0=0., low=None):
             for z in (y+.04, y+h-.04): M.box('iron', w.o, w.t, w.n, x-ww/2, x+ww/2, z, z+.04, d-.04, d, c, back=True); [M.box('iron', w.o, w.t, w.n, x+s-.02, x+s+.02, z, z+.04, 0, d, c, back=True) for s in (-ww/2, ww/2)]
             for s in (-ww/2, ww/2): [M.box('iron', w.o, w.t, w.n, x+s-.009, x+s+.009, y, y+h, q, q+.018, c, back=True) for q in np.arange(.1, d-.05, .16)]
         elif k == 'M':                                                                     # домик на крыше над стеной: чердачное окно, мезонин
-            t_ = max(y+h, H+.6); g_ = ww*.22; M.box(mat, w.o, w.t, w.n, x-ww/2, x+ww/2, H-.4, t_, -3.2, -.25, C(o, col), bottom=False); A, B, T = P(x-ww/2-.2, t_, -.05), P(x+ww/2+.2, t_, -.05), P(x, t_+g_, -.05); A2, B2, T2 = P(x-ww/2-.2, t_, -4.), P(x+ww/2+.2, t_, -4.), P(x, t_+g_, -4.); rm = st.get('roofm', ('seam', (.8, .84, .88))); roof_slope(M, *rm, (A, A2, T2, T), .06); roof_slope(M, *rm, (B2, B, T, T2), .06); M.face(mat, (P(x-ww/2, t_, -.25), P(x+ww/2, t_, -.25), P(x, t_+g_, -.25)), C(o, col))
-            nw = 1 if ww < 3.2 else int(round(ww/1.75))                                      # широкий домик это мезонин: окон несколько
+            t_ = max(y+h, H+.6); g_ = ww*.22; M.box(mat, w.o, w.t, w.n, x-ww/2, x+ww/2, H-.4, t_, -(o.get('d') or 3.2), -.25, C(o, col), bottom=False); A, B, T = P(x-ww/2-.2, t_, -.05), P(x+ww/2+.2, t_, -.05), P(x, t_+g_, -.05); A2, B2, T2 = P(x-ww/2-.2, t_, -(o.get('d') or 3.2)-.8), P(x+ww/2+.2, t_, -(o.get('d') or 3.2)-.8), P(x, t_+g_, -(o.get('d') or 3.2)-.8); rm = st.get('roofm', ('seam', (.8, .84, .88))); roof_slope(M, *rm, (A, A2, T2, T), .06); roof_slope(M, *rm, (B2, B, T, T2), .06); M.face(mat, (P(x-ww/2, t_, -.25), P(x+ww/2, t_, -.25), P(x, t_+g_, -.25)), C(o, col))
+            nw = int(o['s']) if o.get('s') else 1 if ww < 3.2 else int(round(ww/1.75))                                      # широкий домик это мезонин: окон несколько
             for xw in [x+ww*((j+.5)/nw-.5) for j in range(nw)] if not lod else (): hw = min(ww*.24, .55) if nw > 1 else ww*.24; a, b, za, zb = xw-hw, xw+hw, H+(t_-H)*.3, t_-.12; M.box('paint', w.o, w.t, w.n, a-.07, b+.07, za-.07, zb+.07, -.25, -.2, (.94, .93, .9)); M.face('glass', (P(a, za, -.19), P(b, za, -.19), P(b, zb, -.19), P(a, zb, -.19)), (1, 1, 1), ((.02, .02), (.23, .02), (.23, .48), (.02, .48)))
         elif k == 'e':                                                                     # пустой проём стройки или заброшенного дома
             a, b, c, e = max(.03, x-ww/2), min(w.L-.03, x+ww/2), max(z0+.05, y), min(H-.05, y+h); d = -.38; M.face('soil', (P(a, c, d), P(b, c, d), P(b, e, d), P(a, e, d)), (.05, .05, .05)); [M.face(mat, q, tuple(.7*v for v in col)) for q in ((P(a, c), P(b, c), P(b, c, d), P(a, c, d)), (P(b, c), P(b, e), P(b, e, d), P(b, c, d)), (P(b, e), P(a, e), P(a, e, d), P(b, e, d)), (P(a, e), P(a, c), P(a, c, d), P(a, e, d)))]
@@ -218,9 +218,21 @@ def chimney(M, x, y, z0, z1, w=.5, mat='brick', col=(.66, .4, .31)):
     o, t, n = np.array([x-w/2, y+w/2]), np.array([1., 0]), np.array([0, -1.]); M.box(mat, o, t, n, 0, w, z0, z1, 0, w, col, back=True, bottom=False); M.box(mat, o, t, n, -.05, w+.05, z1-.18, z1-.05, -.05, w+.05, col, back=True); M.box('iron', o, t, n, .1, w-.1, z1, z1+.06, .1, w-.1, (.1, .1, .1))
 
 
+MONO = [None]                                                                                # односкатная крыша: центр, вдоль, вверх по скату, длина, ширина
+def mono_axes(body, ga=None):
+    """ga: азимут, куда падает скат (стена этой стороны ниже). Без него скат падает поперёк длинной стороны."""
+    c, u, v, L, W = mrr(body)
+    if ga is None: return c, u, v, L, W
+    g = np.array([math.sin(math.radians(ga)), math.cos(math.radians(ga))]); s = np.sign(u[0]*v[1]-u[1]*v[0]); lo, a, b = max(((v, L, W), (-v, L, W), (u, W, L), (-u, W, L)), key=lambda q: float(q[0]@g)); v = -lo; return c, np.array([v[1], -v[0]])*s, v, a, b
+
+
 def closed(p, body, shape, z0, H, pitch, rh):
     """Замкнутый объём с общими вершинами: коробка с двускатной или вальмовой крышей, иначе выдавленный контур."""
     M = Mesh(); W_, R_ = (.8, .78, .74), (.5, .45, .42); shape = 'gable' if shape == 'gambrel' else shape
+    if shape == 'mono' and MONO[0]:
+        c, u, v, L, W = MONO[0]; Q = lambda a, b, z: (*(c+u*a+v*b), z); a, b = L/2, W/2; C = [(-a, -b), (a, -b), (a, b), (-a, b)]; C = C if u[0]*v[1]-u[1]*v[0] > 0 else C[::-1]; B, T = [Q(*q, z0) for q in C], [Q(*q, H+(rh if q[1] > 0 else 0)) for q in C]; M.face('wall', B[::-1], W_); M.face('roof', T, R_)
+        for j in range(4): M.face('wall', (B[j], B[(j+1) % 4], T[(j+1) % 4], T[j]), W_)
+        return M
     if shape in ('gable', 'hip'):
         c, u, v, L, W = mrr(body); v = v if u[0]*v[1]-u[1]*v[0] > 0 else -v; Q = lambda a, b, z: (*(c+u*a+v*b), z); a, b = L/2, W/2; C = [(-a, -b), (a, -b), (a, b), (-a, b)]; B, T = [Q(*q, z0) for q in C], [Q(*q, H) for q in C]; h = H+b*pitch; k = a if shape == 'gable' else max(0., a-b); M.face('wall', B[::-1], W_)
         for j in range(4): M.face('wall', (B[j], B[(j+1) % 4], T[(j+1) % 4], T[j]), W_)
@@ -276,7 +288,7 @@ def build(b, ctx):
     if sv.get('kind'): kind = sv['kind']
     elif sv and kind in ('shed', 'house') and fl >= 2: kind = 'town'
     elif sv and kind == 'shed': kind = 'house'
-    p = p.simplify(.12) if p.simplify(.12).is_valid else p; c, u, v, L, W = mrr(p); rect = p.area/max(L*W, 1e-6) > .88; pr = p.minimum_rotated_rectangle if rect else p; pr = Polygon(bc.ccw(bc.ring(pr.exterior.coords)))
+    p = p.simplify(.12) if p.simplify(.12).is_valid else p; c, u, v, L, W = mrr(p); rect = p.area/max(L*W, 1e-6) > .88 and not b.get('poly'); pr = p.minimum_rotated_rectangle if rect else p; pr = Polygon(bc.ccw(bc.ring(pr.exterior.coords)))
     # --- стиль
     fh = 3.0; st = dict(depth=.1, frame=(.93, .93, .91), sill=False); wmat, wcol = 'plaster', (.9, .88, .82); rmat, rcol = 'slate', (1, 1, 1); shape, pitch, ov = 'hip', .5, .5; plinth = rgb('#a9a49a'); ww, wh, sill0, step = 1.05, 1.5, .85, 2.7
     q = r.random()
@@ -373,10 +385,10 @@ def build(b, ctx):
             elif kind in ('ind', 'garage', 'shed'): m = max(1, int(w.L//3.6)) if kind == 'garage' else 1; gw = 2.6 if kind != 'shed' else 1.; gh = 3.2 if kind == 'ind' else 2.05; [M.box('iron' if kind != 'shed' else 'boards', w.o, w.t, w.n, x-gw/2, x+gw/2, base*.3 if kind != 'ind' else 0, gh, 0, .05, pick(PROF) if kind != 'shed' else (.5, .46, .4)) for x in [w.L*(a+.5)/m for a in range(m)]]
         # крыша
         def roof(M, lod):
-            if shape == 'gable': return gable(M, body, H, pitch, rmat, rcol, wmat if kind != 'ind' else 'prof', wcol, ov, st if kind == 'house' else None, r, lod)
+            if shape == 'gable': return gable(M, body, H, pitch, rmat, rcol, wmat if kind != 'ind' else 'prof', wcol, ov, st if kind == 'house' and not (MS and any(o['k'] in 'wW' and o['y'] >= H-.5 for q in MS.values() for _, o in q)) else None, r, lod)
             if shape == 'gambrel': return gambrel(M, body, H, pitch, rmat, rcol, wmat, wcol, ov, lod)
             if shape == 'hip': return hip(M, body, H, pitch, rmat, rcol, ov, lod)
-            if shape == 'mono': c_, u_, v_, L_, W_ = mrr(body); Q = lambda a, b_, z: (*(c_+u_*a+v_*b_), z); a, b_ = L_/2+ov, W_/2+ov; roof_slope(M, rmat, rcol, (Q(-a, -b_, H-.05), Q(a, -b_, H-.05), Q(a, b_, H+W_*.16), Q(-a, b_, H+W_*.16)), .12 if not lod else 0); [M.face(wmat, f, wcol) for f in ((Q(L_/2, -W_/2, H), Q(L_/2, W_/2, H), Q(L_/2, W_/2, H+W_*.15)), (Q(-L_/2, W_/2, H), Q(-L_/2, -W_/2, H), Q(-L_/2, W_/2, H+W_*.15)), (Q(L_/2, W_/2, H), Q(-L_/2, W_/2, H), Q(-L_/2, W_/2, H+W_*.15), Q(L_/2, W_/2, H+W_*.15)))]; return W_*.16
+            if shape == 'mono': c_, u_, v_, L_, W_ = MONO[0]; k_ = pitch if 'pitch' in sv else .15; Q = lambda a, b_, z: (*(c_+u_*a+v_*b_), z); a, b_ = L_/2+ov, W_/2+ov; roof_slope(M, rmat, rcol, (Q(-a, -b_, H-.05), Q(a, -b_, H-.05), Q(a, b_, H+W_*(k_+.01)), Q(-a, b_, H+W_*(k_+.01))), .12 if not lod else 0); [M.face(wmat, f, wcol) for f in ((Q(L_/2, -W_/2, H), Q(L_/2, W_/2, H), Q(L_/2, W_/2, H+W_*k_)), (Q(-L_/2, W_/2, H), Q(-L_/2, -W_/2, H), Q(-L_/2, W_/2, H+W_*k_)), (Q(L_/2, W_/2, H), Q(-L_/2, W_/2, H), Q(-L_/2, W_/2, H+W_*k_), Q(L_/2, W_/2, H+W_*k_)))]; return W_*.16
             if shape == 'multi':
                 R = rects(body)
                 if R: return max(hip(M, q, H, pitch, rmat, rcol, ov, lod) if kind != 'house' else gable(M, q, H, pitch*.85, rmat, rcol, wmat, wcol, ov, None, r, lod) for q in R)
@@ -384,6 +396,7 @@ def build(b, ctx):
             if shape == 'none':                                                          # сгоревший дом без крыши: внутри чернота, сверху обугленные балки
                 M.poly('soil', body, H-2.4, (.25, .22, .2)); c_, u_, v_, L_, W_ = mrr(body); [M.box('soffit', c_+u_*x_-v_*W_/2, v_, u_, 0, W_, H-.05, H+.17, -.09, .09, (.12, .1, .09), back=True) for x_ in np.arange(-L_/2+1.2, L_/2-1, 1.9)] if not lod else None; return 0
             M.poly('bitumen', body, H+.02, (1, 1, 1)); return 0
+        MONO[0] = mono_axes(body, float(sv['ga']) if 'ga' in sv else None) if shape == 'mono' else None
         rh = roof(M, lod)
         if not lod and shape != 'flat' and kind in ('house', 'town'):
             for a in range(1 if kind == 'house' else max(1, min(4, int(L/11)))): x, y = c+u*(L*(-.22+.28*a if kind == 'house' else (a+.5)/max(1, min(4, int(L/11)))-.5)*.8)+v*W*.1; chimney(M, x, y, H+max(0, rh*.45), H+rh+(.7 if kind == 'house' else .9), .5 if kind == 'house' else .7, 'brick', rgb('#a8654e') if r.random() < .6 else rgb('#e4dfd3'))
@@ -455,8 +468,8 @@ def net(d):
                 if int(i) in B: B[int(i)]['z'] += o.get('dz', 0)
                 continue
             p = Polygon(o['p']); h = [float(Z[int(round(y))+3072, int(round(x))+3584]) for x, y in o['p']]; lo, hi = min(h), max(h); b = B.get(int(i))
-            if b: b.update(g=p, lo=min(lo, b['lo']), z=b['z']+o.get('dz', 0))
-            else: N['B'].append(dict(id=int(i), t={'building': 'yes'}, g=p, z=lo+min(.62*(hi-lo), 1.9)+.3+o.get('dz', 0), lo=lo, hi=hi))
+            if b: b.update(g=p, lo=min(lo, b['lo']), z=b['z']+o.get('dz', 0), **({'poly': 1} if o.get('poly') else {}))
+            else: N['B'].append(dict(**({'poly': 1} if o.get('poly') else {}), id=int(i), t={'building': 'yes'}, g=p, z=lo+min(.62*(hi-lo), 1.9)+.3+o.get('dz', 0), lo=lo, hi=hi))
     return N
 
 
