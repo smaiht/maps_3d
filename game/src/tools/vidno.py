@@ -1,5 +1,6 @@
 """Что наша модель показала бы с этой точки: числа вместо наложения, для браузера без скриптов.
   vidno.py "lon,lat,азимут,наклон,угол" [кадр=1536x768] [30] [все]   дома слева направо: стена, края E, низ L, карниз H в пикселях кадра; «все» ещё и записанные окна
+  vidno.py сверху:lon,lat [кадр=1536x768] контуры домов модели в пикселях снимка сверху (l=sat, z=20): сверить с картинкой, лишние и сдвинутые видно сразу; место из адреса на x=978, слева панель поиска
 Адрес для браузера печатает первой строкой. Размер кадра это окно браузера, панорама во весь экран; угол по высоте у Яндекса всегда 60, по ширине считается из размера окна."""
 import os as _os; _ROOT = _os.path.abspath(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../..'))
 import json, math, sys, numpy as np, shapely
@@ -24,7 +25,16 @@ class Cam:
         d = np.array([x-s.C[0], y-s.C[1], z-s.Cz]); k = float(d@s.F); return (s.W/2+s.f*float(d@s.R)/k, s.H/2-s.f*float(d@s.U)/k) if k > .5 else None
 
 
+def top(a):
+    from kadry import City
+    fr = next((q for q in a if q.startswith('кадр=')), 'кадр=1536x768'); W, H = map(int, fr[5:].split('x')); lon, lat = map(float, a[0][7:].split(',')[:2]); S = 54514.63*360/(256*2**20); cx = (W+420)/2; X, Y = (lon-46.3034)*54514.63-.5, (lat-60.7603)*111425.064+1.5; c = City(); print(f'https://yandex.ru/maps/10854/velikiy-ustug/?l=sat&ll={lon:.6f}%2C{lat:.6f}&z=20')
+    for b in sorted(c.around(X, Y, math.hypot(W, H)/2*S+15), key=lambda b: b['p'][0][0]):
+        g = Polygon(b['p']); g = g.simplify(.3); P = [(cx+(x-X)/S, H/2-(y-Y)/S) for x, y in list(g.exterior.coords)[:-1]]; m = np.mean(P, 0)
+        if -40 < m[0] < W+40 and -40 < m[1] < H+40: print(f"@{b['i']} №{b['n']} {b['t']} центр {m[0]:.0f},{m[1]:.0f}  {g.area:.0f} м2  "+';'.join(f'{x:.0f},{y:.0f}' for x, y in P))
+
+
 def main(a):
+    if a[0].startswith('сверху:'): return top(a)
     from kadry import City
     fr = next((q for q in a if q.startswith('кадр=')), 'кадр=1536x768'); W, H = map(int, fr[5:].split('x')); every = 'все' in a; R = next((float(q) for q in a[1:] if q.replace('.', '').isdigit()), 60); v = [float(q) for q in a[0].split(',')]; v += [3.] if len(v) < 4 else []; v += [wide(W, H)] if len(v) < 5 else []
     import views; J = views.load(); k = f'{v[0]:.6f},{v[1]:.6f}'; cam = next((e['cam'] for w, e in J.items() if w.startswith(k) and e.get('cam')), (0, 0)); c = City(); K = Cam(v, W, H, c.Z, cam); print(url(v)); print(f'точка {v[0]:.6f},{v[1]:.6f},{v[2]:g},{v[3]:g},{v[4]:.1f} кадр={W}x{H}'+(f' камера по журналу сдвинута на {cam}' if any(cam) else '')); O = []; B = c.around(*K.C, R)
