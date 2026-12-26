@@ -158,8 +158,8 @@ def measured(M, w, H, ops, mat, col, st, r, lod, z0=0., low=None):
             for s in (-ww/2, ww/2): [M.box('iron', w.o, w.t, w.n, x+s-.009, x+s+.009, y, y+h, q, q+.018, c, back=True) for q in np.arange(.1, d-.05, .16)]
         elif k == 'M':                                                                     # домик на крыше над стеной: чердачное окно, мезонин
             if ww >= 2.8:                                              # мезонин: стена вровень с нижней, без свеса под ней, свои окна и двускатная крыша
-                t_ = max(y+h, H+.6); g_ = ww*.22; ph = t_-H; cm = C(o, col); off = .65 if str(o.get('s', '')).endswith('-') else 0.; P = lambda x, z, d=0., P=P, off=off: P(x, z, d-off); dp = min(st.get('dep', 9.)-off, o.get('d') or max(3.2, (ph+g_)/max(st.get('pitch', .4), .25)-.4)); w2 = Wall(P(x-ww/2, 0)[:2], P(x+ww/2, 0)[:2]); nw = int(str(o.get('s', '')).rstrip('-') or 0) or max(1, int(round(ww/1.75))); cw = min(.95, ww/nw-.55) if nw > 1 or ww < 3.4 else min(1.6, ww*.36); wy, wh = H+ph*.2, ph*.56
-                xs = [ww*(j+.5)/nw for j in range(nw)]; wall(M, w2, H-.02, t_, xs, [(wy, wh)], cw, mat, cm); [window(M, w2, xw, wy, cw, wh, st, r, lod) for xw in xs]; M.face(mat, (P(x-ww/2, t_), P(x+ww/2, t_), P(x, t_+g_)), cm)
+                no = str(o.get('s', '')).rstrip('-') == '0'; t_ = max(y+h, H+(.15 if no else .6)); g_ = ww*.22; ph = t_-H; cm = C(o, col); off = .65 if str(o.get('s', '')).endswith('-') else 0.; P = lambda x, z, d=0., P=P, off=off: P(x, z, d-off); dp = min(st.get('dep', 9.)-off, o.get('d') or max(3.2, (ph+g_)/max(st.get('pitch', .4), .25)-.4)); w2 = Wall(P(x-ww/2, 0)[:2], P(x+ww/2, 0)[:2]); nw = int(str(o.get('s', '')).rstrip('-') or 0) or max(1, int(round(ww/1.75))); cw = min(.95, ww/nw-.55) if nw > 1 or ww < 3.4 else min(1.6, ww*.36); wy, wh = H+ph*.2, ph*.56; nw = 0 if no else nw                       # M=0 фронтон без окон
+                xs = [ww*(j+.5)/nw for j in range(nw)]; wall(M, w2, H-.02, t_, xs, [(wy, wh)] if nw else [], cw, mat, cm); [window(M, w2, xw, wy, cw, wh, st, r, lod) for xw in xs]; M.face(mat, (P(x-ww/2, t_), P(x+ww/2, t_), P(x, t_+g_)), cm)
                 for e, (a, b) in ((-1, (-dp, 0)), (1, (0, -dp))): X_ = x+e*ww/2; M.face(mat, (P(X_, H-.4, a), P(X_, H-.4, b), P(X_, t_, b), P(X_, t_, a)), cm)
                 M.face(mat, (P(x+ww/2, H-.4, -dp), P(x-ww/2, H-.4, -dp), P(x-ww/2, t_, -dp), P(x, t_+g_, -dp), P(x+ww/2, t_, -dp)), cm); sl = g_/(ww/2); q = .42; rm = st.get('roofm', ('seam', (.8, .84, .88))); T, T2 = P(x, t_+g_+.03, q), P(x, t_+g_+.03, -dp-.3)
                 roof_slope(M, *rm, (P(x-ww/2-q, t_-q*sl+.03, -dp-.3), P(x-ww/2-q, t_-q*sl+.03, q), T, T2), .1 if not lod else 0); roof_slope(M, *rm, (P(x+ww/2+q, t_-q*sl+.03, q), P(x+ww/2+q, t_-q*sl+.03, -dp-.3), T2, T), .1 if not lod else 0)
@@ -241,6 +241,45 @@ def gambrel(M, p, z, pitch, mat, col, wmat, wcol, o=.45, lod=0, bx=.58, bz=.66):
 def hip(M, p, z, pitch, mat, col, o=.5, lod=0):
     c, u, v, L, W = mrr(p); Q = lambda a, b, zz: (*(c+u*a+v*b), zz); a, b = L/2+o, W/2+o; h = b*pitch; k = max(0, a-b); th = 0 if lod else .1; e = z+.02
     roof_slope(M, mat, col, (Q(-a, -b, e), Q(a, -b, e), Q(k, 0, e+h), Q(-k, 0, e+h)) if k > .05 else (Q(-a, -b, e), Q(a, -b, e), Q(0, 0, e+h)), th); roof_slope(M, mat, col, (Q(a, b, e), Q(-a, b, e), Q(-k, 0, e+h), Q(k, 0, e+h)) if k > .05 else (Q(a, b, e), Q(-a, b, e), Q(0, 0, e+h)), th); roof_slope(M, mat, col, (Q(a, -b, e), Q(a, b, e), Q(k, 0, e+h)), th); roof_slope(M, mat, col, (Q(-a, b, e), Q(-a, -b, e), Q(-k, 0, e+h)), th); return h
+
+
+def skeleton(p, n=56):
+    """Вальма на любом контуре: контур сжимается шагами, полоса у каждой стороны собирается в один плоский скат. -> [(скат, точка на стороне, нормаль внутрь)], наибольшее удаление от края."""
+    from shapely.geometry.polygon import orient; p = orient(Polygon(p.simplify(.25).exterior)); X = np.array(p.exterior.coords); E = []
+    for a, b in zip(X[:-1], X[1:]): t = (b-a)/np.hypot(*(b-a)); E.append((a, t, np.array([-t[1], t[0]])))
+    lo, hi = 0., 60.
+    for _ in range(22): m = (lo+hi)/2; lo, hi = (m, hi) if not p.buffer(-m, join_style=2, mitre_limit=40).is_empty else (lo, m)
+    segs = lambda g: [(np.array(c[:2]), np.array(d[:2])) for q in map(orient, bc.polys(g)) for c, d in zip(q.exterior.coords, q.exterior.coords[1:])]; got = [[] for _ in E]; ds = np.linspace(0, lo*.997, n+1); prev = segs(p)
+    def own(S, d):                                                                          # стороны сжатого контура по исходным: та же прямая, то же направление
+        o = [[] for _ in E]
+        for a, b in S:
+            l = np.hypot(*(b-a))
+            if l < 1e-4: continue
+            k = min(range(len(E)), key=lambda i: abs((a-E[i][0])@E[i][2]-d)+abs((b-E[i][0])@E[i][2]-d)+9*(1-(b-a)@E[i][1]/l)); o[k].append((a, b))
+        return o
+    live = [[([a], [b]) for a, b in q] for q in own(prev, 0.)]                             # цепочка: левый и правый край ската снизу вверх
+    done = lambda i, L, R, top=(): got[i].append(Polygon([*L, *top, *R[::-1]][::-1]))
+    for d in ds[1:]:
+        B = own(segs(p.buffer(-d, join_style=2, mitre_limit=40)), d)
+        for i, (a0, t, nn) in enumerate(E):
+            nxt = []; used = set()
+            for L, R in live[i]:
+                a, b = L[-1], R[-1]; near = sorted((k for k, (c, e) in enumerate(B[i]) if k not in used and c@t < b@t+.02 and e@t > a@t-.02), key=lambda k: B[i][k][0]@t)
+                if len(near) == 1: c, e = B[i][near[0]]; used.add(near[0]); nxt.append((L+[c], R+[e]))
+                elif near: c, e = B[i][near[0]][0], B[i][near[-1]][1]; done(i, L, R, (c, e)); used.update(near); nxt += [([B[i][k][0]], [B[i][k][1]]) for k in near]
+                else: done(i, L, R, ((a+b)/2+nn*min(np.hypot(*(b-a))/2, ds[1]),))
+            live[i] = nxt
+    [done(i, L, R) for i in range(len(E)) for L, R in live[i]]
+    return [(q, E[i][0], E[i][2]) for i, g in enumerate(got) for h in g for q in bc.polys(h.buffer(0).simplify(.012)) if q.area > .02], lo
+
+
+def skel_roof(M, p, z, pitch, mat, col):
+    S, d = skeleton(p)
+    for q, a, nn in S:
+        for T in np.array(bc.flat_tris(q, lambda x, y: 0.), float).reshape(-1, 3, 3):
+            T[:, 2] = z+np.clip((T[:, :2]-a)@nn, 0, d)*pitch
+            if np.linalg.norm(np.cross(T[1]-T[0], T[2]-T[0])) > 1e-5: roof_slope(M, mat, col, T, 0)
+    return d*pitch
 
 
 def chimney(M, x, y, z0, z1, w=.5, mat='brick', col=(.66, .4, .31)):
@@ -417,13 +456,13 @@ def build(b, ctx):
         # крыша
         def roof(M, lod):
             if shape == 'gable': return gable(M, body, H, pitch, rmat, rcol, wmat if kind != 'ind' else 'prof', wcol, ov, st if kind == 'house' and sv.get('gw') != '0' and not (MS and any(o['k'] in 'wWan' and o['y'] >= H-.5 for q in MS.values() for _, o in q)) else None, r, lod)
-            if shape == 'gambrel': return gambrel(M, body, H, pitch, rmat, rcol, wmat, wcol, ov, lod)
+            if shape == 'gambrel': return gambrel(M, body, H, pitch, rmat, rcol, wmat, wcol, ov, lod, float(sv.get('bx', .58)), float(sv.get('bz', .66)))      # bx, bz: где излом мансарды, доли полуширины и высоты
             if shape == 'hip': return hip(M, body, H, pitch, rmat, rcol, ov, lod)
             if shape == 'mono': c_, u_, v_, L_, W_ = MONO[0]; k_ = pitch if 'pitch' in sv else .15; Q = lambda a, b_, z: (*(c_+u_*a+v_*b_), z); a, b_ = L_/2+ov, W_/2+ov; roof_slope(M, rmat, rcol, (Q(-a, -b_, H-.05), Q(a, -b_, H-.05), Q(a, b_, H+W_*(k_+.01)), Q(-a, b_, H+W_*(k_+.01))), .12 if not lod else 0); [M.face(wmat, f, wcol) for f in ((Q(L_/2, -W_/2, H), Q(L_/2, W_/2, H), Q(L_/2, W_/2, H+W_*k_)), (Q(-L_/2, W_/2, H), Q(-L_/2, -W_/2, H), Q(-L_/2, W_/2, H+W_*k_)), (Q(L_/2, W_/2, H), Q(-L_/2, W_/2, H), Q(-L_/2, W_/2, H+W_*k_), Q(L_/2, W_/2, H+W_*k_)))]; return W_*.16
             if shape == 'multi':
-                R = rects(body)
+                R = rects(body); R = R if R and (kind == 'house' or shapely.union_all(R).symmetric_difference(body).area < .06*body.area) else None        # косой угол прямоугольниками не покрыть
                 if R: return max(hip(M, q, H, pitch, rmat, rcol, ov, lod) if kind != 'house' else gable(M, q, H, pitch*.85, rmat, rcol, wmat, wcol, ov, None, r, lod) for q in R)
-                B = bc.Mesh(); bc.hipped(B, body.buffer(ov, join_style=2), H+.02, (1, 1, 1), 0, pitch); a = B.arrays()[0].reshape(-1, 3, 3); [roof_slope(M, rmat, rcol, q, 0) for q in a]; M.poly('soffit', body.buffer(ov, join_style=2), H, (.6, .57, .5), up=False); return float(a[..., 2].max()-H) if len(a) else 0
+                M.poly('soffit', body.buffer(ov, join_style=2), H, (.6, .57, .5), up=False); return skel_roof(M, body.buffer(ov, join_style=2), H+.02, pitch, rmat, rcol)
             if shape == 'none':                                                          # сгоревший дом без крыши: внутри чернота, сверху обугленные балки
                 M.poly('soil', body, H-2.4, (.25, .22, .2)); c_, u_, v_, L_, W_ = mrr(body); [M.box('soffit', c_+u_*x_-v_*W_/2, v_, u_, 0, W_, H-.05, H+.17, -.09, .09, (.12, .1, .09), back=True) for x_ in np.arange(-L_/2+1.2, L_/2-1, 1.9)] if not lod else None; return 0
             M.poly('bitumen', body, H+.02, (1, 1, 1)); return 0
