@@ -20036,18 +20036,18 @@
 "96051970": {
 "fl": 2,
 "mat": "boards",
-"wall": "#a49a8c",
+"wall": "#c6b8a0",
 "roof": "s",
 "kind": "town",
 "shape": "hip",
-"pitch": ".4",
+"pitch": ".5",
 "ov": ".6",
 "case": "wood",
-"cc": "#b8b0a4",
+"cc": "#dcd6c8",
 "cw": ".12",
 "frame": "#f0f0ee",
-"ph": ".4",
-"pl": "#8a7a6c",
+"ph": ".3",
+"pl": "#9a9284",
 "kar": "0"
 },
 "96051988": {
@@ -20602,5 +20602,24 @@
 "ph": ".1",
 "dr": "0",
 "kar": "0"
+},
+"-480": {
+"fl": 2,
+"mat": "boards",
+"wall": "#c6b8a0",
+"roof": "s",
+"kind": "town",
+"shape": "mono",
+"ga": "233",
+"pitch": ".25",
+"ov": ".3",
+"case": "wood",
+"cc": "#dcd6c8",
+"cw": ".1",
+"frame": "#f0f0ee",
+"ph": ".3",
+"pl": "#9a9284",
+"kar": "0",
+"tr": "0"
 }
 }
