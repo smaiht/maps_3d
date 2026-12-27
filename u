@@ -17,6 +17,7 @@
 #   web [x,y,радиус]      посмотреть город в браузере: http://127.0.0.1:5180; с местом обновляет только его, страница подхватит сама
 #   vidno "lon,lat,азимут,наклон[,угол]" [радиус] [все]   какие дома видны с точки: края, низ, карниз и записанные окна в пикселях экрана 1536 x 768, готовая строка точки
 #   strange [УЛИЦА.txt]   обмеренные дома с подозрительными числами: что проверить глазами
+#   poteri [КОММИТ]       не пропало ли что из обмера: запускать перед каждым коммитом
 #   who num prof sv plan rec plan_st relmap pz   инструменты из game/src/tools, описание в начале каждого файла
 set -e
 ROOT="$(cd "$(dirname "$0")" && pwd)"; G="$ROOT/game/src"; PY="$ROOT/.venv/bin/python"; O="$ROOT/work/ustyug.json"; OUT="$ROOT/out"
@@ -67,6 +68,6 @@ case "$C" in
   progress) "$PY" "$G/tools/progress.py" ;;
   hm) "$PY" "$G/tools/hm.py" w/relief.npy "$OUT/heightmap_1m_16bit.png" ;;
   fas) a="$1"; [ -f "$ROOT/$a" ] && a="$ROOT/$a"; "$PY" "$G/tools/fas.py" "$a" "${@:2}" ;;
-  who|num|prof|sv|aero|over|pano|google|plan|rec|plan_st|relmap|pz|kadry|strange|vidno) "$PY" "$G/tools/$C.py" "$@" ;;
+  who|num|prof|sv|aero|over|pano|google|plan|rec|plan_st|relmap|pz|kadry|strange|vidno|poteri) "$PY" "$G/tools/$C.py" "$@" ;;
   *) echo "Нет такой команды: $C"; sed -n '2,20p' "$ROOT/u"; exit 1 ;;
 esac

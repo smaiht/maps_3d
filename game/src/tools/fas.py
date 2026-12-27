@@ -223,6 +223,28 @@ def forget(K):
     return {i: q for i, q in ZJ.items() if q['v']}
 
 
+JOUR = _ROOT+'/work/fas_idet.json'; KEEP = ['facades', 'ground', 'zemlya', 'outlines', 'survey', 'views', 'parts']
+def begin(name):
+    """Прогон целиком или никак: прежние данные держим до конца. Раньше обрыв посередине (ошибка в виде, закрытый вывод | head, остановка по времени) оставлял улицу без окон."""
+    import signal, atexit
+    if _os.path.exists(JOUR): back('прошлый прогон оборван')
+    J = {'file': name, 'data': {k: open(f'{_ROOT}/game/data/{k}.json', encoding='utf8').read() for k in KEEP if _os.path.exists(f'{_ROOT}/game/data/{k}.json')}}
+    with open(JOUR+'.tmp', 'w', encoding='utf8') as h: json.dump(J, h, ensure_ascii=False)
+    _os.replace(JOUR+'.tmp', JOUR); atexit.register(lambda: _os.path.exists(JOUR) and back('прогон оборван'))
+    for q in ('SIGTERM', 'SIGHUP', 'SIGINT'): hasattr(signal, q) and signal.signal(getattr(signal, q), lambda *_: sys.exit(1))
+
+
+def back(why):
+    J = json.load(open(JOUR, encoding='utf8'))
+    for k, t in J['data'].items():
+        with open(f'{_ROOT}/game/data/{k}.json.tmp', 'w', encoding='utf8') as h: h.write(t)
+        _os.replace(f'{_ROOT}/game/data/{k}.json.tmp', f'{_ROOT}/game/data/{k}.json')
+    _os.remove(JOUR); print(f'{why}, данные как до него, файл {_os.path.basename(J["file"])} надо пересчитать', file=sys.stderr)
+
+
+def done(): _os.path.exists(JOUR) and _os.remove(JOUR)
+
+
 def book(a):
     """Файл улицы: 'точка lon,lat,аз,накл снято=...' начинает вид, дальше строками его элементы, 'дом ID|...' как в sv.py, // заметка."""
     V, SV_, AUTO = [], [], False
@@ -238,6 +260,7 @@ def book(a):
                 else: V[-1].append(lens(w, *LP) if LP else w)
     SURV.update(load(_ROOT+'/game/data/survey.json'))
     for q in SV_: f_ = q[3:].split('|'); SURV[f_[0]] = {**SURV.get(f_[0], {}), **dict(c.split('=', 1) for c in f_[-1].split(',') if '=' in c)}
+    if a[-1] != '?': begin(a[0])
     if a[-1] != '?':                                                                        # прежние записи этих же точек стираем целиком: убранное из файла не должно остаться в данных
         K = {key_of(v[0]) for v in V}; FJ, GJ = load(FA), load(GR)
         for e in FJ.values(): e['o'] = [o for o in e.get('o', []) if o.get('v') not in K]
@@ -248,6 +271,7 @@ def book(a):
         if a[-1] != '?' and any(q[0] == 'Y' or q[0] == 'X' or q == 'N' or re.fullmatch(r'F-?[\d.]+', q) for q in v[1:]): CACHE.pop('N', None)       # новые контуры видны следующим видам сразу, второй прогон не нужен
     if a[-1] != '?': twins({q[1:] for v in V for q in v if q[0] == '@'})
     if SV_ and a[-1] != '?': import subprocess; subprocess.run([sys.executable, _ROOT+'/game/src/tools/sv.py', *SV_], check=True)
+    if a[-1] != '?': done()
 
 
 def twins(ids):
