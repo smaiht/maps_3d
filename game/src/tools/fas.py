@@ -195,7 +195,7 @@ def main(a=None, collect=False):
             continue
         if not rest: raise SystemExit(f'не понимаю элемент {it!r} у дома {cur}')
         if rest[0] == '/':                                                                  # стена, которую с улицы видно плохо: /азимут,доля вдоль стены,ширина,низ,высота в метрах
-            az_, fr_, ww, zb, hg = map(float, rest[1:].split(',')); w = max((q for q in walls if abs((math.degrees(math.atan2(q.n[0], q.n[1]))-az_+180) % 360-180) < 40), key=lambda q: q.L); uc = float(np.clip(w.L*fr_, min(ww/2, w.L/2), max(w.L-ww/2, w.L/2))); q = w.o+w.t*uc; zb += new[cur].get('H', FJ.get(cur, {}).get('H', 3.)) if k == 'M' else 0
+            az_, fr_, ww, zb, hg = map(float, rest[1:].split(',')); dv_ = lambda q: abs((math.degrees(math.atan2(q.n[0], q.n[1]))-az_+180) % 360-180); w = max([q for q in walls if dv_(q) < 6] or [q for q in walls if dv_(q) < 40], key=lambda q: q.L); uc = float(np.clip(w.L*fr_, min(ww/2, w.L/2), max(w.L-ww/2, w.L/2))); q = w.o+w.t*uc; zb += new[cur].get('H', FJ.get(cur, {}).get('H', 3.)) if k == 'M' else 0
             new[cur]['o'].append(dict(k=k, X=round(float(q[0]), 2), Y=round(float(q[1]), 2), a=round(math.degrees(math.atan2(w.n[0], w.n[1])) % 360), y=round(zb, 2), w=round(ww, 2), h=round(hg, 2), v=key, **({'c': col} if col else {}), **({'d': float(dep)} if dep else {}), **({'s': txt.replace('_', ' ')} if txt else {}))); say.append(f'  {cur} {k} на стене {az_:.0f}: {uc:.1f} из {w.L:.1f}'); continue
         p0, *more = rest.split('+'); x0, y0, x1, y1 = map(float, p0.split(',')); xs = [(x0+x1)/2]+[float(q) for q in more]; w0 = None; OFF[0] = float(dep) if dep and (k == 'W' or k == 'bb') and float(dep) > .3 else 0.; k = 'b' if k == 'bb' else k
         for j, xc in enumerate(xs):

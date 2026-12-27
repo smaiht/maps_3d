@@ -135,6 +135,11 @@ def inside(MS, WS, H, top):
             elif o['k'] in 'bstR' and o['y'] > t+.25 and not any(p is not o and p['k'] in 'bAVMUW' and p['y'] < o['y']+.1 and p['y']+p['h'] > o['y']-.25 and lap(x-o['w']/2, x+o['w']/2, xp-p['w']/2, xp+p['w']/2) > .2*o['w'] for xp, p in dec):
                 if o['k'] == 'b' and o['h'] < .8 and up < 1.6: o = {**o, 'y': t-o['h']-.02}
                 else: bad.append(('украшение над крышей', v, round(up, 2))); continue
+            if o['k'] in 'btPR':                                                         # пояс, крыльцо, перила не длиннее стены: у угла не дальше своего выноса
+                e = o.get('d', .06)*(.55 if o['k'] == 'b' and str(o.get('s', '')) == '-' else 1)+.02; a, b = max(x-o['w']/2, -e), min(x+o['w']/2, w.L+e)
+                if b-a < o['w']-.3: bad.append(('за углом', v, round(o['w']-b+a, 2)))
+                if b-a < .05: continue
+                x, o = (a+b)/2, {**o, 'w': b-a}
             ok.append((x, o))
         R[k] = ok
     return R, bad

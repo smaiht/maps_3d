@@ -182,10 +182,10 @@ def measured(M, w, H, ops, mat, col, st, r, lod, z0=0., low=None):
             M.face('paint', [P(a, b, q1) for a, b in T], c); M.face('paint', [P(a, b, q0-.25) for a, b in T[::-1]], c)
             for (a0, b0), (a1, b1) in zip(T, T[1:]): M.face('seam' if b0 != b1 and a0 != a1 else 'paint', (P(a0, b0, q1), P(a0, b0, q0-.25), P(a1, b1, q0-.25), P(a1, b1, q1)), (.8, .82, .84) if a0 != a1 else c)
         elif k == 'U':                                                                     # барабан с куполом: рамка от верха купола до низа барабана, ^отступ центра внутрь дома
-            R_, d = ww/2, -o.get('d', 3.); c = C(o, col); zc = y+h-R_*.95; G = lambda t, q, z: P(x+R_*q*math.cos(t), z, d+R_*q*math.sin(t)); n_ = 20 if not lod else 10; an = np.linspace(0, 2*math.pi, n_+1); lat = np.linspace(0, math.pi/2, 6 if not lod else 4)
+            R_, d = ww/2, -o.get('d', 3.); c = C(o, col); sq = .2 if str(o.get('s', '')) == '-' else .95; zc = y+h-R_*sq; G = lambda t, q, z: P(x+R_*q*math.cos(t), z, d+R_*q*math.sin(t)); n_ = 20 if not lod else 10; an = np.linspace(0, 2*math.pi, n_+1); lat = np.linspace(0, math.pi/2, 6 if not lod else 4)
             for t0_, t1_ in zip(an, an[1:]):
                 M.face('plaster', (G(t1_, 1, y), G(t0_, 1, y), G(t0_, 1, zc), G(t1_, 1, zc)), c); M.face('paint', (G(t1_, 1.08, zc-.25), G(t0_, 1.08, zc-.25), G(t0_, 1.08, zc), G(t1_, 1.08, zc)), c); M.face('paint', (G(t1_, 1.08, zc), G(t0_, 1.08, zc), G(t0_, 1, zc), G(t1_, 1, zc)), c); M.face('paint', (G(t0_, 1.08, zc-.25), G(t1_, 1.08, zc-.25), G(t1_, 1, zc-.25), G(t0_, 1, zc-.25)), c)
-                for a, b in zip(lat, lat[1:]): q0, q1, h0, h1 = math.cos(a), math.cos(b), zc+R_*.95*math.sin(a), zc+R_*.95*math.sin(b); M.face('seam', (G(t1_, q0, h0), G(t0_, q0, h0), G(t0_, q1, h1), G(t1_, q1, h1)) if q1 > 1e-6 else (G(t1_, q0, h0), G(t0_, q0, h0), G(t0_, 0, h1)), (.8, .84, .88))
+                for a, b in zip(lat, lat[1:]): q0, q1, h0, h1 = math.cos(a), math.cos(b), zc+R_*sq*math.sin(a), zc+R_*sq*math.sin(b); M.face('seam', (G(t1_, q0, h0), G(t0_, q0, h0), G(t0_, q1, h1), G(t1_, q1, h1)) if q1 > 1e-6 else (G(t1_, q0, h0), G(t0_, q0, h0), G(t0_, 0, h1)), (.8, .84, .88))
         elif k == 'I': d = o.get('d', .3); q = min(ww, .3)/2; c = C(o, (.42, .38, .34)); M.box('paint', w.o, w.t, w.n, x-q, x+q, y, y+h*.55, d-q, d+q, c, back=True); M.box('paint', w.o, w.t, w.n, x-q*.5, x+q*.5, y+h*.55, y+h, d-q*.5, d+q*.5, c, back=True)      # шпиль, флагшток
         elif k == 's':                                                                     # отлив: скатный козырёк вдоль стены, верх рамки у стены, низ на выносе d; за угол стены не дальше выноса (край ближе к камере, на плоскости стены он кажется шире)
             d = o.get('d', .55); a, b = max(x-ww/2, .1-d), min(x+ww/2, w.L+d-.1); c = C(o, (.5, .3, .26)); e = min(d, .5); gx = (max(0., y+h-H)+.12)/max(st.get('pitch', .6), .2) if st.get('gab') and y+h > H-.1 else -9.; ga_ = (max(0., y-H)+.02)/max(st.get('pitch', .6), .2)-.1 if gx > 0 else -9.      # под фронтоном козырёк сходится к скатам, а не торчит сквозь крышу
@@ -196,7 +196,7 @@ def measured(M, w, H, ops, mat, col, st, r, lod, z0=0., low=None):
             R_ = [(x-ww/2, x+ww/2, y, y+h)]
             for a0, a1, b0, b1 in hole if o.get('d', .06) <= .06 else ():                    # тонкая обшивка обходит проёмы
                 R_ = [q for x0, x1, y0, y1 in R_ for q in ([(x0, x1, y0, y1)] if a1 <= x0 or a0 >= x1 or b1 <= y0 or b0 >= y1 else [(x0, a0, y0, y1), (a1, x1, y0, y1), (max(x0, a0), min(x1, a1), y0, b0), (max(x0, a0), min(x1, a1), b1, y1)]) if q[1]-q[0] > .01 and q[3]-q[2] > .01]
-            for x0, x1, y0, y1 in R_: M.box(o.get('m', 'paint'), w.o, w.t, w.n, x0, x1, y0, y1, 0, o.get('d', .06), C(o, (.93, .93, .9)))
+            for x0, x1, y0, y1 in R_: M.box(o.get('m', 'paint'), w.o, w.t, w.n, x0, x1, y0, y1, o['d']-.06 if str(o.get('s', '')) == '-' else 0, o.get('d', .06), C(o, (.93, .93, .9)))
 
 
 def window_box(M, w, x, y, ww, h, st, r):
@@ -487,7 +487,7 @@ def build(b, ctx):
             if shape == 'hip': return hip(M, body, H, pitch, rmat, rcol, ov, lod)
             if shape == 'mono': c_, u_, v_, L_, W_ = MONO[0]; k_ = pitch if 'pitch' in sv else .15; Q = lambda a, b_, z: (*(c_+u_*a+v_*b_), z); a, b_ = L_/2+ov, W_/2+ov; roof_slope(M, rmat, rcol, (Q(-a, -b_, H-.05), Q(a, -b_, H-.05), Q(a, b_, H+W_*(k_+.01)), Q(-a, b_, H+W_*(k_+.01))), .12 if not lod else 0); [M.face(wmat, f, wcol) for f in ((Q(L_/2, -W_/2, H), Q(L_/2, W_/2, H), Q(L_/2, W_/2, H+W_*k_)), (Q(-L_/2, W_/2, H), Q(-L_/2, -W_/2, H), Q(-L_/2, W_/2, H+W_*k_)), (Q(L_/2, W_/2, H), Q(-L_/2, W_/2, H), Q(-L_/2, W_/2, H+W_*k_), Q(L_/2, W_/2, H+W_*k_)))]; return W_*.16
             if shape == 'multi':
-                R = rects(body); R = R if R and (shapely.union_all(R).symmetric_difference(body).area < .06*body.area) else None        # косой угол прямоугольниками не покрыть
+                R = rects(body); R = R if R and (shapely.union_all(R).symmetric_difference(body).area < .06*body.area and shapely.union_all(R).difference(body.buffer(.3, join_style=2)).area < .3) else None        # косой угол прямоугольниками не покрыть
                 if R:
                     [M.poly(rmat, q.buffer(.3, join_style=2), H+.06, rcol) for q in bc.polys(body.difference(shapely.union_all(R).buffer(.05, join_style=2))) if q.area > .05]      # уголок, не попавший в прямоугольники, тоже накрыт
                     return max(hip(M, q, H, pitch, rmat, rcol, ov, lod) if kind != 'house' else gable(M, q, H, pitch*.85, rmat, rcol, wmat, wcol, ov, None, r, lod) for q in R)

@@ -20000,20 +20000,21 @@
 "n": "0"
 },
 "96052044": {
-"fl": 2,
+"fl": 3,
 "mat": "plaster",
-"wall": "#e8d088",
+"wall": "#f2dca4",
 "roof": "#b8bec2",
 "kind": "town",
 "shape": "hip",
-"pitch": ".35",
-"ov": ".4",
+"pitch": ".3",
+"ov": ".15",
 "case": "trim",
 "cc": "#f0ece0",
-"cw": ".18",
+"cw": ".1",
 "frame": "#ecece8",
 "ph": ".6",
-"pl": "#8a8884"
+"pl": "#b8a898",
+"kar": "0"
 },
 "-461": {
 "fl": 1,
