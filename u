@@ -21,6 +21,7 @@
 #   doma улица|рядом|стороны|стена ...   справка о домах карты: где, какой номер OSM, азимуты стен
 #   web выложить|выложено   город для страницы по ссылке: out/web_pub пачками; отметить, что выложено
 #   poteri [КОММИТ]       не пропало ли что из обмера: запускать перед каждым коммитом
+#   zemcheck [СКОЛЬКО]    посадка домов и земля у дорог по всему городу, числа и худшие места: после build и перед коммитом правок рельефа
 #   who num prof sv plan rec plan_st relmap pz   инструменты из game/src/tools, описание в начале каждого файла
 set -e
 ROOT="$(cd "$(dirname "$0")" && pwd)"; G="$ROOT/game/src"; PY="$ROOT/.venv/bin/python"; O="$ROOT/work/ustyug.json"; OUT="$ROOT/out"
@@ -72,6 +73,6 @@ case "$C" in
   progress) "$PY" "$G/tools/progress.py" ;;
   hm) "$PY" "$G/tools/hm.py" w/relief.npy "$OUT/heightmap_1m_16bit.png" ;;
   fas) a="$1"; [ -f "$ROOT/$a" ] && a="$ROOT/$a"; "$PY" "$G/tools/fas.py" "$a" "${@:2}" ;;
-  who|num|prof|sv|aero|over|pano|google|plan|rec|plan_st|relmap|pz|kadry|strange|vidno|poteri|doma|mesto) "$PY" "$G/tools/$C.py" "$@" ;;
+  who|num|prof|sv|aero|over|pano|google|plan|rec|plan_st|relmap|pz|kadry|strange|vidno|poteri|zemcheck|doma|mesto) "$PY" "$G/tools/$C.py" "$@" ;;
   *) echo "Нет такой команды: $C"; sed -n '2,/^set -e/{/^#/p}' "$ROOT/u"; exit 1 ;;
 esac

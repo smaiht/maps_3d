@@ -125,6 +125,20 @@ def network(W, step=8.):
     return np.array(X)
 
 
+def aside(X, W, H, gap=.5, cap=4.):
+    """Ось улицы, которая по карте идёт сквозь дом или впритык, отходит от него: контуры сверху точнее осей OSM. Сдвиг не больше cap, вдоль улицы плавно."""
+    T = shapely.STRtree(H); on = [w for w in W if w['drive'] and not w['bridge'] and not w['tunnel']]; r = np.zeros(len(X))
+    for w in on: r[w['i']] = np.maximum(r[w['i']], w['w']/2+gap)
+    a, b = (np.concatenate([w['i'][k] for w in on]) for k in (slice(None, -1), slice(1, None))); ok = r > 0; D = np.zeros_like(X)
+    for it in range(14):
+        P = X+D; c = np.nonzero(ok)[0]; pt = shapely.points(P[c]); j, h = T.query(pt, 'dwithin', distance=r[c])
+        F = np.zeros_like(X)
+        if len(j):
+            ln = shapely.get_coordinates(shapely.shortest_line(pt[j], shapely.boundary(np.array(H, object)[h]))).reshape(-1, 2, 2); v = ln[:, 0]-ln[:, 1]; d = np.hypot(*v.T); ins = shapely.contains(np.array(H, object)[h], pt[j]); need = np.where(ins, r[c][j]+d, r[c][j]-d); u = v/np.maximum(d, 1e-6)[:, None]*np.where(ins, -1, 1)[:, None]; np.add.at(F, c[j], u*need[:, None])
+        S, n = np.zeros_like(X), np.zeros(len(X)); np.add.at(S, a, D[b]); np.add.at(S, b, D[a]); np.add.at(n, a, 1); np.add.at(n, b, 1); m = S/np.maximum(n, 1)[:, None]; hit = np.hypot(*F.T) > 1e-6; D = np.where(hit[:, None], D+F*.8, D*.45+m*.55); l = np.hypot(*D.T); D *= (np.minimum(l, cap)/np.maximum(l, 1e-9))[:, None]
+    return X+D, int((np.hypot(*D.T) > .3).sum())
+
+
 def profile(X, W, z, fixed=None, it=7):
     """Высоты узлов: близко к земле, плавно вдоль пути, уклон не круче предельного. Мост висит между берегами."""
     n = len(X); I, J, V, B = [], [], [], []; r = 0; dw = np.zeros(n)

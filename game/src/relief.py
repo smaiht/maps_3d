@@ -24,6 +24,25 @@ def around(lines, r):
     m = np.zeros((NY+1, NX+1), 'u1'); [cv2.polylines(m, [np.round((np.asarray(c)-[X0, Y0])*16).astype(np.int32).reshape(-1, 1, 2)], False, 1, int(2*r+1), cv2.LINE_8, 4) for c in lines]; iy, ix = np.nonzero(m); return iy, ix
 
 
+def contours(L):
+    """Дома карты с поправками data/outlines.json: земля, дороги и полы считаются от тех же контуров, что строятся. -> [(id, теги, контур, запись outlines)]"""
+    f = os.path.join(HERE, '..', 'data', 'outlines.json'); J = json.load(open(f, encoding='utf8')) if os.path.exists(f) else {}; out = []; done = set()
+    for i, t, g in L:
+        o = J.get(str(i), {}); done.add(str(i))
+        if not o.get('gone'): out.append((i, t, Polygon(o['p']).buffer(0) if 'p' in o else g, o))
+    return out+[(int(i), {'building': 'yes'}, Polygon(o['p']).buffer(0), o) for i, o in J.items() if i not in done and 'p' in o and not o.get('gone')]
+
+
+def calm(Z, A, river):
+    """Ровные жилые кварталы: съёмка высот оставляет там бугры от домов и деревьев. Вес 0..1 (0 у оврагов, откосов, реки), земля сглажена на 14 м."""
+    q = Z[::4, ::4].astype('f4'); s = cv2.GaussianBlur(q, (0, 0), 3.5); gy, gx = np.gradient(cv2.GaussianBlur(q, (0, 0), 5.), 4.); gr = np.hypot(gx, gy); m = np.zeros(q.shape, 'u1')
+    [cv2.circle(m, (int((g.centroid.x-X0)/4), int((g.centroid.y-Y0)/4)), 9, 1, -1) for _, _, g, _ in A]
+    ex = shapely.union_all([river.buffer(45), *[l.buffer(28) for l in CTX['stream']], *[g.buffer(16) for g in CTX['lake']]]); m[raster(ex, X0, Y0, 4., q.shape)] = 0
+    w = cv2.GaussianBlur(m.astype('f4'), (0, 0), 2.)*np.clip((.085-cv2.dilate(gr, np.ones((3, 3))))/.035, 0, 1)*np.clip((2.2-np.abs(q-s))/.8, 0, 1); w = cv2.GaussianBlur(w, (0, 0), 1.); up = lambda a: cv2.resize(np.pad(a, ((0, 1), (0, 1)), 'edge'), None, fx=4, fy=4, interpolation=cv2.INTER_LINEAR)
+    M = np.float32([[4, 0, 0], [0, 4, 0]]); up = lambda a: cv2.warpAffine(a, M, Z.shape[::-1], flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE); w = np.clip(up(w), 0, 1); return Z*(1-w)+up(s)*w, w
+
+
+CTX = {}
 def dist_to(mask): return cv2.distanceTransform((~mask).astype('u1'), cv2.DIST_L2, 5)
 
 
@@ -48,7 +67,7 @@ def main():
     river = unary_union([g for _, _, g in A['riv']]); SH = RD.shore()
     if SH is not None:                                                                    # урез у дамбы по виду сверху
         E_, n_, wd_ = SH['E'], SH['n'], SH['wd'][:, None]; q_ = lambda a, b: Polygon(np.concatenate([E_+n_*a, (E_+n_*b)[::-1]])).buffer(0); river = unary_union([river.difference(q_(-3., wd_)), q_(wd_, wd_+14)]); river = river.difference(Polygon(SH['quay']['p'])); river = max(bc.polys(river), key=lambda g: g.area)
-    rm = raster(river, X0, Y0, 1., Z.shape); d_out, d_in = dist_to(rm), dist_to(~rm)
+    A['b'] = contours(A['b']); CTX.update(stream=A.get('stream', []), lake=[g for _, _, g in A['lake']]); Z, calm_ = calm(Z, A['b'], river); say('ровные кварталы, га', round(float(calm_.sum())/1e4)); rm = raster(river, X0, Y0, 1., Z.shape); d_out, d_in = dist_to(rm), dist_to(~rm)
     # река: межень 51 м, дно вниз от берега, у воды пляж
     Z = np.where(rm, LOW-np.minimum(3.2, .25+d_in*.11), np.maximum(Z, LOW+.03+np.minimum(d_out, 14)*.035)); m = ~rm & (d_out < 14); lim = LOW+.06+d_out*1.1; Z = np.where(m, np.minimum(Z, lim), Z); lakes = []
     b_ = np.array([(-105., -375), (-150, -300), (-202, -238), (-262, -172), (-322, -112), (-376, -60), (-430, -14)]); cb = shapely.get_coordinates(shapely.segmentize(LineString(b_), 3.)); tb = np.linspace(-1, 1, len(cb)); iy, ix = around([cb], 24); dd, k = cKDTree(cb).query(np.column_stack([ix+X0, iy+Y0])); q_ = np.linspace(0, 1, len(cb)); wob = 1+.28*np.sin(q_*17)+.18*np.sin(q_*41+1)+.10*np.sin(q_*93); hw = 9.5*(np.maximum(1-tb**2, 0)**.6*wob)[k]+1e-3; und = .12*np.sin(ix*.21+iy*.13)+.08*np.sin(ix*.07-iy*.31); Z[iy, ix] = np.maximum(Z[iy, ix], LOW-2.6+(2.98+und)*np.clip(1-(dd/hw-.30)/1.25, 0, 1))      # песчаная коса против набережной: видна в межень на панораме
@@ -68,33 +87,35 @@ def main():
     for q in LV:
         iy, ix = around([q['E']], 34); dd = cKDTree(q['E']).query(np.column_stack([ix+X0, iy+Y0]))[0]; Z[iy, ix] = np.where(wet[iy, ix], Z[iy, ix], np.maximum(Z[iy, ix], q['top']-np.maximum(0, dd-q['half'])/q['slope']-.02*np.minimum(dd, q['half']))); say('дамба, м', 2*len(q['E']))
     # дороги
-    X = RD.network(W); z = Grid(Z)(X[:, 0], X[:, 1]); fix = None
+    from zemlya import wrong; pt = wrong([(g.centroid.x, g.centroid.y) for _, _, g, o in A['b'] if o.get('dz', 0) < -.55]); m = np.zeros(Z.shape, 'u1'); [cv2.circle(m, (int(x-X0), int(y-Y0)), 32, 1, -1) for x, y in pt]; calm_ = np.maximum(calm_, cv2.GaussianBlur(m.astype('f4'), (0, 0), 6.)*(~wet)); say('мест, где съёмка заведомо врёт', len(pt))      # панорама видела там землю ниже: двор держится у высоты улицы
+    X = RD.network(W); X, nd = RD.aside(X, W, [g for _, _, g, _ in A['b'] if g.area > 14]); say('оси отодвинуты от домов, точек', nd); z = Grid(Z)(X[:, 0], X[:, 1]); fix = None
     if SH is not None:                                                                    # высота дамбы закреплена по виду, смежные улицы подстроятся сами
         on = np.unique(np.concatenate([w['i'] for w in W if w['id'] in (SH['path'], SH['north'])])); d_, j_ = cKDTree(SH['E']).query(X[on]); on, j_ = on[d_ < 9], j_[d_ < 9]; fix = (on, SH['z'][j_])
     for q in LV:                                                                         # проезды переваливают через гребень, а не режут его
         on = np.unique(np.concatenate([w['i'] for w in W if w['id'] > 0])); on = on[cKDTree(q['E']).query(X[on])[0] < max(q['half']+.5, 4.4)]; a = (on, np.full(len(on), q['top'])); fix = a if fix is None else (np.r_[fix[0], a[0]], np.r_[fix[1], a[1]])
     h, g = RD.profile(X, W, z, fix); say('дороги: уклон к пределу', round(float(g), 2), 'сдвиг профиля', np.abs(h-z).mean().round(2))
-    bm = np.zeros(Z.shape, 'u1'); [bm.__ior__(0) for _ in ()]; bm = raster(unary_union([g for _, _, g in A['b']]), X0, Y0, 1., Z.shape); room = dist_to(bm)
     drive = lambda w: w['drive'] and not w['bridge'] and not w['tunnel']
     S = RD.samples(X, h, W, drive); F = RD.Field(S); iy, ix = around([X[w['i']] for w in W if drive(w)], 13); R_ = [F(ix[a:a+2000000]+X0, iy[a:a+2000000]+Y0, k=8, r=22) for a in range(0, len(ix), 2000000)]; q = np.concatenate([np.column_stack(r[:3]) for r in R_]); wi = np.concatenate([r[3][:, 8] for r in R_]).astype(int); hr, e, dc = q.T; say('точек у дорог', len(ix))
     soft = np.array([w['s'] in ('gravel', 'dirt', 'sand') and w['k'] in ('residential', 'unclassified', 'tertiary', 'secondary') for w in W])[wi]; kerb = np.array([kerbed(w) for w in W])[wi]; sh = np.array([RD.CLASS[w['k']][1] for w in W])[wi]; hr = hr-np.where(soft, .03, .02)*np.maximum(dc, 0).clip(0, 5)
-    z0 = Z[iy, ix]; hr = np.where(dc > 1e5, z0, hr); e2 = np.maximum(0, e-sh); ed = np.where(kerb, .12, -.03*np.clip(e, 0, sh)); lo_, hi_ = hr+ed-e2*.6, hr+ed+e2*.7; z1 = np.where(e <= 0, hr, np.clip(z0, lo_, hi_)); rm_ = np.clip((room[iy, ix]-1.5)/1.5, 0, 1); dt = soft & (e > .3) & (e < 3.0); z1 = np.where(dt, np.minimum(z1, hr-.38*rm_*np.exp(-((e-1.5)/.62)**2)+np.maximum(0, e-1.5)*.35), z1); keep = rm[iy, ix] | (dc > 1e5); Z[iy, ix] = np.where(keep, z0, z1)
+    z0 = Z[iy, ix]; hr = np.where(dc > 1e5, z0, hr); e2 = np.maximum(0, e-sh); ed = np.where(kerb, .12, -.03*np.clip(e, 0, sh)); ks = calm_[iy, ix]; lo_, hi_ = hr+ed-e2*(.6-.45*ks), hr+ed+e2*(.7-.55*ks); z1 = np.where(e <= 0, hr, np.clip(z0, lo_, hi_)); keep = rm[iy, ix] | (dc > 1e5); Z[iy, ix] = np.where(keep, z0, z1)
     foot = lambda w: not w['drive'] and not w['bridge'] and not w['tunnel']; S2 = RD.samples(X, h, W, foot); F2 = RD.Field(S2); iy, ix = around([X[w['i']] for w in W if foot(w)], 5); hr, e, dc, s2 = F2(ix+X0, iy+Y0, k=6, r=9); z0 = Z[iy, ix]; in_ = raster(shapely.union_all([LineString(X[w['i']]).buffer(w['w']/2+.8) for w in W if drive(w)]), X0, Y0, 1., Z.shape)[iy, ix]; e2 = np.maximum(0, e-.3); z1 = np.clip(z0, hr-e2*.7, hr+e2*.7); Z[iy, ix] = np.where(in_ | (dc > 1e5) | rm[iy, ix], z0, z1); say('дороги врезаны')
     from zemlya import apply                                                              # дворы опускаются до земли, увиденной на панорамах у стен
     def near(x, y): r = [F(x[a:a+500000], y[a:a+500000], k=8, r=40) for a in range(0, len(x), 500000)]; hr, e, dc = (np.concatenate([q[k] for q in r]) for k in range(3)); return hr, np.where(dc > 1e5, 1e6, e)
-    W_ = Z.copy(); n_ = apply(Z, X0, Y0, near); Z = np.where(rm | wet, W_, Z); del W_; say('земля по панорамам у домов', n_)
+    W_ = Z.copy(); n_ = apply(Z, X0, Y0, near); iy, ix = around([X[w['i']] for w in W if drive(w)], 40); iy, ix = (q[calm_[iy, ix] > .02] for q in (iy, ix)); hr, e = near(ix+X0, iy+Y0); k = calm_[iy, ix]*np.clip((40-e)/12, 0, 1)*(e > 0); z = Z[iy, ix]; Z[iy, ix] = z+k*(np.clip(z, hr-.10-.03*e, hr+.20+.03*e)-z)       # двор на ровном месте держится у высоты своих улиц
+    Z = np.where(rm | wet, W_, Z); del W_; say('земля по панорамам у домов', n_)
     REV = revetment(Z, W, X, h, river, rm); say('откосы набережной', [(q['kind'], round(q['L'])) for q in REV['strips']])
     # подробный отрезок проспекта: ровная полка по оси улицы, края плавно сходят в рельеф
     os.environ['USTYUG_OSM'] = osm; from ground import patch; import b101 as Q; hole = patch(); hm = raster(hole, X0, Y0, 1., Z.shape); do = dist_to(hm); iy, ix = np.nonzero(do < 16); tt = np.linspace(-245, 175, 211); ax_ = Q.C0+np.outer(tt, Q.T)+Q.NO*9.5; hp = gf(Grid(Z)(ax_[:, 0], ax_[:, 1]), 9, mode='nearest'); t_ = (np.column_stack([ix+X0, iy+Y0])-Q.C0) @ Q.T; s_ = np.clip(do[iy, ix]/16, 0, 1); s_ = s_*s_*(3-2*s_); Z[iy, ix] = np.interp(t_, tt, hp)*(1-s_)+Z[iy, ix]*s_
+    from ground import level; import obs; HB = [g for _, _, g, _ in A['b']]; ar = [(t, g) for t, g in obs.AREA if t != 'grass']; Z = level(Z, [g for _, g in ar], HB)       # увиденные площадки ровняются до посадки домов
     # площадки домов: пол чуть выше середины, сверху по склону подрезка, снизу цоколь
-    B = []; road_m = raster(shapely.union_all([LineString(X[w['i']]).buffer(w['w']/2+.3) for w in W if drive(w)]), X0, Y0, 1., Z.shape)
-    for i, t, g in A['b']:
+    B = []; road_m = raster(shapely.union_all([LineString(X[w['i']]).buffer(w['w']/2+.3) for w in W if drive(w)]), X0, Y0, 1., Z.shape); ZB = Z.copy()                              # полы считаются по земле до подрезок, чтобы сосед не менял высоту
+    for i, t, g, o in A['b']:
         b = g.buffer(6).bounds; j0, i0, j1, i1 = int(b[0]-X0), int(b[1]-Y0), int(b[2]-X0)+2, int(b[3]-Y0)+2
         if j0 < 1 or i0 < 1 or j1 > NX or i1 > NY: continue
         q = raster(g.buffer(.4), X0+j0, Y0+i0, 1., (i1-i0, j1-j0)); T = Z[i0:i1, j0:j1]; big = g.area > 600; do = dist_to(q) if q.any() else None
         if do is None: continue
-        ring_ = (do <= 1.5); a, c = np.percentile(T[ring_], [5, 95]); base = float(a+min(.62*(c-a), 1.9)); floor = base+(.45 if g.area > 60 else .12); B.append(dict(id=i, t=t, g=g, z=floor, lo=float(a), hi=float(c))); cut = base-.02+np.maximum(0, do-1.2)*.8; T2 = np.minimum(T, cut); T2 = np.where(do <= .5, np.minimum(T2, base-.05), T2); T2 = T if hole.contains(g.centroid) else T2; Z[i0:i1, j0:j1] = np.where(road_m[i0:i1, j0:j1] | rm[i0:i1, j0:j1], T, T2)
-    say('домов', len(B), 'перепад под домом больше 1 м у', sum(b['hi']-b['lo'] > 1 for b in B)); np.save(out+'/relief.npy', Z.astype('f4')); pickle.dump(dict(LV=LV, REV=REV, W=W, X=X, h=h, S=S, S2=S2, B=B, river=river, lakes=lakes, rail=rail, streams=A.get('stream', []), F=(D['F'], float(D['fx0']), float(D['fy0']), float(D['fstep']))), open(out+'/net.pkl', 'wb')); say('записано', Z.min(), Z.max())
+        ring_ = (do <= 1.5); a, c = np.percentile(ZB[i0:i1, j0:j1][ring_], [5, 95]); dz = float(o.get('dz', 0)); base = float(a+min(.62*(c-a), 1.9)); base = base if c-a < 1.4 else max(base, float(np.median(ZB[i0:i1, j0:j1][ring_]))-.25); base += dz; floor = base+(.45 if g.area > 60 else .12); B.append(dict(id=i, t=t, g=g, z=floor, lo=float(a), hi=float(c), dz=dz, **({'src': o['p']} if 'p' in o else {}), **({'poly': 1} if o.get('poly') else {}))); cut = base-.02+np.maximum(0, do-1.2)*.8; T2 = np.minimum(T, cut); T2 = np.maximum(T2, np.minimum(base-1.1-np.maximum(0, do-1.2)*.7, T+1.5)); T2 = np.where(do <= .5, np.minimum(T2, base-.05), T2); T2 = T if hole.contains(g.centroid) else T2; Z[i0:i1, j0:j1] = np.where(road_m[i0:i1, j0:j1] | rm[i0:i1, j0:j1], T, T2)
+    say('домов', len(B), 'перепад под домом больше 1 м у', sum(b['hi']-b['lo'] > 1 for b in B)); np.save(out+'/relief.npy', Z.astype('f4')); pickle.dump(dict(AREA=[g.wkt for _, g in ar], LV=LV, REV=REV, W=W, X=X, h=h, S=S, S2=S2, B=B, river=river, lakes=lakes, rail=rail, streams=A.get('stream', []), F=(D['F'], float(D['fx0']), float(D['fy0']), float(D['fstep']))), open(out+'/net.pkl', 'wb')); say('записано', Z.min(), Z.max())
     if len(sys.argv) > 4:
         for nm, (x, y, r) in dict(center=(-100, 0, 700), gora=(700, 950, 700), most=(-2200, 1100, 700)).items():
             i, j = y-Y0, x-X0; A_ = Z[max(0, i-r):i+r, max(0, j-r):j+r]; gy, gx = np.gradient(A_); n = np.dstack([-gx*2.5, -gy*2.5, np.ones_like(A_)]); n /= np.linalg.norm(n, axis=2)[..., None]; s = np.clip(n @ np.array([-.5, .5, .7]), 0, 1); im = cv2.applyColorMap((np.clip((A_-50)/30, 0, 1)*255).astype('u1'), cv2.COLORMAP_TURBO)*(s[..., None]*.85+.2); cv2.imwrite(sys.argv[4].replace('.png', f'_{nm}.png'), im.clip(0, 255).astype('u1')[::-1])

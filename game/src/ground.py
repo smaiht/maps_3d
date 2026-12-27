@@ -22,12 +22,12 @@ def patch():
 
 def partition(osm, N, hole):
     """Непересекающиеся полигоны: вода, дороги по покрытию, бордюр, тротуары, рельсы, дома."""
-    water = U([N['river'], *[g for _, g, _ in N['lakes']]]); L = {'bed': water}; used = unary_union([water, hole]); X, W = N['X'], N['W']
+    HS = U([b['g'] for b in N['B']], .01); water = U([N['river'], *[g for _, g, _ in N['lakes']]]); L = {'bed': water}; used = unary_union([water, hole]); X, W = N['X'], N['W']
     for dr, pre in ((True, ''), (False, 'f_')):
         for s in SURFS:
             B = [LineString(X[w['i']]).buffer(w['w']/2, quad_segs=3, cap_style=1 if dr else 2) for w in W if w['s'] == s and (drive(w) if dr else foot(w))]
             if not B: continue
-            g = U(B); g = g.buffer(2.4, quad_segs=2).buffer(-2.4, quad_segs=2) if dr and s in ('asphalt', 'gravel') else g; g = shapely.set_precision(g.simplify(.04).difference(used), .01); g = unary_union([p for p in bc.polys(g) if p.area > .8]); L[pre+s] = g; used = U([used, g])
+            g = U(B); g = g.buffer(2.4, quad_segs=2).buffer(-2.4, quad_segs=2) if dr and s in ('asphalt', 'gravel') else g; g = shapely.set_precision(g.simplify(.04).difference(used if not dr else U([used, HS])), .01); g = unary_union([p for p in bc.polys(g) if p.area > .8]); L[pre+s] = g; used = U([used, g])
         if dr:
             K = U([LineString(X[w['i']]).buffer(w['w']/2+.05, quad_segs=3) for w in W if drive(w) and kerbed(w)]); k = shapely.set_precision(L['asphalt'].buffer(.16, join_style=2).difference(U([used, U([L[q].buffer(.3) for q in ('gravel', 'dirt', 'concrete', 'paving') if q in L])])).intersection(K.buffer(1.5)), .005); L['kerb'] = unary_union([p for p in bc.polys(k) if p.area > .05]); used = U([used, L['kerb']], .005)
     if N.get('REV'):                                                                       # набережная: плиты откоса, смотровая площадка, каменная отсыпка
@@ -62,7 +62,8 @@ def zfun(G, F, W):
 def moved(d):
     """Дома с новым контуром или снесённые (data/outlines.json): прежние места и новые."""
     f = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'outlines.json'); J = json.load(open(f, encoding='utf8')) if os.path.exists(f) else {}; B = {str(b['id']): b['g'] for b in pickle.load(open(d+'/net.pkl', 'rb'))['B']}
-    return [B[i] for i, o in J.items() if i in B and ('p' in o or 'gone' in o)], [Polygon(o['p']).buffer(0) for o in J.values() if 'p' in o]
+    J = {i: o for i, o in J.items() if ('p' in o or 'gone' in o) and not ('p' in o and i in B and not o.get('gone') and B[i].equals(Polygon(o['p']).buffer(0)))}      # что рельеф уже знает, то не переезжает
+    return [B[i] for i in J if i in B], [Polygon(o['p']).buffer(0) for o in J.values() if 'p' in o and not o.get('gone')]
 
 
 def shift(parts, d):
@@ -95,11 +96,17 @@ def flat(d, fresh=False):
     a, b = d+'/relief0.npy', d+'/relief.npy'
     if fresh or not os.path.exists(a): Z = np.load(b); np.save(a, Z)
     else: Z = np.load(a)
-    H = shapely.STRtree(HB := [q['g'] for q in pickle.load(open(d+'/net.pkl', 'rb'))['B']]); A = shapely.union_all([g for t, g in obs.AREA if t != 'grass']) if obs.AREA else Polygon(); S = 6.
-    for g in shapely.get_parts(A.buffer(4)) if obs.AREA else ():                             # каждое пятно своим окном
+    N = pickle.load(open(d+'/net.pkl', 'rb')); old = set(N.get('AREA', ())); np.save(d+'/relief_.npy', level(Z, [g for t, g in obs.AREA if t != 'grass' and g.wkt not in old], [q['g'] for q in N['B']])); os.replace(d+'/relief_.npy', b)
+
+
+def level(Z, P, HB):
+    """Земля под площадками P ровная, под домами HB съёмке не верим."""
+    if not len(P): return Z
+    H = shapely.STRtree(HB); A = shapely.union_all(P); S = 6.
+    for g in shapely.get_parts(A.buffer(4)):                             # каждое пятно своим окном
         x0, y0, x1, y1 = (int(q) for q in g.bounds); i0, j0, i1, j1 = max(0, y0-Y0-20), max(0, x0-X0-20), min(NY, y1-Y0+21), min(NX, x1-X0+21); W = Z[i0:i1, j0:j1].astype('f8'); xs, ys = np.meshgrid(np.arange(j0, j1)+X0, np.arange(i0, i1)+Y0); near = [HB[k].buffer(1.) for k in H.query(box(x0-20, y0-20, x1+20, y1+20))]; ok = np.ones(W.shape) if not near else 1.-shapely.contains_xy(shapely.union_all(near), xs, ys)
         B = lambda q: cv2.GaussianBlur(q, (0, 0), S, borderType=cv2.BORDER_REPLICATE); den = B(ok); sm = np.where(den > .03, B(W*ok)/np.maximum(den, .03), W); inn = shapely.contains_xy(A, xs, ys).astype('f8'); w = np.clip(cv2.GaussianBlur(cv2.dilate(inn, np.ones((3, 3))), (0, 0), 1.6)*1.3, 0, 1); w = w*w*(3-2*w); Z[i0:i1, j0:j1] = W*(1-w)+sm*w
-    np.save(d+'/relief_.npy', Z); os.replace(d+'/relief_.npy', b)
+    return Z
 
 
 def signs(d):

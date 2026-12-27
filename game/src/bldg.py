@@ -537,10 +537,11 @@ def net(d):
         for i, o in OJ.items():
             if o.get('gone'): continue
             if 'p' not in o:
-                if int(i) in B: B[int(i)]['z'] += o.get('dz', 0)
+                if int(i) in B: B[int(i)]['z'] += o.get('dz', 0)-B[int(i)].get('dz', 0)      # что рельеф уже учёл, второй раз не добавляется
                 continue
             p = Polygon(o['p']); h = [float(Z[int(round(y))+3072, int(round(x))+3584]) for x, y in o['p']]; lo, hi = min(h), max(h); b = B.get(int(i))
-            if b: b.update(g=p, lo=min(lo, b['lo']), z=b['z']+o.get('dz', 0), **({'poly': 1} if o.get('poly') else {}))
+            if b and b.get('src') == o['p']: b['z'] += o.get('dz', 0)-b.get('dz', 0)                    # рельеф и пол уже посчитаны от этого контура
+            elif b: b.update(g=p, lo=lo, hi=hi, z=lo+min(.62*(hi-lo), 1.9)+.3+o.get('dz', 0), **({'poly': 1} if o.get('poly') else {}))
             else: N['B'].append(dict(**({'poly': 1} if o.get('poly') else {}), id=int(i), t={'building': 'yes'}, g=p, z=lo+min(.62*(hi-lo), 1.9)+.3+o.get('dz', 0), lo=lo, hi=hi))
     return N
 

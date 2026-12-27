@@ -8,7 +8,14 @@ F = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'zeml
 def points():
     """Дом -> x, y, на сколько рельеф выше настоящей земли."""
     d = json.load(open(F, encoding='utf8')) if os.path.exists(F) else {}
-    return np.array([[v['x'], v['y'], v['dz']] for v in d.values()], float).reshape(-1, 3)
+    P = np.array([[v['x'], v['y'], np.clip(v['dz'], -.8, .8)] for v in d.values() if np.ptp(list(v['v'].values()) or [0]) < .5], float).reshape(-1, 3)      # замеры одного дома с двух точек спорят: не верим
+    ok = [not (m := (np.hypot(*(P[:, :2]-p[:2]).T) < 40) & (np.arange(len(P)) != k)).any() or abs(np.median(P[m, 2])-p[2]) < .8 for k, p in enumerate(P)]; return P[np.array(ok, bool)] if len(P) else P      # спорит с соседями: тоже
+
+
+def wrong(more=()):
+    """Места, где панорама нашла землю ниже съёмки больше чем на 0,8 м."""
+    d = json.load(open(F, encoding='utf8')) if os.path.exists(F) else {}
+    return [(v['x'], v['y']) for v in d.values() if v['dz'] > .8]+list(more)
 
 
 def used():
