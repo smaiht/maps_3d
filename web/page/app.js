@@ -4,18 +4,23 @@ const $ = id => document.getElementById(id), D = 'data/', KIND = { g: 0, a: 1, b
 const fail = t => { $('load').hidden = false; $('load').style.display = ''; $('msg').textContent = t; $('bar').hidden = true; };
 let app, idx, houses = [], lock = false, flying = false, painted = false;
 
-const get = async f => { const r = await fetch(D + f); if (!r.ok) throw Error(`${f}: ${r.status}`); return new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); };
+// Файл сам по себе (на своём компьютере) или кусок пачки (страница по ссылке, tools/web_pack.py). Пачки держим в памяти, пока их не больше 24
+const bags = new Map(), load = async (f, o) => { const r = await fetch(D + f, o); if (!r.ok) throw Error(`${f}: ${r.status}`); return r.arrayBuffer(); };
+const raw = async f => {
+  const p = idx?.pack?.[f]; if (!p) return new Uint8Array(await load(f)); let b = bags.get(p[0]); bags.delete(p[0]);
+  b ??= load(p[0], { cache: 'no-cache' }); bags.set(p[0], b); b.catch(() => bags.delete(p[0])); if (bags.size > 24) bags.delete(bags.keys().next().value); return new Uint8Array(await b, p[1], p[2]);
+};
+const get = async f => new Uint8Array(await new Response(new Blob([await raw(f)]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
 const tiles = t => Object.keys(t).map(n => [KIND[n[0]], ...n.slice(1).split('_').map(Number)]);
 const name = k => 'gabm'[k >> 16] + (k >> 8 & 255) + '_' + (k & 255);
 
 async function start() {
   if (!navigator.gpu) return fail('Нужен браузер с WebGPU: свежий Chrome, Edge или Safari 26.');
-  const [i] = await Promise.all([fetch(D + 'index.json', { cache: 'no-cache' }).then(r => r.json()), init()]).catch(() => [null]);
-  if (!i) return fail('Нет выгруженного города. Выполните ./u web');
-  idx = i; const cv = $('c'); size(cv);
+  const [i] = await Promise.all([fetch(D + 'index.json', { cache: 'no-cache' }).then(r => r.json()), init()]);
+  idx = i; $('made').textContent = `Сборка ${i.made}${i.last ? ', последняя улица: ' + i.last : ''}`; const cv = $('c'); size(cv);
   app = await App.create(cv, new Float32Array(idx.mats.flat()), idx.col.length, idx.nor.length, new Uint32Array(tiles(idx.tiles).flat()));
   let done = 0; const all = idx.col.length + idx.nor.length + 6, step = t => { $('bar').value = ++done / all; if (t) $('msg').textContent = t; };
-  const pic = async (kind, layer, f, w, h) => { const b = await createImageBitmap(await (await fetch(D + f)).blob(), { resizeWidth: w, resizeHeight: h, resizeQuality: 'high', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); app.image(kind, layer, b); b.close(); step(); };
+  const pic = async (kind, layer, f, w, h) => { const b = await createImageBitmap(new Blob([await raw(f)]), { resizeWidth: w, resizeHeight: h, resizeQuality: 'high', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); app.image(kind, layer, b); b.close(); step(); };
   const [lo, sc, w, h] = idx.hq;
   await Promise.all([...idx.col.map((f, n) => pic(0, n, f, 1024, 1024)), ...idx.nor.map((f, n) => pic(1, n, f, 512, 512)), pic(2, 0, idx.top, 3456, 3200),
     get(idx.height.f).then(b => { app.height(lo, sc, w, h, b); step(); }), get(idx.far.f).then(b => { app.far(b); step(); }), get(idx.houses.f).then(b => { people(JSON.parse(new TextDecoder().decode(b))); step('Сажаю деревья'); })]);
@@ -40,7 +45,7 @@ function loop(t) {
     const s = app.stats(), p = app.pose(), lat = LAT + p[1] / KY, lon = LON + p[0] / KX;
     $('stat').textContent = `${Math.round(n / acc)} кадров/с, процессор ${(cpu / n).toFixed(1)} мс\n${Math.round(s[1]).toLocaleString('ru')} тыс. треугольников, ${s[0]} вызовов\nплиток ${s[2]}${s[3] ? ', грузится ' + s[3] : ''}, ${Math.round(s[4])} МБ\n${p[0].toFixed(0)}, ${p[1].toFixed(0)}, азимут ${p[3].toFixed(0)}`;
     $('ya').href = `https://yandex.ru/maps/10854/velikiy-ustug/?l=stv%2Csta&ll=${lon.toFixed(6)}%2C${lat.toFixed(6)}&panorama%5Bdirection%5D=${p[3].toFixed(1)}%2C${p[4].toFixed(1)}&panorama%5Bfull%5D=true&panorama%5Bpoint%5D=${lon.toFixed(6)}%2C${lat.toFixed(6)}&panorama%5Bspan%5D=117.2%2C60&z=17`;
-    history.replaceState(null, '', '#' + [p[0].toFixed(1), p[1].toFixed(1), flying ? p[2].toFixed(1) : 0, p[3].toFixed(1), p[4].toFixed(1)].join(',')); acc = n = cpu = 0;
+    try { history.replaceState(null, '', '#' + [p[0].toFixed(1), p[1].toFixed(1), flying ? p[2].toFixed(1) : 0, p[3].toFixed(1), p[4].toFixed(1)].join(',')); } catch { } acc = n = cpu = 0;
   }
   requestAnimationFrame(loop);
 }
@@ -80,7 +85,7 @@ function keys(c) {
   addEventListener('keyup', e => app.key(e.code, false)); addEventListener('blur', () => app.release()); addEventListener('resize', () => size(c));
   let fov = 62, down = null;
   c.onpointerdown = e => { c.focus(); $('list').hidden = true; down = [e.clientX, e.clientY]; if (e.pointerType !== 'mouse') c.setPointerCapture(e.pointerId); };
-  c.onpointerup = e => { if (!down) return; const far = Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4; down = null; if (far) return; if (lock) card(app.pick(0, 0)); else { card(app.pick(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2)); if (e.pointerType === 'mouse') c.requestPointerLock?.(); } };
+  c.onpointerup = e => { if (!down) return; const far = Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4; down = null; if (far) return; if (lock) card(app.pick(0, 0)); else { card(app.pick(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2)); if (e.pointerType === 'mouse') Promise.resolve(c.requestPointerLock?.()).catch(() => { }); } };
   addEventListener('pointermove', e => { const k = .0022 * fov / 62; if (lock) app.look(e.movementX * k, e.movementY * k); else if (down && e.buttons) app.look(-e.movementX * k * 1.4, -e.movementY * k * 1.4); });
   document.addEventListener('pointerlockchange', () => { lock = document.pointerLockElement === c; document.body.classList.toggle('lock', lock); });
   c.addEventListener('wheel', e => { e.preventDefault(); fov = Math.min(80, Math.max(12, fov * Math.exp(e.deltaY * .0012))); app.zoom(fov); }, { passive: false });

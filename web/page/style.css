@@ -22,9 +22,10 @@ nav input[type=range] { width: 96px; accent-color: var(--mark); }
 .s1::before { background: #d59a1c; } .s2::before { background: #2f8a4a; }
 #help { left: 50%; top: 40%; translate: -50% 0; margin: 0; padding: 10px 16px; background: var(--paper); border-radius: 6px; max-width: 520px; }
 #stat { right: 16px; bottom: 16px; font-size: 12px; font-variant-numeric: tabular-nums; color: #fff; text-shadow: 0 1px 3px #000a; text-align: right; white-space: pre; }
+#made { position: fixed; right: 16px; bottom: 78px; z-index: 2; margin: 0; font-size: 13px; color: #fff; text-shadow: 0 1px 3px #000a; }
 #aim { position: fixed; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px; border-radius: 50%; background: #fffc; z-index: 1; display: none; }
 .lock #aim { display: block; } .lock #help { display: none; }
 #load { position: fixed; inset: 0; z-index: 5; display: grid; place-content: center; gap: 8px; background: var(--paper); text-align: center; }
 #load h1 { margin: 0; font: 600 34px/1.1 "PT Serif", Georgia, serif; }
 #load p { margin: 0; } progress { width: 280px; accent-color: var(--mark); }
-@media (max-width: 760px) { #stat { display: none; } #card { top: 66px; left: 16px; right: 16px; width: auto; } }
+@media (max-width: 760px) { #stat { display: none; } #made { bottom: auto; top: 62px; left: 16px; right: auto; } #card { top: 66px; left: 16px; right: 16px; width: auto; } }

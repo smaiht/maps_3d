@@ -17,12 +17,15 @@
 #   web [x,y,радиус]      посмотреть город в браузере: http://127.0.0.1:5180; с местом обновляет только его, страница подхватит сама
 #   vidno "lon,lat,азимут,наклон[,угол]" [радиус] [все]   какие дома видны с точки: края, низ, карниз и записанные окна в пикселях экрана 1536 x 768, готовая строка точки
 #   strange [УЛИЦА.txt]   обмеренные дома с подозрительными числами: что проверить глазами
+#   mesto УЛИЦА.txt ИМЯ "точка1" ...   одно место за раз: fas, замечания этих точек, кадры с них -> out/sheet_ИМЯ.jpg
+#   doma улица|рядом|стороны|стена ...   справка о домах карты: где, какой номер OSM, азимуты стен
+#   web выложить|выложено   город для страницы по ссылке: out/web_pub пачками; отметить, что выложено
 #   poteri [КОММИТ]       не пропало ли что из обмера: запускать перед каждым коммитом
 #   who num prof sv plan rec plan_st relmap pz   инструменты из game/src/tools, описание в начале каждого файла
 set -e
 ROOT="$(cd "$(dirname "$0")" && pwd)"; G="$ROOT/game/src"; PY="$ROOT/.venv/bin/python"; O="$ROOT/work/ustyug.json"; OUT="$ROOT/out"
 [ -x "$PY" ] && [ -f "$ROOT/work/g/g2.npz" ] || { echo "Сначала: bash setup.sh"; exit 1; }
-mkdir -p "$OUT"; cd "$ROOT/work/g"; C="$1"; [ -n "$C" ] || { sed -n '2,20p' "$ROOT/u"; exit 0; }; shift
+mkdir -p "$OUT"; cd "$ROOT/work/g"; C="$1"; [ -n "$C" ] || { sed -n '2,/^set -e/{/^#/p}' "$ROOT/u"; exit 0; }; shift
 scene() { "$PY" "$G/ground.py" "$O" w --obs; "$PY" "$G/blend.py" w "$ROOT/work/tx" "$ROOT/work/trees3" "$OUT/$1.blend" --osm "$O" "${@:2}"; }
 houses() {
   "$PY" "$G/detail.py" "$O" w > detail.log 2>&1 & local d=$!
@@ -48,6 +51,7 @@ case "$C" in
     "$PY" "$G/shot.py" "$OUT/kadr.blend" "$OUT/vid" 1200 423 12 "$SHOT" --gpu $([ -n "$FINE" ] || echo --draft) 2>&1 | grep -E ' с$|rror' ;;
   vids) "$PY" "$G/tools/vids.py" "$@" ;;   # несколько точек, сами делятся на группы; out/vid_ИМЯ1.jpg ... и лист out/sheet_ИМЯ.jpg
   web) # город в браузер: выгрузка, сборка Rust при изменениях, сервер. ./u web [x,y,радиус] обновить только место; ./u web строить  без сервера
+    [[ "$1" == выложить || "$1" == выложено ]] && { a=(); [ "$1" = выложено ] && a=(выложено); exec "$PY" "$G/tools/web_pack.py" "${a[@]}"; }
     W="$OUT/web"; mkdir -p "$W/pkg"; A=(); S="$OUT/gorod.blend"
     [ -f "$S" ] || { echo "Сначала: ./u build gorod"; exit 1; }
     if [[ "$1" == *,* ]]; then
@@ -68,6 +72,6 @@ case "$C" in
   progress) "$PY" "$G/tools/progress.py" ;;
   hm) "$PY" "$G/tools/hm.py" w/relief.npy "$OUT/heightmap_1m_16bit.png" ;;
   fas) a="$1"; [ -f "$ROOT/$a" ] && a="$ROOT/$a"; "$PY" "$G/tools/fas.py" "$a" "${@:2}" ;;
-  who|num|prof|sv|aero|over|pano|google|plan|rec|plan_st|relmap|pz|kadry|strange|vidno|poteri) "$PY" "$G/tools/$C.py" "$@" ;;
-  *) echo "Нет такой команды: $C"; sed -n '2,20p' "$ROOT/u"; exit 1 ;;
+  who|num|prof|sv|aero|over|pano|google|plan|rec|plan_st|relmap|pz|kadry|strange|vidno|poteri|doma|mesto) "$PY" "$G/tools/$C.py" "$@" ;;
+  *) echo "Нет такой команды: $C"; sed -n '2,/^set -e/{/^#/p}' "$ROOT/u"; exit 1 ;;
 esac

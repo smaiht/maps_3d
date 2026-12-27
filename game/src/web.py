@@ -284,11 +284,11 @@ def main():
     if ring: V, F, Nn, W = ring; n = len(V); far.add(KIND['ground'], V, np.zeros(n, 'u2'), Nn, np.zeros(n, 'u2'), np.zeros((n, 2)), W, F)
     R = np.load(D+'/relief.npy', mmap_mode='r'); h = np.asarray(R[::4, ::4], 'f4'); lo, sc = float(h.min()), float(np.ptp(h))/65535
     tf, names = tree_meshes(TR); idx = dict(v=1, size=[NX, NY, T, X0, Y0], tiles=tiles, far=write(OUT, 'far', far.data()), trees=write(OUT, 'trees', tf.data()), points=write(OUT, 'points', tree_points(D, DT, wood).tobytes()), height=write(OUT, 'height', np.round((h-lo)/sc).astype('<u2').tobytes()), hq=[lo, sc, h.shape[1], h.shape[0], 4], top=tn, kinds=names, mats=rows)
-    idx['col'], idx['nor'] = textures(TX, OUT, col, nor, made); idx['houses'] = write(OUT, 'houses', json.dumps(house_list(L, SEEN, FAC, D), ensure_ascii=False, separators=(',', ':')).encode()); idx['made'] = time.strftime('%d.%m.%Y %H:%M')
+    idx['col'], idx['nor'] = textures(TX, OUT, col, nor, made); idx['houses'] = write(OUT, 'houses', json.dumps(house_list(L, SEEN, FAC, D), ensure_ascii=False, separators=(',', ':')).encode()); idx['made'] = time.strftime('%d.%m.%Y %H:%M'); idx['last'] = os.environ.get('USTYUG_LAST') or old.get('last', '')
     keep = {q['f'] for q in (*tiles.values(), idx['far'], idx['trees'], idx['points'], idx['height'], idx['houses'])}; [os.remove(OUT+'/'+q) for q in os.listdir(OUT) if q.endswith('.gz') and q not in keep]
     with open(OUT+'/index.tmp', 'w', encoding='utf8') as f: json.dump(idx, f, ensure_ascii=False, separators=(',', ':'))
     os.replace(OUT+'/index.tmp', OUT+'/index.json'); tot = lambda p, k: sum(q[k] for n, q in tiles.items() if n[0] == p)/1e6
     say('готово:', ', '.join(f'{nm} {tot(p, "z"):.0f} МБ (в памяти {tot(p, "n"):.0f})' for p, nm in (('g', 'земля'), ('a', 'дома'), ('b', 'дома издали'), ('m', 'дворы'))), '| общее', round(sum(idx[k]['z'] for k in ('far', 'trees', 'points', 'height', 'houses'))/1e6, 1), 'МБ')
 
 
-if __name__ == '__main__': main()
+if __name__ == '__main__': import web; web.main()                                          # не main() напрямую: bpy подменяет __main__, и задания для процессов теряют свои функции
