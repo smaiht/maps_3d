@@ -96,9 +96,23 @@ def window(M, w, x, y, ww, h, st, r, lod=0):
         if st.get('carve'): M.face('paint', (P(a-k, e+.25, .03), P(b+k, e+.25, .03), P(x, e+.25+ww*.22, .03)), cc)
 
 
+CHK = [None]                                                                               # чешуя ромбами: (ширина ромба, цвета)
+def rhombs(M, a, t, u, n):
+    """Ромбовая чешуя трёх цветов поверх ската a: t вдоль карниза, u вверх по скату."""
+    w, cs = CHK[0]; h = w*1.25; Q = np.array([[p@t, p@u] for p in a]); S = Polygon(Q); o = a[0]-t*Q[0, 0]-u*Q[0, 1]+n*.02
+    if S.area < .3: return
+    x0, y0, x1, y1 = S.bounds; j0, j1 = int(y0/(h/2))-1, int(y1/(h/2))+2
+    for j in range(j0, j1):
+        for i in range(int(x0/w)-2, int(x1/w)+2):
+            x, y = (i+.5*(j % 2))*w, j*h/2; q = Polygon([(x-w/2, y), (x, y-h/2), (x+w/2, y), (x, y+h/2)]).intersection(S)
+            if q.is_empty or q.geom_type != 'Polygon' or q.area < .004: continue
+            c = np.array(shapely.geometry.polygon.orient(q).exterior.coords)[:-1]; M.face('paint', [o+t*c_[0]+u*c_[1] for c_ in c], cs[(i+(j % 4)//2*1+j % 2*1) % len(cs)] if len(cs) > 2 else cs[j % 2])
+
+
 def roof_slope(M, mat, col, P, th=.1, under=(.55, .5, .44)):
     """Скат с толщиной: P по кругу сверху видимой стороны, P[0]-P[1] карниз."""
     a = np.array(P, float); n = np.cross(a[1]-a[0], a[2]-a[0]); n /= np.linalg.norm(n); a = a if n[2] > 0 else a[::-1]; n = n if n[2] > 0 else -n; t = np.array([-n[1], n[0], 0.]); l = np.linalg.norm(t); t = t/l if l > 1e-6 else np.array([1., 0, 0]); u = np.cross(n, t); M.face(mat, a, col, [(np.dot(p, t), np.dot(p, u)) for p in a])
+    if CHK[0]: rhombs(M, a, t, u, n)
     if th: b = a-[0, 0, th]; M.face('soffit', b[::-1], under); k = len(a); [M.face('soffit', (b[i], b[(i+1) % k], a[(i+1) % k], a[i]), under) for i in range(k)]
 
 
@@ -516,7 +530,7 @@ def build(b, ctx):
             if wmat == 'logs' and w.L > 3:                                                # выпуски сруба
                 for x in (0., w.L): M.box('logs', w.o, w.t, w.n, x-.13, x+.13, 0, H-.1, 0, .16, wcol)
             if kind == 'town' and wmat != 'boards' and str(sv.get('kar', 1)) != '0':
-                M.box('paint', w.o, w.t, w.n, -.22, w.L+.22, H-.34, H-.02, 0, .22, (.95, .94, .9)); [M.box('paint', w.o, w.t, w.n, -.08, w.L+.08, zb_, zb_+.16, 0, .08, (.95, .94, .9)) for zb_ in ([low1[0]-.04] if low1 and 'rust' in sv else [q*fh+.18 for q in range(1, n)])] if near or seen else None
+                M.box('paint', w.o, w.t, w.n, -.22, w.L+.22, H-.34, H-.02, 0, .22, (.95, .94, .9)); [M.box('paint', w.o, w.t, w.n, -.08, w.L+.08, zb_, zb_+.16, 0, .08, (.95, .94, .9)) for zb_ in ([float(sv['kb'])] if 'kb' in sv else [low1[0]-.04] if low1 and 'rust' in sv else [q*fh+.18 for q in range(1, n)])] if near or seen else None
             if kind == 'block':
                 M.box('concrete', w.o, w.t, w.n, -.02, w.L+.02, H, H+.55, -.25, .02, (.8, .8, .78), back=True)
                 if w.L > 24: 
@@ -549,7 +563,8 @@ def build(b, ctx):
                 M.poly('soil', body, H-2.4, (.25, .22, .2)); c_, u_, v_, L_, W_ = mrr(body); [M.box('soffit', c_+u_*x_-v_*W_/2, v_, u_, 0, W_, H-.05, H+.17, -.09, .09, (.12, .1, .09), back=True) for x_ in np.arange(-L_/2+1.2, L_/2-1, 1.9)] if not lod else None; return 0
             M.poly('bitumen', body, H+.02, (1, 1, 1)); return 0
         MONO[0] = mono_axes(body, float(sv['ga']) if 'ga' in sv else None) if shape == 'mono' else None
-        k0_ = len(M.f); rh = roof(M, lod)
+        CHK[0] = (.44, [rgb('#'+q.strip('#')) for q in sv['chk'].split('/')]) if 'chk' in sv and not lod else None      # chk=2a4a9a/f0f0ee/8a94a4: крыша ромбами
+        k0_ = len(M.f); rh = roof(M, lod); CHK[0] = None
         for k, Q_ in MS.items():                                                           # свес крыши обрывается на мезонине
             for x_, o in Q_: M.notch(k0_, WS[k], x_-o['w']/2, x_+o['w']/2) if o['k'] == 'M' and o['w'] >= 2.8 and not str(o.get('s', '')).endswith('-') else None
         if not lod and shape != 'flat' and kind in ('house', 'town') and sv.get('tr') != '0':      # tr=0: труб на крыше не видно

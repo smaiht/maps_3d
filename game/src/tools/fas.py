@@ -10,11 +10,11 @@
        w:/301,.4,.9,.8,1.4 то же без пикселей, для бока, видного вскользь: стена на азимут 301, доля вдоль стены слева направо (если смотреть на неё), ширина, низ над полом, высота в метрах; у M низ считается от карниза; /321~,... та стена, что задана последним E
        W^1.1:...  bb^1.1:... e^1.2:...   балкон: остеклённый короб на выносе, ограждение под ним на том же выносе (пиксели по передней плоскости, у надписи t с выносом больше 0,3 тоже); e с глубиной это открытая лоджия
        C1865               разрезать контур поперёк стены на этом x, дальше части зовутся ID/1, ID/2 (с запада на восток)
-       H900,75             пиксель карниза -> высота стены
+       H900,75             пиксель карниза -> высота стены; H=9.9 сразу в метрах, если стены с улицы не видно
        Hs900,75            то же по краю крыши над этой стеной (свес ниже стены и ближе к камере, поправка по ov и pitch из строки 'дом'); Hk1172,30 по вершине щипца. Под свесом с широким карнизом H легко занизить на метр
        w255,370,345,475    проём x0,y0,x1,y1; +440+575 повторить с центром на этих x. Виды: w окно, W витрина, a окно с аркой, n узкое, e пустой проём стройки, d дверь, D двойная дверь, G ворота, R перила балкона (^вынос), M домик на крыше, мезонин (M#цвет=3^8: три окна, глубина 8 м; M=3-: стоит за свесом, карниз под ним не прерван),
                            A аттик дугой, V аттик треугольником (b для прямого), I шпиль или флагшток (^отступ от стены), U барабан с куполом (^отступ внутрь), s отлив, скатный козырёк под фронтоном: рамка от стены до нижнего края, ^вынос; s#цвет=о^1: козырёк или маркиза четвертью купола; P крыльцо: рамка от верха площадки до земли, ^вынос площадки, ступени сами; P#цвет=п^1.8:... площадка за сплошным парапетом, ступени с обоих концов, рамка по передней плоскости
-                           M=3a: окна домика с аркой. В строке 'дом': rust=c8a850 цвет швов руста на низе (нужны w1,h1), karn=1 щит и полка над окнами верхнего этажа, av=.16 обводка арок
+                           M=3a: окна домика с аркой. В строке 'дом': rust=c8a850 цвет швов руста на низе (нужны w1,h1), karn=1 щит и полка над окнами верхнего этажа, av=.16 обводка арок, kb=3.4 высота пояса между этажами, chk=2c4f9e/eef0f0/6f7f96 крыша ромбами этих цветов, mg=.42 крутизна домиков на крыше
        d#5b3a28:x0,y0,...  цвет; b#ffffff^.2:x0,y0,x1,y1  накладка (вывеска, пилястра, пояс, козырёк), ^вынос в метрах
 Земля: Tbirch,14:240,550   ствол у земли, высота; + так же. Виды: linden birch spruce shrub poplar pine willow rowan
        Ziron#222222,1.1:500,490;700,490    забор по точкам у земли: iron prof boards picket mesh wall pillar (белые каменные столбы с решёткой, цвет столба) post (столбы из красного кирпича, между ними профлист этого цвета; posty из жёлтого, postw белые) beton (заводской: бетонные плиты этого цвета на кирпичном цоколе, красные столбы через 7,8 м)
@@ -78,7 +78,7 @@ def lens(it, x0, y0, k):
     """Элемент, отмеченный на увеличенном куске кадра, в пиксели всего кадра. Кусок начинается в x0,y0 и увеличен в k раз."""
     X, Y = (lambda x: f'{x0+float(x)/k:.1f}'), (lambda y: f'{y0+float(y)/k:.1f}')
     def pairs(q): v = q.split(','); return ','.join((X if i % 2 == 0 else Y)(c) for i, c in enumerate(v))
-    if it[0] in '@NKQ' and ':' not in it or re.fullmatch(r'F-?[\d.]+', it): return it
+    if it[0] in '@NKQ' and ':' not in it or it[:2] == 'H=' or re.fullmatch(r'F-?[\d.]+', it): return it
     if it[0] == 'E': r, _, side = it[1:].partition('/'); return 'E'+','.join(X(q) if q else '' for q in r.split(','))+('/'+side if side else '')
     if it[0] in 'LH' and re.match(r'[LH]-?[\d.]+,', it): r, _, h = it[1:].partition('='); return it[0]+pairs(r)+('='+h if h else '')
     m = re.match(r'^(.*:)(.*)$', it) or re.match(r'^([A-Za-z]+)(.*)$', it); pre, r = m.groups()
@@ -163,6 +163,7 @@ def main(a=None, collect=False):
             q, pp = it[1:].split(':'); p0, p1 = (np.array([float(q) for q in s_.lstrip('m').split(',')]) if pp[0] == 'm' else ground(*map(float, s_.split(','))) for s_ in pp.split(';')); t_ = (p1-p0)/np.hypot(*(p1-p0)); n_ = np.array([t_[1], -t_[0]])*float(q); P4 = [[round(float(c), 2) for c in s_] for s_ in (p0, p1, p1-n_, p0-n_)]; OF = _ROOT+'/game/data/outlines.json'; OJ = load(OF); moved(cur, b, P4); OJ[cur] = dict(p=P4, v=key); h_ = [gz(*s_) for s_ in P4]; b = B.get(int(cur)) or dict(id=int(cur), t={'building': 'yes'}, z=min(h_)+min(.62*(max(h_)-min(h_)), 1.9)+.3, lo=min(h_)); b['g'] = Polygon(P4)
             if int(cur) not in B: N['B'].append(b)
             g = body_of(b['g']); walls = BG.walls_of(Polygon(BG.bc.ccw(BG.bc.ring(g.exterior.coords)))); say.append(f'  {cur} новый контур {np.hypot(*(p1-p0)):.1f} x {float(q):.1f} м, до фасада {np.hypot(*((p0+p1)/2-C)):.1f} м'); dry or save(OJ, OF); continue
+        if it[:2] == 'H=': new[cur]['H'] = float(it[2:]); say.append(f'  {cur} карниз {it[2:]} м, задан'); continue      # H=9.9: высота стены в метрах, если дом с улицы не виден
         if it == 'N': OF = _ROOT+'/game/data/outlines.json'; OJ = load(OF); OJ[cur] = dict(gone=1, v=key); say.append(f'  {cur} дома больше нет'); dry or save(OJ, OF); continue
         if it[0] == 'F' and re.fullmatch(r'F-?[\d.]+', it): OF = _ROOT+'/game/data/outlines.json'; OJ = load(OF); o_ = OJ.setdefault(cur, {}); b['z'] += float(it[1:])-o_.get('dz', 0); o_['dz'] = float(it[1:]); say.append(f'  {cur} пол выше рельефа на {it[1:]} м'); dry or save(OJ, OF); continue
         if it[0] == 'Y':                                                                    # новый контур любой формы по точкам; прежние разрезы дома снимаются, нужны новые C
@@ -197,7 +198,7 @@ def main(a=None, collect=False):
         if not rest: raise SystemExit(f'не понимаю элемент {it!r} у дома {cur}')
         if rest[0] == '/':                                                                  # стена, которую с улицы видно плохо: /азимут,доля вдоль стены,ширина,низ,высота в метрах
             sel = '~' in rest; rest = rest.replace('~', '');
-            az_, fr_, ww, zb, hg = map(float, rest[1:].split(',')); dv_ = lambda q: abs((math.degrees(math.atan2(q.n[0], q.n[1]))-az_+180) % 360-180); w = E[2] if sel and E is not None else max([q for q in walls if dv_(q) < 6] or [q for q in walls if dv_(q) < 40], key=lambda q: q.L); uc = float(np.clip(w.L*fr_, min(ww/2, w.L/2), max(w.L-ww/2, w.L/2))); q = w.o+w.t*uc; zb += new[cur].get('H', FJ.get(cur, {}).get('H', 3.)) if k == 'M' else 0
+            az_, fr_, ww, zb, hg = map(float, rest[1:].split(',')); dv_ = lambda q: abs((math.degrees(math.atan2(q.n[0], q.n[1]))-az_+180) % 360-180); w = E[2] if sel and E is not None else max([q for q in walls if dv_(q) < 6] or [q for q in walls if dv_(q) < 40], key=lambda q: q.L); ww = min(ww, w.L); uc = float(np.clip(w.L*fr_, min(ww/2, w.L/2), max(w.L-ww/2, w.L/2))); q = w.o+w.t*uc; zb += new[cur].get('H', FJ.get(cur, {}).get('H', 3.)) if k == 'M' else 0
             new[cur]['o'].append(dict(k=k, X=round(float(q[0]), 2), Y=round(float(q[1]), 2), a=round(math.degrees(math.atan2(w.n[0], w.n[1])) % 360), y=round(zb, 2), w=round(ww, 2), h=round(hg, 2), v=key, **({'c': col} if col else {}), **({'d': float(dep)} if dep else {}), **({'s': txt.replace('_', ' ')} if txt else {}))); say.append(f'  {cur} {k} на стене {az_:.0f}: {uc:.1f} из {w.L:.1f}'); continue
         p0, *more = rest.split('+'); x0, y0, x1, y1 = map(float, p0.split(',')); xs = [(x0+x1)/2]+[float(q) for q in more]; w0 = None; OFF[0] = float(dep) if dep and (k in ('W', 'bb', 't') or k == 'P' and txt == 'п') and float(dep) > .3 else 0.; k = 'b' if k == 'bb' else k
         for j, xc in enumerate(xs):
