@@ -163,7 +163,7 @@ USTYUG_LAST="Кузнецкая" ./u web строить    # выгрузка и
 | `green.json`, `shore.json`, `levees.json`, `street_notes.json`, `specials.json` | зелень, набережная, дамба, перила, сооружения | руками |
 | `ustyug_osm.json.gz`, `arcticdem_2m/`, `dem_raw.npz` | карта и высоты | исходные |
 
-Код в `game/src`: рельеф `dem.py dem2.py relief.py`, дороги `roads.py`, земля `ground.py`, дома `bldg.py`, дворы `yards.py`, увиденное на земле `obs.py`, сцена `blend.py extra.py special.py`, проверка `check.py`, рендер `shot.py`, выгрузка `web.py`, инструменты `tools/`. `src` и `v3/src` не удалять: оттуда церкви и подробные дома проспекта.
+Код в `game/src`: рельеф `dem.py dem2.py relief.py`, дороги `roads.py`, земля `ground.py`, дома `bldg.py`, подробные дома `detail.py` с `v3/src/houses*.py`, дворы `yards.py`, увиденное на земле `obs.py`, сцена `blend.py extra.py special.py`, проверка `check.py`, рендер `shot.py`, выгрузка `web.py`, инструменты `tools/` (среди них `kamera.py` место камеры и размеры, `svoi.py` вернуть чужое после `fas`). `src` и `v3/src` не удалять: оттуда церкви и подробные дома проспекта.
 
 Координаты: метры от 60.7603, 46.3034. `x = (долгота - 46.3034) * 54514.63`, `y = (широта - 60.7603) * 111425.064`. X на восток, Y на север.
 
