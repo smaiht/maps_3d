@@ -305,3 +305,149 @@ def b62(k):
 
 
 b62.abs = True
+
+
+def slope(k, P, col, mat='metal', dn=False):
+    """Скат: плоский многоугольник из точек мира (x, y, z), лицом вверх."""
+    p = [np.array(q, float) for q in P]; n = np.cross(p[1]-p[0], p[2]-p[0]); n /= np.linalg.norm(n)
+    if (n[2] < 0) != dn: p, n = p[::-1], -n
+    x = np.cross([0, 0, 1.], n); x /= np.linalg.norm(x)+1e-9; y = np.cross(n, x); raw(k, mat, p, n, col, [(float((q-p[0])@x), float((q-p[0])@y)) for q in p])
+
+
+def banner_win(f, x, y, w, h, top=.33, case='#a9afb4', cw=.13, cols=2):
+    """Окно-обманка заброшенного дома: печатное полотно в крашеном наличнике (голубой верх, серые шторы)."""
+    g = box(x-w/2, y, x+w/2, y+h); f.edges('paint', g, -.06, 0, '#8d938f', inward=True); f.prism('paint', box(x-w/2, y, x+w/2, y+h*(1-top)), -.07, -.06, '#a3aab0'); f.prism('paint', box(x-w/2, y+h*(1-top), x+w/2, y+h), -.07, -.06, '#4f8ba3')
+    fr = '#70747f'
+    for q in [i/cols for i in range(cols+1)]: c = x-w/2+w*q; f.box('paint', max(c-.03, x-w/2), min(c+.03, x+w/2), y, y+h*(1-top), -.06, -.03, fr)
+    for q in (0, .1, 1-top, 1-.03/h): f.box('paint', x-w/2, x+w/2, y+h*q, y+h*q+.045, -.06, -.03, fr)
+    for c in (x-w/2+.02, x+w/2-.02): f.box('paint', c-.025, c+.025, y, y+h, -.06, -.03, fr)
+    f.bevel('boards', box(x-w/2-cw, y-cw, x+w/2+cw, y+h+cw).difference(g), 0, .05, .012, case); f.box('boards', x-w/2-cw-.04, x+w/2+cw+.04, y+h+cw, y+h+cw+.05, 0, .1, case); return g
+
+
+def brow(f, x0, x1, y, o, col, dark, step=.62, cl=0., cr=0.):
+    """Дощатый карниз с кронштейнами под свесом: y = верх стены, o = вынос, cl и cr = сколько пройти за углы."""
+    f.wall('boards', box(x0, y-.42, x1, y-.12), dark, z=.03, step=2); f.mould('boards', [(.03, y-.14), (.1, y-.1), (.12, y), (.03, y+.02)], x0-.04, x1+.04, dark)
+    f.box('boards', x0-cl, x1+cr, y+.02, y+.1, 0, o, col, step=3); f.box('boards', x0-cl, x1+cr, y+.04, y+.24, o-.05, o, col, step=3)
+    n = max(2, int((x1-x0)/step))
+    for i in range(n+1): c = x0+(x1-x0)*i/n; f.box('boards', c-.06, c+.06, y-.12, y+.03, 0, o-.1, col)
+
+
+def b61(k):
+    """Советский 61/10, дом Ш. А. Пец: деревянный, полуподвал и бельэтаж, сквозной мезонин с фронтонами на обе стороны, за ним низкое крыло во двор.
+    Углы и окна решены вместе по семи панорамам 2025 (46.295210,60.763297; 46.295610,60.763481; 46.295407,60.762996; 46.294979,60.763187 и др.), крыша по спутнику."""
+    O = np.array([-443.19, 321.72]); th = math.radians(45.69); T = np.array([math.sin(th), math.cos(th)]); N_ = np.array([math.cos(th), -math.sin(th)]); Z = 60.62; P = lambda u, v: O+N_*u+T*v; V = lambda u, v, y: np.array([*P(u, v), Z+y])
+    LV, LF, DE, H, ML, MR, MD = 22.58, 16.61, 5.16, 5.5, 4.44, 12.2, 16.0; GN, GD, CR, RF = '#9ba78a', '#4f6b50', '#c2b195', '#8a6a5c'; o = .65
+    XF = (1.62, 3.83, 6.12, 8.36, 10.63, 12.9, 15.05); XV = (1.93, 4.33, 6.67, 8.73, 10.85, 13.0, 15.2, 17.86, 20.49)
+    def side(f, L, U, blind=(), up=(), y0=-.9):
+        q = [banner_win(f, u, .3, .9, .82, .0, cw=.12, case='#8f8a78') for u in U]+[banner_win(f, u, 2.85, .98, 1.75) for u in U if u not in blind]
+        f.wall('boards', box(0, .0, L, H), GN, q, step=.7); f.wall('brickr', box(0, y0, L, -.05), '#a08474', z=-.05, step=1.5); f.box('boards', -.03, L+.03, -.06, .04, 0, .1, '#8b8470', step=2)
+        for x0, x1 in ((0, .16), (L-.16, L)): f.box('boards', x0, x1, .04, H-.4, 0, .035, GN, step=1.5)
+        for u in blind: f.bevel('boards', box(u-.62, 2.72, u+.62, 4.75).difference(box(u-.52, 2.82, u+.52, 4.65)), 0, .035, .01, GN)
+        f.wall('boards', box(0, 1.78, L, 1.84), '#7f8c68', z=.02, step=2)
+    ff = Frame(k, P(0, 0), N_, Z); fv = Frame(k, P(0, LV), -T, Z); fs = Frame(k, P(LF, 0), T, Z); fn = Frame(k, P(DE, LV), -N_, Z)
+    # главный фасад вместе с мезонином: стена общая, без перерыва
+    q = [banner_win(ff, u, .3, .9, .82, 0, cw=.12, case='#8f8a78') for u in XF]+[banner_win(ff, u, 2.85, .98, 1.75) for u in XF]; qm = [banner_win(ff, u, 6.62, .95, 1.2) for u in (6.05, 8.33, 10.6)]
+    ff.wall('boards', box(0, 0, LF, H).union(box(ML, H, MR, 8.3)), GN, q+qm, step=.7); ff.wall('brickr', box(0, -.9, LF, -.05), '#a08474', z=-.05, step=1.5); ff.box('boards', -.03, LF+.03, -.06, .04, 0, .1, '#8b8470', step=2); ff.wall('boards', box(0, 1.78, LF, 1.84), '#7f8c68', z=.02, step=2)
+    for x0, x1 in ((0, .16), (LF-.16, LF)): ff.box('boards', x0, x1, .04, H-.4, 0, .035, GN, step=1.5)
+    ff.box('paint', 15.83, 16.17, 2.48, 3.15, 0, .03, '#e6e8e8'); ff.box('paint', 15.85, 16.15, 3.0, 3.1, .03, .035, '#b84a4a'); ff.box('zinc', 15.85, 16.4, 1.98, 2.3, 0, .03, '#8b9088'); ff.box('paint', .25, .62, 2.5, 2.85, 0, .03, '#e9ebee'); ff.text('sign', '61', .43, 2.56, .2, .035, '#24407a', maxw=.3)
+    side(fv, LV, XV, (XV[3],)); side(fs, MD, (2.05, 4.6, 7.2, 9.8, 12.4)); side(fn, DE, (2.45,)); fv.box('paint', 21.85, 22.22, 2.96, 3.38, 0, .03, '#d8cfae'); fv.box('paint', 21.66, 22.46, 2.46, 2.62, 0, .03, '#c4ccd0')
+    b1 = Frame(k, P(DE, MD), T, Z); b1.wall('boards', box(0, -.9, LV-MD, H), GN, step=1.2); b2 = Frame(k, P(LF, MD), -N_, Z); b2.wall('boards', box(0, -.9, LF-DE, H).union(box(LF-MR, H, LF-ML, 8.3)), GN, [banner_win(b2, u, 6.62, .95, 1.2) for u in (LF-6.05, LF-8.33, LF-10.6)], step=1.2)
+    m1 = Frame(k, P(ML, MD), -T, Z); m2 = Frame(k, P(MR, 0), T, Z); [g.wall('boards', box(0, 5.9, MD, 8.3), GN, step=1.2) for g in (m1, m2)]
+    for g, L in ((fv, LV), (fs, MD), (fn, DE)): brow(g, 0, L, H, o, CR, GD, cl=o, cr=o)
+    brow(ff, 0, ML, H, o, CR, GD, cl=o); brow(ff, MR, LF, H, o, CR, GD, cr=o); [brow(g, 0, MD, 8.2, .7, CR, GD, cl=.7, cr=.7) for g in (m1, m2)]
+    # нижняя крыша: скаты вокруг мезонина
+    e, t = H+.24, 7.8; c = ML+o-o
+    slope(k, [V(-o, -o, e), V(ML, -o, e), V(ML, ML, t)], RF); slope(k, [V(-o, -o, e), V(ML, ML, t), V(ML, MD, t), V(3.6, LV-2.6, 7.35), V(-o, LV-2.6, e)][:3]+[V(ML, MD, t), V(-o, MD, e)], RF)
+    ra, rb = (4.44, MD, 7.8), (3.7, LV-3.3, 7.45); slope(k, [V(-o, MD, e), V(*ra), V(*rb)], RF); slope(k, [V(-o, MD, e), V(*rb), V(-o, LV+o, e)], RF); slope(k, [V(-o, LV+o, e), V(*rb), V(DE+o, LV+o, e)], RF); slope(k, [V(DE+o, LV+o, e), V(*rb), V(*ra)], '#9a8578'); slope(k, [V(DE+o, LV+o, e), V(*ra), V(DE+o, MD, e)], '#9a8578')
+    m = LF-MR; slope(k, [V(LF+o, -o, e), V(MR, -o, e), V(MR, m, t)], RF); slope(k, [V(LF+o, -o, e), V(MR, m, t), V(MR, MD, t), V(LF+o, MD, e)], '#7a5e52'); b2.wall('boards', Polygon([(-o, H), (LF-MR, H), (LF-MR, t), (-o, e)]), GN, step=1.5)
+    # мезонин: двускатная крыша, фронтоны с полукруглым окном, полка-карниз под фронтоном
+    c, w, o2, hr = (ML+MR)/2, (MR-ML)/2, .75, 11.15; ye = 8.44
+    for s in (-1, 1): slope(k, [V(c+s*(w+o2), -.85, ye), V(c, -.85, hr), V(c, MD+.75, hr), V(c+s*(w+o2), MD+.75, ye)], RF if s < 0 else '#a07c70'); slope(k, [V(c+s*(w+o2), -.85, ye-.05), V(c, -.85, hr-.05), V(c, MD+.75, hr-.05), V(c+s*(w+o2), MD+.75, ye-.05)], '#8d7d68', 'boards', True)
+    for g, cc in ((ff, c), (b2, LF-c)):
+        a = arch(cc, 9.2, 1.05, .62, .5, 14); g.wall('boards', Polygon([(cc-w-.05, 8.3), (cc+w+.05, 8.3), (cc, 8.3+(w+.05)*.585)]), GN, [a], step=.7); g.edges('boards', a, -.25, 0, GN, inward=True); g.prism('dark', a, -.27, -.25, '#1d1c1a'); g.bevel('boards', arch(cc, 9.12, 1.3, .82, .62, 14).difference(a), 0, .05, .01, GN); [g.box('wood', cc+x-.025, cc+x+.025, 9.2, 9.75, -.2, -.15, '#3b4a3a') for x in (-.2, .2)]
+        brow(g, cc-w, cc+w, 8.2, .6, CR, GD, cl=.7, cr=.7); g.quad('metal', (cc-w-.75, 8.42, .66), (cc+w+.75, 8.42, .66), (cc+w+.75, 8.62, 0), (cc-w-.75, 8.62, 0), RF, dirt=0)
+        for s in (-1, 1): p0, p1 = (cc+s*(w+o2), ye-.02), (cc, hr-.02); g.prism('boards', Polygon([p0, p1, (p1[0], p1[1]-.26), (p0[0], p0[1]-.2)]).buffer(0), .74, .84, CR); g.quad('boards', *((( p0[0], p0[1]-.12, .84), (p1[0], p1[1]-.12, .84), (p1[0], p1[1]-.12, 0), (p0[0], p0[1]-.12, 0)) if s > 0 else ((p1[0], p1[1]-.12, .84), (p0[0], p0[1]-.12, .84), (p0[0], p0[1]-.12, 0), (p1[0], p1[1]-.12, 0))), CR, dirt=0)
+    # слуховое окно на улицу Виноградова, трубы, белая заплата
+    d = fv.sub(dx=15.25, dz=-1.75); d.wall('boards', Polygon([(-.72, 6.4), (.72, 6.4), (.72, 7.55), (0, 8.1), (-.72, 7.55)]), '#7c4038', [a := arch(0, 6.85, .92, .68, .46, 12)], step=1); d.prism('dark', a, -.2, -.18, '#2a2420'); [d.box('wood', x-.02, x+.02, 6.85, 7.5, -.12, -.08, '#7c4038') for x in (-.18, .18)]; [d.box('boards', x0, x1, 6.3, 7.55, -2.0, 0, '#7c4038', back=True) for x0, x1 in ((-.72, -.68), (.68, .72))]
+    for s in (-1, 1): r = [(s*.95, 7.42, .22), (0, 8.2, .22), (0, 8.2, -2.4), (s*.95, 7.42, -2.4)]; d.quad('metal', *(r if s > 0 else r[::-1]), '#74443c', dirt=0); d.quad('metal', *(r[::-1] if s > 0 else r), '#5b3630', dirt=0)
+    fv.quad('metal', (16.1, 6.27, -.6), (17.6, 6.0, .0), (17.6, 6.5, -1.2), (16.1, 6.75, -1.75), '#eef0f0', dirt=0)
+    for u, v, y0, y1, s in ((2.7, 17.0, 6.6, 8.6, .75), (3.6, 11.7, 7.2, 9.2, .65), (5.9, 13.6, 9.0, 11.1, .65), (6.3, 6.2, 9.4, 11.3, .55), (12.9, 14.2, 7.2, 9.4, .6)): h = Frame(k, P(u, v), N_, Z); h.box('brickr', -s/2, s/2, y0, y1-.25, -s/2, s/2, '#d2b8a8', back=True); h.box('plaster', -s/2-.06, s/2+.06, y1-.25, y1, -s/2-.06, s/2+.06, '#c9b8a8', back=True)
+    h = Frame(k, P(7.2, 4.4), N_, Z); h.tube('iron', [(0, 9.8, 0), (0, 13.0, 0)], .025, '#55504a', 5); h.tube('iron', [(-.9, 12.7, 0), (.9, 12.7, 0)], .015, '#55504a', 4)
+    # низкое ветхое крыло во двор
+    A, B, C, D = P(9.0, MD), P(9.0, 24.2), P(16.2, 24.2), P(16.2, MD); hw = 4.1
+    for a_, b_, U in ((B, A, (2.2, 5.6)), (C, B, (1.7, 5.0)), (D, C, (2.5, 5.5))):
+        g = Frame(k, a_, b_-a_, Z+.3); l = float(np.hypot(*(b_-a_))); qq = [box(u-.42, 2.1, u+.42, 3.1) for u in U]; g.wall('boards', box(0, -.8, l, hw), '#7f9075', qq, step=.9); [(g.prism('boardsv', w_, -.08, -.02, '#5a3a30'), g.bevel('boards', w_.buffer(.1, join_style=2).difference(w_), 0, .04, .01, '#6d7a63')) for w_ in qq]
+    y = hw+.35; r1, r2 = V(12.6, MD, 6.7), V(12.6, 21.8, 6.5); a_, b_, c_, d_ = V(8.4, MD, y), V(8.4, 24.8, y), V(16.8, 24.8, y), V(16.8, MD, y)
+    slope(k, [a_, b_, r2, r1], '#8a7468'); slope(k, [c_, d_, r1, r2], '#7c675c'); slope(k, [b_, c_, r2], '#8f7a68'); [slope(k, l, '#6d6256', 'boards', True) for l in ([a_-[0, 0, .05], b_-[0, 0, .05], c_-[0, 0, .05], d_-[0, 0, .05]],)]
+    p = lambda u, v: V(u, v, y+(u-8.4)*(6.7-y)/4.2+.05); slope(k, [p(8.35, 18.6), p(8.35, 23.2), p(10.9, 22.6), p(10.9, 18.6)], '#e8ecee'); g = Frame(k, P(16.2, 24.2), T, Z); g.prism('boards', Polygon([(0, -.8), (1.9, -.8), (1.9, .6), (0, 3.4)]), -.05, .0, '#7f9075'); slope(k, [V(16.7, 24.2, 3.6), V(16.7, 26.3, .75), V(9.2, 26.3, .75), V(9.2, 24.2, 3.6)], '#74695c', 'boards') if False else None
+
+
+b61.abs = True
+
+
+def b63(k):
+    """Советский 63А, магазин «Дом цветов»: низкий белёный, зелёный крутой скат к улице, пологая светлая крыша назад, входной короб из белого пластика.
+    Место решено по трём панорамам 2025 (46.295611,60.762904; 46.295407,60.762996) и спутнику."""
+    A, B = P2((-422.63, 303.41), (-410.52, 291.77)); t = (B-A)/np.hypot(*(B-A)); L = float(np.hypot(*(B-A))); Z = 60.95; f = Frame(k, A, t, Z); D = 8.4; WW, GR = '#efe6df', '#30594a'; n = f.n; H = []; hw = 3.7
+    def win(g, u):
+        a = arch(u, 1.27, 1.0, 1.42, .1, 8); window(g, u, 1.27, 1.0, 1.42, .1, 2, (.7,), frame='#f3f3f0', depth=.2, sill=None, reveal=WW, dark=1)
+        for i in range(1, 5): g.box('paint', u-.5+i*.2-.012, u-.5+i*.2+.012, 1.27, 2.62, -.06, -.04, '#f6f6f4')
+        for y in (1.55, 1.85, 2.15, 2.45): g.box('paint', u-.48, u+.48, y-.012, y+.012, -.06, -.04, '#f6f6f4')
+        g.box('zinc', u-.58, u+.58, 1.16, 1.24, 0, .1, '#8f9290'); g.box('plaster', u-.55, u+.55, .9, 1.0, 0, .07, WW); [g.box('plaster', u+s*.5-.12, u+s*.5+.12, .98, 1.1, 0, .07, WW) for s in (-1, 1)]; g.box('plaster', u-.58, u+.58, 2.86, 2.98, 0, .07, WW); return a
+    U = (1.48, 3.14, 4.85, 11.8, 13.62, 15.4); H = [win(f, u) for u in U]; f.wall('plaster', box(0, .25, L, hw), WW, H, step=.8); f.wall('plaster', box(0, -.8, L, .25), '#e3cfc4', z=.05, step=1.5)
+    for u, s in zip(U, ('ГОРШКИ, КАШПО', 'КОМНАТНЫЕ ЦВЕТЫ', 'ГРУНТЫ, УДОБРЕНИЯ', 'ШАРЫ, ОТКРЫТКИ', 'ПОДАРКИ, СУВЕНИРЫ', 'БУКЕТЫ, КОМПОЗИЦИИ')): f.box('sign', u-.78, u+.78, 3.18, 3.6, .02, .06, '#26402c'); f.text('sign', s, u, 3.28, .24, .07, '#cfd3a4', maxw=1.45)
+    # входной короб
+    x0, x1, z1, y0 = 6.5, 9.65, 1.25, -.1; g = f.sub(dz=z1); PV = '#f4f4f2'; c = (x0+x1)/2
+    ho = [box(x0+.62, 2.42, x0+1.02, 2.95), box(x0+1.15, 2.42, x1-1.05, 2.95), box(x1-.93, 2.42, x1-.6, 2.95), box(x0+.62, .95, x0+1.02, 2.3), box(x0+1.27, .95, x1-1.2, 2.2), box(x1-.93, .95, x1-.6, 2.3)]
+    g.wall('trim', box(x0, y0, x1, 3.12), PV, ho, step=1); [(g.prism('trim', w, -.06, -.04, '#59656a'), g.face('glass', w, -.035, (1, 1, 1), uv=lambda q: np.column_stack([.3+0*q[:, 0], .3+0*q[:, 1]])), g.edges('trim', w, -.05, 0, PV, inward=True)) for w in ho]; g.box('trim', x0+1.14, x0+1.2, y0+.05, 2.36, 0, .04, '#dfe1e0'); g.box('trim', x1-1.12, x1-1.06, y0+.05, 2.36, 0, .04, '#dfe1e0'); g.box('trim', x0+1.2, x1-1.12, 2.3, 2.36, 0, .04, '#dfe1e0'); g.tube('trim', [(x0+1.32, .95, .02), (x0+1.32, .95, .1), (x0+1.32, 1.3, .1), (x0+1.32, 1.3, .02)], .02, PV, 6)
+    f.box('trim', x0, x0+.05, y0, 3.1, 0, z1, PV, back=True); f.box('trim', x1-.05, x1, y0, 3.1, 0, z1, PV, back=True); f.box('trim', x0, x1, 3.05, 3.15, 0, z1+.05, PV); f.box('concrete', x0-.1, x1+.1, -.6, y0, 0, z1+.15, '#b8a392', back=True)
+    s = f.sub(dz=1.36); s.box('sign', 6.15, 9.95, 3.08, 3.76, -.04, .02, '#2f6b43'); s.text('sign', 'ДОМ', 7.4, 3.2, .42, .03, '#ffffff', maxw=1.3); s.text('sign', 'Цветов', 8.95, 3.25, .36, .03, '#c8423c', 'serif', maxw=1.7)
+    # крыша: крутой скат металлочерепицей к улице с вальмочками, пологий светлый назад
+    Q = lambda u, d, y: np.array([*(A+t*u+n*d), Z+y]); e, r = 3.52, 5.85; a0, b0, a1, b1 = Q(-.75, .8, e), Q(L+.6, .8, e), Q(.55, -.75, r), Q(L+.2, -.75, r)
+    slope(k, [a0, b0, b1, a1], GR, 'prof'); slope(k, [a0, a1, Q(-.75, -2.6, e)], GR, 'prof'); slope(k, [b0, b1, Q(L+.6, -2.2, e)], GR, 'prof'); slope(k, [a1, b1, Q(L+.5, -D-.5, 3.75), Q(-.5, -D-.5, 3.75)], '#b9c6cc', 'metal')
+    for i in range(1, 7): q = i/7; f.tube('zinc', [(-.75+1.3*q, e+(r-e)*q+.03, .8-1.55*q), (L+.6-.4*q, e+(r-e)*q+.03, .8-1.55*q)], .018, '#155a3e', 4)
+    f.tube('zinc', [(.55, r+.02, -.75), (L+.2, r+.02, -.75)], .06, '#8a4a3a', 6); slope(k, [a0, b0, Q(L+.6, 0, e+.03), Q(-.75, 0, e+.03)], '#3d5a4c', 'boards', True); f.box('zinc', -.75, L+.6, e-.06, e+.03, .78, .82, GR, step=4)
+    for (a, b, u0) in ((B, B-n*D, 0), (B-n*D, A-n*D, 0), (A-n*D, A, 0)):
+        g = Frame(k, a, b-a, Z); l = float(np.hypot(*(b-a))); ww = [win(g, u) for u in ((2.0, 5.0) if l < 10 else (2.5, 6, 11, 14.5))] if a is not A else []; up = Polygon([(0, 0), (l, 0), (l, 3.7), (0, 3.7)]); g.wall('plaster', box(0, .25, l, 3.75), WW, ww, step=1.2); g.wall('plaster', box(0, -.8, l, .25), '#e3cfc4', z=.04, step=2)
+    for a, s in ((A, -1), (B, 1)):                                                             # треугольники боков под пологим скатом
+        u = 0 if s < 0 else L; slope_ = [Q(u, -.75, r-.1), Q(u, 0, 3.7), Q(u, -D, 3.7)]; m = np.array([*(t*s), 0.]); v = slope_ if np.dot(np.cross(slope_[1]-slope_[0], slope_[2]-slope_[0]), m) > 0 else slope_[::-1]; raw(k, 'boards', v, m, '#d8d4cc', [(0, 0), (1, 2), (8, 2)])
+
+
+b63.abs = True
+
+
+def b6v(k):
+    """Виноградова 6: бревенчатый двухъярусный торец, низкая дощатая пристройка с облезшей краской, кирпичный брандмауэр, сзади серая двухэтажная часть.
+    Решено по четырём видам 2025 (46.295041,60.762206; 46.295235,60.762319; 46.294882,60.762105) и спутнику. На карте контур вдвое длиннее, чем дом."""
+    A, B = P2((-442.85, 215.23), (-452.22, 205.23)); t = (B-A)/np.hypot(*(B-A)); Z = 60.68; f = Frame(k, A, t, Z); n = f.n; L = 13.7; M = 3.86; Q = lambda u, d, y: np.array([*(A+t*u-n*d), Z+y]); LG, BD, OR, WF_ = '#8a7a6a', '#6e6963', '#a8714a', '#e9ebe9'; D = 6.8
+    def win(g, x, y, w, h, s=.42, c=.15):
+        q = box(x-w/2, y, x+w/2, y+h); window(g, x, y, w, h, 0, 1, (), frame='#f4f5f4', depth=.1, sill=None, reveal='#d8dad8'); g.box('trim', x-w/2+w*s-.05, x-w/2+w*s+.05, y, y+h, -.08, -.02, '#f4f5f4')
+        g.bevel('trim', box(x-w/2-c, y-c, x+w/2+c, y+h+c).difference(q), 0, .05, .012, WF_); g.box('zinc', x-w/2-c, x+w/2+c, y-c-.05, y-c+.02, 0, .12, '#cfd2d0'); return q
+    # сруб в два яруса
+    q0 = win(f, 1.97, .8, 1.5, 1.5); f.wall('logs', box(0, -.2, M, 3.1), LG, [q0], step=.7); q1 = win(f, 2.05, 3.95, 1.3, 1.3); f.wall('boardsv', box(0, 3.1, M, 5.45), BD, [q1], step=.8); f.wall('boards', Polygon([(-.3, 5.42), (M+.3, 5.42), (M/2, 6.75)]), '#b9b3a2', step=.7); f.box('boards', -.1, M+.1, 3.04, 3.14, 0, .12, '#7a6a58'); f.box('boards', -.1, M+.1, 5.36, 5.48, 0, .12, '#77706a'); f.wall('brickr', box(0, -.9, M, -.2), '#9a6a58', z=-.03)
+    f.box('sign', .12, .72, 2.05, 2.22, .02, .05, '#2f62a8'); f.text('sign', 'ул. Виноградова 6', .42, 2.1, .06, .055, '#f2f5fa', maxw=.52)
+    for x in (.0, M): f.box('wood', x-.1, x+.1, -.2, 3.05, -.1, .1, '#6f5f50', step=.4)
+    g = Frame(k, A-n*D, n, Z); qs = [win(g, 2.2, .8, 1.1, 1.3), win(g, 4.8, .8, 1.1, 1.3)]; g.wall('logs', box(0, -.2, D, 3.1), LG, qs, step=.8); g.wall('boardsv', box(0, 3.1, D, 5.45), OR, step=1); g.wall('brickr', box(0, -.9, D, -.2), '#9a6a58', z=-.03)
+    g = Frame(k, A+t*M, -n, Z); g.wall('boardsv', box(0, 2.9, D, 5.45), OR, step=.8); g.box('zinc', -.1, 4.0, 3.0, 3.06, 0, .2, '#a9b0b4') if False else None
+    c, hr, o = M/2, 6.8, .45
+    for s in (-1, 1): e = [Q(c+s*(M/2+o), -.45, 5.32), Q(c, -.45, hr), Q(c, D, hr), Q(c+s*(M/2+o), D, 5.32)]; slope(k, e, '#aab4b8', 'prof'); slope(k, [p-[0, 0, .05] for p in e], '#8f8778', 'boards', True); f.prism('boards', Polygon([(c+s*(M/2+o), 5.3), (c, hr-.02), (c, hr-.2), (c+s*(M/2+o), 5.12)]).buffer(0), .4, .46, '#a9a398')
+    for u0, u1, d0, d1, y0, y1 in ((M-.6, M+3.0, 5.2, 9.0, 4.2, 5.35),):                          # второй мезонин дальше от улицы, рыжая доска
+        g = Frame(k, Q(u0, d0, 0)[:2], t, Z); g.wall('boardsv', Polygon([(0, 3.4), (u1-u0, 3.4), (u1-u0, 4.95), (0, 5.6)]), OR, step=1); slope(k, [Q(u0-.3, d0-.4, 5.75), Q(u1+.4, d0-.4, 4.95), Q(u1+.4, d1, 4.95), Q(u0-.3, d1, 5.75)], '#aab4b8', 'prof'); g = Frame(k, Q(u1, d0, 0)[:2], -n, Z); g.wall('boardsv', box(0, 3.0, d1-d0, 4.95), OR, step=1.5)
+    # низкая пристройка: доска с остатками краски, снизу серая
+    PE = 13.08; q = [win(f, u, .95, 1.5, 1.35) for u in (5.1, 8.32, 11.5)]; f.wall('boards', box(M, 1.35, PE, 3.05), '#cba892', q, step=.7); f.wall('boards', box(M, -.6, PE, 1.35), '#a09488', q, step=.7); f.box('boards', M, PE, 2.98, 3.16, 0, .06, '#9a4a34', step=2); f.box('boards', M, M+.14, -.3, 3.0, 0, .05, '#c8a888'); f.box('boards', PE-.12, PE, -.3, 3.0, 0, .05, '#b99a82')
+    hb = [Q(M-.05, -.45, 3.2), Q(PE+.05, -.45, 3.2), Q(PE+.05, 3.4, 5.02), Q(M-.05, 3.4, 5.02)]; slope(k, hb, '#c4cdd2', 'prof'); slope(k, [p-[0, 0, .05] for p in hb], '#cfc6b4', 'boards', True); f.box('boards', M-.05, PE+.05, 3.04, 3.2, .42, .47, '#d9d4c8', step=3); slope(k, [Q(M, D+.3, 3.1), Q(PE+.05, D+.3, 3.1), Q(PE+.05, 3.4, 5.02), Q(M, 3.4, 5.02)], '#b4bec4', 'prof')
+    slope(k, [Q(M-.05, -.5, 3.3), Q(M+.5, -.5, 3.27), Q(M+.5, 3.3, 5.05), Q(M-.05, 3.3, 5.25)], '#b9c1c5', 'metal'); g = Frame(k, Q(M, D, 0)[:2]+t*(PE-M), -t, Z); g.wall('boards', box(0, -.6, PE-M, 3.1), '#a09488', step=1.5)
+    # брандмауэр
+    g = Frame(k, B, -n, Z); w = Polygon([(0, -.8), (D, -.8), (D, 3.2), (3.4, 5.1), (0, 3.35)]); g.wall('brickr', w, '#bd8470', step=.6); f.box('brickr', PE, L, -.8, 3.3, -.3, .02, '#b47c68', step=.5); g2 = Frame(k, B-t*.62, -n, Z); [k_ for k_ in ()]
+    g.sweep('zinc', [(.06, -.02), (.06, .1), (-.66, .1), (-.66, -.02)], [(-.12, 3.27), (3.4, 5.12), (D+.12, 3.2)], '#a8b4bc')
+    # серая часть сзади
+    u1, d0, d1, dr = 12.7, 4.6, 10.6, 9.1; g = Frame(k, Q(u1, d0, 0)[:2], -n, Z); y = lambda d: 4.95+(d-4.2)*(5.95-4.95)/(dr-4.2); GY = '#b5b2a8'; q = [win(g, 7.55-d0, 3.4, .95, 1.05, .5, .06), win(g, 7.4-d0, .95, .55, .9, .5, .06)]
+    g.wall('plaster', Polygon([(0, -.6), (d1-d0, -.6), (d1-d0, 4.35), (dr-d0, 5.9), (0, y(d0)-.05)]), GY, q, step=.8)
+    for yy in (1.2, 2.45, 3.7): g.box('trim', 0, d1-d0, yy, yy+.02, 0, .008, '#9a978d')
+    LB = 9.2; g = Frame(k, Q(u1, d1, 0)[:2], -t, Z); g.wall('plaster', box(0, -.6, LB, 4.35), GY, [win(g, u, y_, 1.0, 1.1, .5, .06) for u in (2.5, 6.2) for y_ in (.95, 3.0)], step=1.2); g = Frame(k, Q(u1-LB, d1, 0)[:2], n, Z); g.wall('plaster', Polygon([(0, -.6), (d1-d0, -.6), (d1-d0, 4.9), (d1-dr, 5.9), (0, 4.35)]), GY, step=1.2)
+    slope(k, [Q(u1+.4, 4.0, y(4.0)), Q(u1+.4, dr, 6.0), Q(u1-LB, dr, 6.0), Q(u1-LB, 4.0, y(4.0))], '#b9c3c8', 'prof'); r = [Q(u1+.4, dr, 6.0), Q(u1+.4, d1+.5, 4.0), Q(u1-LB, d1+.5, 4.0), Q(u1-LB, dr, 6.0)]; slope(k, r, '#b0bac0', 'prof'); slope(k, [p-[0, 0, .06] for p in r], '#7a4a36', 'boards', True); g = Frame(k, Q(u1+.4, d0, 0)[:2], -n, Z); g.prism('boards', Polygon([(dr-d0, 6.0), (d1+.5-d0, 4.0), (d1+.5-d0, 3.8), (dr-d0, 5.8), (0, y(d0)-.2), (0, y(d0))]).buffer(0), -.03, .02, '#8a5a44')
+    g = Frame(k, Q(u1+1.5, 8.7, 0)[:2], -n, Z); g.wall('plaster', box(0, -.6, 2.6, 2.4), GY, [win(g, .75, .95, .5, 1.1, .5, .05), d_ := box(1.55, .0, 2.35, 2.0)], step=.8); g.prism('boardsv', d_, -.06, 0, '#7a4a30'); g = Frame(k, Q(u1, 8.7, 0)[:2], t, Z); g.wall('plaster', box(0, -.6, 1.5, 2.4), GY, step=1); g = Frame(k, Q(u1+1.5, 11.3, 0)[:2], -t, Z); g.wall('plaster', box(0, -.6, 1.5, 2.4), GY, step=1); slope(k, [Q(u1, 8.4, 2.75), Q(u1+1.8, 8.4, 2.42), Q(u1+1.8, 11.6, 2.42), Q(u1, 11.6, 2.75)], '#6b4a3c', 'metal')
+    g = Frame(k, Q(6.3, 4.5, 0)[:2], t, Z); g.box('brickw', -.32, .32, 4.0, 5.9, -.32, .32, '#d6cbbb', back=True); g.box('brickr', -.36, .36, 5.9, 6.25, -.36, .36, '#b08a78', back=True)
+
+
+b6v.abs = True
