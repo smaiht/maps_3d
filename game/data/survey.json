@@ -21219,5 +21219,29 @@
 "n": "0",
 "tr": "0",
 "kar": "0"
+},
+"376081991": {
+"fl": 2,
+"mat": "plaster",
+"wall": "#dcc79c",
+"roof": "#6d6d72",
+"kind": "house",
+"shape": "gable",
+"pitch": ".6",
+"ov": ".4",
+"case": "none",
+"dr": "0"
+},
+"752992225": {
+"fl": 1,
+"mat": "boards",
+"wall": "#7a6855",
+"roof": "s",
+"kind": "house",
+"shape": "gable",
+"pitch": ".3",
+"ov": ".35",
+"case": "none",
+"dr": "0"
 }
 }
