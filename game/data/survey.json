@@ -898,8 +898,19 @@
 "96052045": {
 "fl": 1,
 "mat": "plaster",
-"wall": "#efece2",
-"roof": "g"
+"wall": "#ecebe6",
+"roof": "#6a6c70",
+"kind": "shop",
+"shape": "flat",
+"case": "trim",
+"cc": "#e6e4dc",
+"cw": ".26",
+"frame": "#c8c8c4",
+"ph": ".1",
+"kar": "0",
+"dr": "0",
+"n": "0",
+"tr": "0"
 },
 "96051976": {
 "fl": 2,
@@ -20960,5 +20971,23 @@
 "dr": "0",
 "n": "0",
 "tr": "0"
+},
+"96051950": {
+"fl": 2,
+"mat": "boards",
+"wall": "#6e302c",
+"roof": "s",
+"kind": "town",
+"shape": "hip",
+"pitch": ".55",
+"ov": ".6",
+"case": "wood",
+"cc": "#d8cdb8",
+"cw": ".12",
+"frame": "#ece6d8",
+"ph": ".4",
+"pl": "#6a6660",
+"kar": "0",
+"dr": "0"
 }
 }
