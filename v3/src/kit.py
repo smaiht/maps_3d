@@ -232,7 +232,7 @@ class Frame:
         p = np.asarray(pts, float); d = np.gradient(p, axis=0); d /= np.linalg.norm(d, axis=1)[:, None]+1e-9; m = len(p); r = np.broadcast_to(r, m)
         ref = np.array([0, 0, 1.]) if abs(d[0, 2]) < .8 else np.array([1., 0, 0]); u = np.cross(d, ref); u /= np.linalg.norm(u, axis=1)[:, None]+1e-9; v = np.cross(d, u)
         an = np.linspace(0, 2*math.pi, seg+1); N = u[:, None]*np.cos(an)[None, :, None]+v[:, None]*np.sin(an)[None, :, None]; L = p[:, None]+N*r[:, None, None]
-        a = seg+1; i = (np.arange(m-1)[:, None]*a+np.arange(seg)).ravel(); I = np.concatenate([np.column_stack([i, i+a+1, i+1]), np.column_stack([i, i+a, i+a+1])])
+        a = seg+1; i = (np.arange(m-1)[:, None]*a+np.arange(seg)).ravel(); I = np.concatenate([np.column_stack([i, i+1, i+a+1]), np.column_stack([i, i+a+1, i+a])])
         cu = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))])
         s.raw(mat, L, N, I, col, np.stack([np.tile(an*r.mean(), (m, 1)), np.repeat(cu[:, None], a, 1)], 2), dirt=0)
 

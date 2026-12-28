@@ -157,12 +157,12 @@ for k, (x, y, z, a, wd, sd) in enumerate(PO):
     for j in js[:2]:
         e = shapely.ops.nearest_points(B[j]['g'], q)[0]; dd = e.distance(q)
         if 4 < dd < 30: DR.append((k, e.x, e.y, B[j]['z']+(3.3 if H_[B[j]['id']]['kind'] == 'house' else 5.)))
-LA, L1 = [], []                                                                                  # кованые фонари набережной, со стороны домов
+LA, L1 = [], []                                                                                  # кованые фонари набережной, со стороны домов; у домов 51-54 стоят столбы из houses4.lamp
 for w in W:
     if 'абереж' in w['name'] and w['s'] == 'asphalt' and np.hypot(*w['p'].mean(0)) < 900:
         l = LineString(X[w['i']])
         one_ = w['id'] == 798808282
-        for s in np.arange(8, l.length-4, 21. if one_ else 28.): a, b = l.interpolate(s-.5), l.interpolate(s+.5); t = np.array([b.x-a.x, b.y-a.y]); n = np.array([-t[1], t[0]])/np.hypot(*t); p = np.array([a.x, a.y]); n = n if N['river'].distance(Point(*(p+n*5))) > N['river'].distance(Point(*(p-n*5))) else -n; p = p+n*(w['w']/2+.9); (L1 if one_ else LA).append((*p, float(G(*p)), math.atan2(t[1], t[0])))
+        for s in np.arange(8, l.length-4, 21. if one_ else 28.): a, b = l.interpolate(s-.5), l.interpolate(s+.5); t = np.array([b.x-a.x, b.y-a.y]); n = np.array([-t[1], t[0]])/np.hypot(*t); p = np.array([a.x, a.y]); n = n if N['river'].distance(Point(*(p+n*5))) > N['river'].distance(Point(*(p-n*5))) else -n; p = p+n*(w['w']/2+.9); -484 < p[0] < -378 and 70 < p[1] < 145 or (L1 if one_ else LA).append((*p, float(G(*p)), math.atan2(t[1], t[0])))
 say('отводов', len(DR), 'фонарей', len(LA), 'столбов', len(PO), 'пролётов', len(WI)); GH = []; bb2 = blds.buffer(1.8); shapely.prepare(bb2); rr2 = roads.buffer(4.5); shapely.prepare(rr2); wt2 = water.buffer(6); shapely.prepare(wt2)          # теплицы за домами
 for c, q, b in zip(C, rad, priv):
     if r.random() > .42: continue
