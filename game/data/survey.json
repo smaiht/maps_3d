@@ -21168,5 +21168,39 @@
 "h1": "4.1",
 "kb": "4.05",
 "dr": "0"
+},
+"167953483": {
+"fl": 3,
+"mat": "plaster",
+"wall": "#ecd2a2",
+"roof": "g",
+"kind": "big",
+"shape": "hip",
+"pitch": ".34",
+"ov": ".6",
+"case": "none",
+"frame": "#f4f4f2",
+"ph": ".5",
+"pl": "#5a6478",
+"kar": "0",
+"dr": "0",
+"sw": "#f6f3ec",
+"fr": "224"
+},
+"167953485": {
+"fl": 2,
+"mat": "plaster",
+"wall": "#f3efe2",
+"roof": "g",
+"kind": "town",
+"shape": "hip",
+"pitch": ".3",
+"ov": ".35",
+"case": "none",
+"frame": "#eceae4",
+"ph": ".35",
+"pl": "#d8d2c2",
+"kar": "0",
+"dr": "0"
 }
 }

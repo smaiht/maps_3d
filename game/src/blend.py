@@ -202,7 +202,7 @@ def houses():
     for key, q in DT.items():
         if key in ('trees', 'tufts'): continue
         q['name'] = {'b95': 'Советский проспект 95', 'b68': 'Советский проспект 68'}.get(q['name'], q['name'])
-        if key in ('trees', 'tufts') or not inr(q['o'][0], q['o'][1], 60): continue
+        if key in ('trees', 'tufts') or not (inr(q['o'][0], q['o'][1], 60) or key == 'street' and any(inr(*p, 5) for p in np.concatenate([a[1][::50, :2] for a in q['parts']])+q['o'][:2])): continue      # улица длинная: без неё в куске остаётся дыра
         V, L, mi, U, C_, N_, ms = [], [], [], [], [], [], []; o = 0
         for m, P, Nn, Uv, Cc, I in q['parts']: V.append(P); L.append(I.ravel()+o); mi.append(np.full(len(I), len(ms))); U.append(Uv[I.ravel()]); C_.append(Cc[I.ravel()]); N_.append(Nn); ms.append(MATD(m)); o += len(P)
         V, L, mi, U, C_, N_ = map(np.concatenate, (V, L, mi, U, C_, N_)); C_ = np.column_stack([np.clip(C_[:, :3], 0, 1), np.ones(len(C_))]); nm = f"Дом {q['name']} #{key} подробно" if isinstance(key, int) else q['name']; me = mesh(nm, V, L, np.full(len(mi), 3), mi, ms, uv=U, col=C_, nor=N_, smooth=True); ob = obj(nm, me, cd, tuple(q['o'])); ob['адрес'] = q['name']; ob['осмотрен'] = True; isinstance(key, int) and ob.__setitem__('osm', str(key))

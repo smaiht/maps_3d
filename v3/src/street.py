@@ -26,8 +26,10 @@ FOOT = [Polygon([to(*p) for p in rings(bc.area_of(e))[0]]) for e in json.load(op
 walk0 = unary_union([walk0, *[g.buffer(1.4, join_style=2) for g in FOOT]])                      # отмостка вокруг домов
 PATCH = unary_union([walk0, road.buffer(.3)]).buffer(5, join_style=2).buffer(-5, join_style=2)          # без щелей между тротуаром и отмосткой
 PATCH = unary_union([Polygon(p.exterior) if all(Polygon(i).area < 60 for i in p.interiors) else p for p in polys(PATCH)])
+PATCH = PATCH.intersection(box(-219.5, -500, 1000, 500)); PATCH = PATCH if PATCH.geom_type == 'MultiPolygon' else unary_union([PATCH])      # до бордюра Октябрьского переулка: дальше на снимке асфальт, а плитка лежала поперёк проезжей части
 beds = [box(.8, 3.45, 30.6, 5.05), box(73.4, 13.95, 114.2, 15.85), W2.bed]
 grass = unary_union([W2.grass, box(23.4, 13.95, 46.2, 15.9), box(89.75, -46, 91.0, -1.5), box(95.7, -46, 97.3, -4), box(122.6, 14.4, 168, 60)])
+grass = grass.difference(Polygon([to(*q) for q in ((-157.6, 50.0), (-152.8, 45.3), (-164.8, 34.0), (-169.6, 38.6))]).buffer(.01))      # плитка от тротуара к дверям дома 87
 POLES = [*W2.POLES, (-25, 3.4), (9.6, 3.1), (40.3, 3.55), (70.4, 3.6), (93.0, 1.9), (119, 3.4), (146, 3.4)]
 LAMPS = [*W2.LAMPS, (6.0, 14.5), (44.6, 14.75), (75.2, 16.3), (115.4, 14.6)]
 
@@ -196,7 +198,7 @@ def build(k, osm, H=lambda x, y: 0*np.asarray(x)):
     ground(f, 'pavers', W, SB, '#ffffff', 1.5)
     # красноватая полоса плитки вдоль бордюра и у домов
     for g in (box(31.5, 2.2, 88, 2.75), box(23.4, 17.55, 113, 18.1)): ground(f, 'pavers', g.difference(road), SB+.006, '#e0b3a5', 2.0)
-    ground(f, 'grass', grass.difference(road), SB+.01, '#f4f2ea', 2.0)
+    ground(f, 'grass', grass.difference(road).intersection(P), SB+.01, '#f4f2ea', 2.0)
     for b in beds: ground(f, 'soil', b, SB+.02, '#ffffff', 1.2)
     ground(f, 'pavers', box(121.2, 14.0, 168, 60).difference(grass), SB, '#ffffff', 2)
     for p in polys(road):

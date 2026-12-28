@@ -313,37 +313,66 @@ def apron(f, x, y, w, col=WH):
     f.bevel('plasterw', Polygon([(x-w/2, y), (x+w/2, y), (x+w/2, y+.42), (x+w*.27, y+.42), (x+w*.27, y+.62), (x-w*.27, y+.62), (x-w*.27, y+.42), (x-w/2, y+.42)]), 0, .05, .015, col)
 
 
+def lace89(f, x, low, up, dl=4, du=3, y0=.72, y1=4.22):
+    """Одна ось дома 89: нижнее окно в рамке с сандриком, фартук, верхнее окно с лучковым или арочным наличником. low, up: окно w, глухая ниша b, ничего ''. Возвращает проёмы."""
+    H = []; W = 'plasterw'
+    if low:
+        o = box(x-.56, y0, x+.56, y0+1.47); f.bevel(W, box(x-.8, y0-.2, x+.8, y0+1.62).difference(o), 0, .07, .02, WH); f.mould(W, [(.05, y0+1.62), (.1, y0+1.65), (.1, y0+1.8), (.18, y0+1.85), (.18, y0+1.91), (0, y0+1.94)], x-.86, x+.86, WH)
+        if low == 'w': H.append(window(f, x, y0, 1.12, 1.47, 0, 2, (.34,), frame='#eceae3', depth=.2, sill=None, dark=dl, reveal=WH))
+    apron(f, x, y0+2.16, 1.55)
+    if up == 'a':
+        w = 1.06; h = 2.42; y = y1; H.append(window(f, x, y, w, h, w/2, 2, (.42,), frame='#eceae3', depth=.2, sill=None, reveal=WH, dark=du)); cy = y+h-w/2
+        f.sweep(W, [(0, .12), (.06, .12), (.06, 0), (0, 0)][::-1], arc_path(x, y, w, h, w/2, 16)[::-1], WH); f.sweep(W, [(0, .36), (.12, .36), (.15, .42), (0, .45)][::-1], arc_path(x, cy-.05, w, w/2+.05, w/2, 18)[::-1], WH)
+        for q in range(15): t = math.radians(5+170*q/14); r0, r1 = w/2+.15, w/2+.32; f.prism(W, Polygon([(x+r0*math.cos(t-.055), cy+r0*math.sin(t-.055)), (x+r1*math.cos(t-.055), cy+r1*math.sin(t-.055)), (x+r1*math.cos(t+.055), cy+r1*math.sin(t+.055)), (x+r0*math.cos(t+.055), cy+r0*math.sin(t+.055))]), 0, .09, WH)
+        for sd in (-1, 1):
+            c = x+sd*(w/2+.26); f.lathe(W, [(.1, 0), (.1, .08), (.07, .12), (.085, .2), (.08, .62), (.105, .67), (.105, .75), (.08, .79), (.075, cy-y-.35), (.1, cy-y-.3), (.13, cy-y-.18), (.13, cy-y-.06)], c, .07, WH, 10, half=True, y=y); f.box(W, c-.16, c+.16, cy-.1, cy+.04, 0, .24, WH); f.bevel(W, box(c-.12, y-.38, c+.12, y-.02), 0, .14, .03, WH)
+        f.box(W, x-.86, x+.86, y-.15, y-.05, 0, .17, WH)
+    elif up:
+        w = 1.08; h = 2.0; y = y1; o = arch(x, y, w, h, .16); f.bevel(W, arch(x, y-.1, w+.4, h+.26, .18).difference(o), 0, .08, .02, WH); f.sweep(W, [(0, .02), (.16, .02), (.18, .1), (0, .14)][::-1], [(x-.84, y+h+.06), (x-.55, y+h+.16), (x, y+h+.26), (x+.55, y+h+.16), (x+.84, y+h+.06)][::-1], WH)
+        if up == 'w': H.append(window(f, x, y, w, h, .16, 2, (.36,), frame='#eceae3', depth=.2, sill=None, reveal=WH, dark=du))
+        for sd in (-1, 1): c = x+sd*.68; [f.bevel(W, box(c-.08, y+u, c+.08, y+u+v), 0, .12, .025, WH) for u, v in ((.05, .5), (.72, .42), (h-.62, .5))]; f.prism(W, Polygon([(c-.1, y-.1), (c+.1, y-.1), (c+.08, y-.3), (c, y-.42), (c-.08, y-.3)]), 0, .13, WH)
+        f.bevel(W, Polygon([(x-.6, y-.1), (x+.6, y-.1), (x+.55, y-.22), *[(x+.36*q+.12*math.cos(t), y-.22-.08*math.sin(t)) for q in (1, 0, -1) for t in np.linspace(0, math.pi, 6)], (x-.55, y-.22)]).buffer(0), 0, .06, .012, WH)
+    return H
+
+
+def belt89(f, x0, x1, e):
+    """Карниз дома 89: две тяги, белый фриз, сухарики, вынос, лампы."""
+    f.mould('plasterw', [(0, e-1.18), (.1, e-1.16), (.12, e-1.08), (.05, e-1.04), (0, e-1.03)], x0, x1, WH); f.mould('plasterw', [(0, e-.86), (.12, e-.84), (.14, e-.75), (.05, e-.72)], x0, x1, WH); f.wall('plasterw', box(x0, e-.75, x1, e-.3), WH, z=.05, step=1); row(f, x0, x1, e-.5, .13, .15, .13, .2, WH, 'plasterw', .05)
+    f.mould('plasterw', [(.05, e-.36), (.22, e-.34), (.24, e-.27), (.34, e-.17), (.44, e-.05), (.46, e+.02), (0, e+.04)], x0, x1, WH); f.box('metal', x0-.1, x1+.1, e+.04, e+.1, -.2, .58, '#9aa1a4', step=2)
+    for x in np.arange(x0+1.2, x1, 2.5): f.box('trim', x-.09, x+.09, e-.86, e-.64, .05, .3, '#cfcabd', back=True)
+
+
 def b89(k):
-    E = edges(167953485); j = facing(E, Q.NO)[0]; a, b = E[j]; L = float(np.hypot(*(b-a))); f = Frame(k, a, b-a, SB-.04); e = 9.0; H = []; Y = '#f3dd97'; X = np.array([2.35, 4.95, 7.5, 9.7, 11.9, 14.4, 17.0])*L/19.35
-    for i, x in enumerate(X):
-        H.append(window(f, x, 1.05, 1.12, 1.85, 0, 2, (.34,), frame='#eceae3', depth=.2, sill=None, dark=(4, 7, 4, 3, 4, 7, 4)[i], reveal=WH)); o = box(x-.56, 1.05, x+.56, 2.9); f.bevel('plasterw', box(x-.82, .84, x+.82, 3.12).difference(o), 0, .07, .02, WH); f.mould('plasterw', [(.05, 3.12), (.1, 3.16), (.1, 3.4), (.18, 3.46), (.18, 3.54), (0, 3.58)], x-.86, x+.86, WH); apron(f, x, 3.78, 1.55)
-        if 2 <= i <= 4:
-            w = 1.08; h = 2.35; y = 5.05; H.append(window(f, x, y, w, h, w/2, 2, (.36,), frame='#eceae3', depth=.2, sill=None, reveal=WH, dark=(5, 1, 0)[i-2])); cy = y+h-w/2
-            f.sweep('plasterw', [(0, .12), (.06, .12), (.06, 0), (0, 0)][::-1], arc_path(x, y, w, h, w/2, 16)[::-1], WH); f.sweep('plasterw', [(0, .38), (.12, .38), (.15, .46), (0, .5)][::-1], arc_path(x, cy-.05, w, w/2+.05, w/2, 18)[::-1], WH)
-            for q in range(15): t = math.radians(5+170*q/14); r0, r1 = w/2+.16, w/2+.34; f.prism('plasterw', Polygon([(x+r0*math.cos(t-.055), cy+r0*math.sin(t-.055)), (x+r1*math.cos(t-.055), cy+r1*math.sin(t-.055)), (x+r1*math.cos(t+.055), cy+r1*math.sin(t+.055)), (x+r0*math.cos(t+.055), cy+r0*math.sin(t+.055))]), 0, .09, WH)
-            for sd in (-1, 1):
-                c = x+sd*(w/2+.26); f.lathe('plasterw', [(.1, 0), (.1, .08), (.07, .12), (.085, .2), (.08, .75), (.105, .8), (.105, .88), (.08, .92), (.075, cy-y-.35), (.1, cy-y-.3), (.13, cy-y-.18), (.13, cy-y-.06)], c, .07, WH, 10, half=True, y=y); f.box('plasterw', c-.16, c+.16, cy-.1, cy+.04, 0, .24, WH); f.bevel('plasterw', box(c-.12, y-.42, c+.12, y-.02), 0, .14, .03, WH)
-        else:
-            w = 1.1; h = 1.98; y = 5.05; H.append(window(f, x, y, w, h, .16, 2, (.34,), frame='#eceae3', depth=.2, sill=None, reveal=WH, dark=(3, 5, 0, 0, 0, 1, 7)[i])); f.bevel('plasterw', arch(x, y-.1, w+.4, h+.3, .18).difference(arch(x, y, w, h, .16)), 0, .08, .02, WH); f.sweep('plasterw', [(0, .02), (.16, .02), (.18, .1), (0, .14)][::-1], [(x-.84, y+h+.06), (x-.55, y+h+.16), (x, y+h+.26), (x+.55, y+h+.16), (x+.84, y+h+.06)][::-1], WH)
-            for sd in (-1, 1): c = x+sd*.68; [f.bevel('plasterw', box(c-.08, y+u, c+.08, y+u+v), 0, .12, .025, WH) for u, v in ((.05, .5), (.72, .42), (h-.62, .5))]; f.prism('plasterw', Polygon([(c-.1, y-.1), (c+.1, y-.1), (c+.08, y-.3), (c, y-.42), (c-.08, y-.3)]), 0, .13, WH)
-            f.bevel('plasterw', Polygon([(x-.6, y-.1), (x+.6, y-.1), (x+.55, y-.22), *[(x+.36*q+.12*math.cos(t), y-.22-.08*math.sin(t)) for q in (1, 0, -1) for t in np.linspace(0, math.pi, 6)], (x-.55, y-.22)]).buffer(0), 0, .06, .012, WH)
-        f.box('plasterw', x-.86, x+.86, 4.9, 5.0, 0, .17, WH)
-    f.wall('brickp', box(0, .55, L, e-1.0), Y, H, step=.55, ys=(3.6, 4.6)); f.wall('peel', box(0, -.5, L, .55), '#f0ede3', z=.08, step=.7); f.quad('plaster', (0, .55, .08), (L, .55, .08), (L, .62, 0), (0, .62, 0), WH)
-    f.box('plasterw', 0, L, e-1.62, e-1.5, 0, .1, WH, step=1.5); f.box('plasterw', 0, L, e-1.3, e-1.18, 0, .12, WH, step=1.5); f.wall('plasterw', box(0, e-1.18, L, e-.3), WH, z=.05, step=1); row(f, 0, L, e-.72, .13, .17, .13, .2, WH, 'plasterw', .05); f.mould('plasterw', [(.05, e-.5), (.22, e-.48), (.24, e-.36), (.36, e-.24), (.46, e-.06), (.48, e+.02), (0, e+.04)], 0, L, WH); f.box('metal', -.1, L+.1, e+.04, e+.11, -.2, .6, '#9aa1a4', step=2)
-    for x in np.arange(1.2, L, 2.5): f.box('trim', x-.09, x+.09, e-1.12, e-.9, .05, .3, '#cfcabd', back=True)
-    for x0, x1 in ((.1, 6.55), (L-6.55, L-.1)):                                                 # фронтоны
-        c = (x0+x1)/2; h = 1.45; tp = Polygon([(x0+.35, e+.12), (x1-.35, e+.12), (c, e+h-.12)]); f.prism('brickp', tp, -.4, .1, Y); m = tp.buffer(-.22, join_style=2)
+    """Дом Смолиных. Размеры в метрах решены 28.12.2026 по панораме 2025 (46.300695,60.760452): семь осей с равными окнами, контур по спутнику из game/data/outlines.json."""
+    P = np.array(json.load(open(_ROOT+'/game/data/outlines.json'))['167953485']['p']); E = [(a, b) for a, b in zip(P, np.roll(P, -1, 0))]
+    if sum(a[0]*b[1]-b[0]*a[1] for a, b in E) < 0: P = P[::-1]; E = [(a, b) for a, b in zip(P, np.roll(P, -1, 0))]
+    j = facing(E, Q.NO)[0]; a, b = E[j]; L = float(np.hypot(*(b-a))); f = Frame(k, a, b-a, 0); e = 8.05; H = []; Y = '#f4ecca'; YL = '#ebcf8a'; X = np.array([1.97, 4.31, 6.63, 8.9, 11.1, 13.23, 15.4])*L/17.3
+    for i, x in enumerate(X): H += lace89(f, x, 'w', 'a' if 2 <= i <= 4 else 'w', (4, 7, 4, 3, 4, 7, 4)[i], (3, 5, 5, 1, 0, 1, 7)[i])
+    f.wall('brickp', box(0, .32, L, e-.7), Y, H, step=.55, ys=(3.0, 3.8)); f.wall('peel', box(0, -.6, L, .32), '#f0ede3', z=.08, step=.7); f.quad('plaster', (0, .32, .08), (L, .32, .08), (L, .38, 0), (0, .38, 0), WH); belt89(f, 0, L, e)
+    for x0, x1 in ((.0, 5.8), (L-5.8, L)):                                                      # фронтоны
+        c = (x0+x1)/2; h = 1.35; tp = Polygon([(x0+.35, e+.12), (x1-.35, e+.12), (c, e+h-.12)]); f.prism('brickp', tp, -.4, .1, Y)
         for p, q in (((x0-.1, e+.1), (c, e+h+.05)), ((c, e+h+.05), (x1+.1, e+.1))):
             d = np.subtract(q, p); ln = np.hypot(*d); n = np.array([-d[1], d[0]])/ln; f.prism('plasterw', Polygon([p, q, tuple(np.subtract(q, n*.3)), tuple(np.subtract(p, n*.3))]), -.4, .3, WH); f.prism('plasterw', Polygon([p, q, tuple(np.subtract(q, n*.12)), tuple(np.subtract(p, n*.12))]), .3, .5, WH)
             for t in np.arange(.12, .95, .3/ln*1.0): s_ = np.add(p, d*t)-n*.3; f.prism('plasterw', Polygon([tuple(s_), tuple(s_+d/ln*.13), tuple(s_+d/ln*.13-n*.13), tuple(s_-n*.13)]), .1, .22, WH)
             f.quad('metal', (p[0], p[1]+.02, .56), (q[0], q[1]+.02, .56), (q[0], q[1]+.02, -4.5), (p[0], p[1]+.02, -4.5), '#aeb4b6', uv=[(0, 0), (ln, 0), (ln, 5), (0, 5)], dirt=0)
-    c = X[3]; f.slab('plasterw', box(c-1.75, e+.1, c+1.75, e+.95), -.5, .12, WH, .6); row(f, c-1.75, c+1.75, e+.62, .12, .15, .13, .22, WH, 'plasterw', .12); f.mould('plasterw', [(.12, e+.82), (.28, e+.86), (.34, e+1.0), (.36, e+1.08), (-.5, e+1.1)], c-1.85, c+1.85, WH); f.box('metal', c-1.95, c+1.95, e+1.08, e+1.14, -.6, .42, '#9aa1a4')
-    f.tube('zinc', [(6.25, 7.6, .1), (6.3, 3.7, .1)], .04, '#cbb27c', 6); plate(f, L-1.05, 3.0, .56, .5, .02, '#f1f1ee', '89', '#3a4f8f', 'pt'); f.box('sign', L-1.33, L-.77, 1.95, 2.9, .02, .04, '#c9ccca'); f.box('sign', L-1.12, L-.98, 2.12, 2.26, .04, .045, '#33363a')
-    hip(f, 0, L, 36, e+.1, 3.0, .4, 'metal', '#aeb4b6', 0, run=9.6) if False else None
-    E2 = E; shell(k, E2, {j}, e-.3, 'brickp', '#eddb9c', '#ded8c8', .55, 1.8, (1.1, 1.85, (1.05, 5.05), '#eceae3', 3.1)); D = 36.9; h = 3.2; y = e+.1; o = .4; X0, X1, Z0, Z1 = -o, L+o, 0.1, -D-o; c = L/2; r = L/2+o
+    c = X[3]-.2; f.slab('plasterw', box(c-1.6, e+.1, c+1.6, e+.8), -.5, .12, WH, .6); row(f, c-1.6, c+1.6, e+.5, .12, .13, .13, .22, WH, 'plasterw', .12); f.mould('plasterw', [(.12, e+.68), (.28, e+.72), (.34, e+.84), (.36, e+.92), (-.5, e+.94)], c-1.7, c+1.7, WH); f.box('metal', c-1.8, c+1.8, e+.92, e+.98, -.6, .42, '#9aa1a4')
+    f.box('zinc', 5.45, 5.54, 2.55, 6.9, .04, .13, '#e3cf98'); plate(f, L-.6, 2.3, .42, .38, .02, '#f1f1ee', '89', '#3a4f8f', 'pt'); f.box('sign', L-.86, L-.4, 1.45, 2.15, .02, .04, '#e4e6e4'); f.box('sign', L-.7, L-.56, 1.62, 1.76, .04, .045, '#33363a')
+    f.box('sign', .42, .56, 4.05, 5.7, .15, .85, '#e9c48c', back=True); f.box('sign', .41, .57, 4.02, 5.73, .85, .9, '#f2f0ea', back=True); [f.tube('iron', [(.49, y, 0), (.49, y, .2)], .02, '#3a3a3a', 5) for y in (4.3, 5.4)]      # вывеска ателье поперёк стены
+    g = Frame(k, np.array(a)+f.t*.41, f.n, 0); g.text('sign', 'АТЕЛЬЕ', .5, 4.75, .15, .008, '#a4462c', 'pt', maxw=.6); g = Frame(k, np.array(a)+f.t*.57+f.n*1.0, -f.n, 0); g.text('sign', 'АТЕЛЬЕ', .5, 4.75, .15, .008, '#a4462c', 'pt', maxw=.6)
+    # стена к дому 87: пять жёлтых осей с той же лепниной, дальше белая часть
+    i = min(range(4), key=lambda q: np.hypot(*(np.array(E[q][1])-a)) if q != j else 9e9); a1, b1 = E[i]; M = float(np.hypot(*(b1-a1))); g = Frame(k, a1, b1-a1, 0); H = []; S = lambda v: M-v; cut = S(13.4)
+    for v, lo, up in ((11.5, '', 'w'), (9.05, 'w', 'w'), (6.7, 'b', 'b'), (4.4, 'w', 'w'), (2.1, 'b', 'w')): H += lace89(g, S(v), lo, up, 4, 3)
+    x = S(11.5); H.append(box(x-.5, -.1, x+.5, 2.0)); g.edges('plaster', box(x-.5, -.1, x+.5, 2.0), -.2, 0, WH, inward=True); g.prism('zinc', box(x-.5, -.1, x+.5, 2.0), -.2, -.12, '#e6e8e8'); [g.box('zinc', x-.4, x+.4, y, y+.7, -.12, -.1, '#dadddd') for y in (.2, 1.1)]
+    g.quad('metal', (x-.9, 2.5, .95), (x+.9, 2.5, .95), (x+.9, 2.95, 0), (x-.9, 2.95, 0), '#3b3f45'); g.quad('metal', (x+.9, 2.48, .95), (x-.9, 2.48, .95), (x-.9, 2.93, 0), (x+.9, 2.93, 0), '#3b3f45'); [g.tube('iron', [(x+q, 1.75, .02), (x+q, 2.1, .5), (x+q, 2.48, .9)], .02, '#2c2f33', 5) for q in (-.8, .8)]
+    HW = []; [HW.append(window(g, S(v), y, 1.12, h, 0, 2, (.33,), frame='#e2e2dc', depth=.15, sill='#c9cccd')) for v in np.arange(15.4, M-1, 2.55) for y, h in ((.75, 1.9), (4.35, 2.0))]
+    for v in np.arange(15.4, 29, 2.55): [g.box('iron', S(v)-.55, S(v)+.55, y, y+.03, .02, .05, '#c4c8c8') for y in np.arange(.8, 2.6, .2)]; [g.box('iron', S(v)+q-.012, S(v)+q+.012, .75, 2.65, .02, .05, '#c4c8c8') for q in (-.5, -.25, 0, .25, .5)]
+    for v, y in ((16.6, 4.9), (16.6, 3.9), (18.9, 3.5)): g.box('trim', S(v)-.42, S(v)+.42, y, y+.62, .15, .5, '#e4e4de', back=True); g.prism('dark', ellipse(S(v)-.1, y+.31, .24, .24), .5, .505, '#2c3032')
+    g.wall('brickp', box(cut, .32, M, e-.7), YL, H, step=.55, ys=(3.0, 3.8)); g.wall('plaster', box(0, .32, cut, e-.7), '#f1eee4', HW, step=.8); g.box('plaster', cut-.8, cut, .32, e-.75, 0, .08, '#f1eee4'); g.wall('peel', box(0, -.6, M, .32), '#b9b3a2', [box(x-.5, -.6, x+.5, .32)], z=.06, step=.8); belt89(g, 0, M, e)
+    shell(k, E, {j, i}, e, 'plaster', '#f1ecdc', '#d9d2c0', .35, 1.8, (1.1, 1.8, (.8, 4.3), '#eceae3', 3.1)); D = M; h = 3.0; y = e+.1; o = .5; X0, X1, Z0, Z1 = -o, L+o, 0.4, -D-o; c = L/2; r = L/2+o
     U = '#b4babc'; f.raw('metal', [(X0, y, Z0), (X1, y, Z0), (c, y+h, Z0-r)], [np.array([0, r, h])/math.hypot(r, h)]*3, [[0, 1, 2]], U, uv=[(0, 0), (L, 0), (c, 10)], dirt=0); f.raw('metal', [(X1, y, Z1), (X0, y, Z1), (c, y+h, Z1+r)], [np.array([0, r, -h])/math.hypot(r, h)]*3, [[0, 1, 2]], U, uv=[(0, 0), (L, 0), (c, 10)], dirt=0)
     f.quad('metal', (X0, y, Z1), (X0, y, Z0), (c, y+h, Z0-r), (c, y+h, Z1+r), U, uv=[(0, 0), (37, 0), (27, 10), (10, 10)], dirt=0); f.quad('metal', (X1, y, Z0), (X1, y, Z1), (c, y+h, Z1+r), (c, y+h, Z0-r), U, uv=[(0, 0), (37, 0), (27, 10), (10, 10)], dirt=0)
-    for x, z in ((4, -9), (13.5, -11), (15.5, -20)): chim(f, x, z, e+1.4, e+3.9)
+    for x, z in ((13.5, -11), (15.0, -20)): chim(f, x, z, e+.9, e+3.0)
+    f.box('zinc', 1.7, 2.5, e+.4, e+2.0, -9.4, -8.6, '#b9c0c4', back=True); f.lathe('zinc', [(.3, 0), (.3, .35), (.42, .36), (.42, .8), (0, .81)], 2.1, -9.0, '#a9b0b4', 14, y=e+2.0); f.tube('iron', [(3.6, e+1, -9), (3.6, e+5.2, -9)], .03, '#4a4e50', 5); [f.tube('iron', [(3.6-w, y_, -9), (3.6+w, y_, -9)], .015, '#4a4e50', 4) for w, y_ in ((.7, e+5.0), (.5, e+4.6), (.8, e+4.2))]
 
 
 def b68(k):

@@ -496,6 +496,7 @@ def build(b, ctx):
         m = Point(*(w.o+w.t*w.L/2+w.n*3+c0)); j = ctx['st'].nearest(m); dd = ctx['st'].geometries[j].distance(m)-.3*w.L
         if best is None or dd < best[0]: best = (dd, k)
     front = best[1] if best else 0
+    if 'fr' in sv: front = min((k for k, w in enumerate(WS) if w.L > 3), key=lambda k: abs((math.degrees(math.atan2(*WS[k].n[:2]))-float(sv['fr'])+180) % 360-180))      # fr=224: лицевая стена та, что глядит на этот азимут
     if 'gd' in sv: ROT[0] = False; par = abs(float(mrr(body)[1] @ WS[front].n)) > .7; ROT[0] = par != (str(sv['gd']) == '1')      # gd=1 фронтон на улицу, gd=0 конёк вдоль улицы
     if 'ga' in sv: ROT[0] = False; g_ = math.radians(float(sv['ga'])); ROT[0] = abs(float(mrr(body)[1] @ np.array([math.sin(g_), math.cos(g_)]))) < .7      # ga=48 фронтон глядит на азимут 48, для угловых домов
     fc = ctx['FAC'].get(ky, {}); MS = {}; H = float(fc.get('H', H))
