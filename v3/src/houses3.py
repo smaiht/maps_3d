@@ -451,3 +451,56 @@ def b6v(k):
 
 
 b6v.abs = True
+
+
+def b4v(k):
+    """Виноградова 4: бирюзовый деревянный дом с мезонином под фронтоном, резными наличниками и крыльцом на точёных столбах.
+    Решено по четырём видам 2025 (46.294713,60.761992; 46.294882,60.762105; 46.294550,60.761877; 46.295041,60.762206) и спутнику."""
+    A = np.array([-453.59, 189.94]); th = math.radians(215.9); t = np.array([math.sin(th), math.cos(th)]); Z = 61.22; f = Frame(k, A, t, Z); n = f.n; L, D, H = 26.88, 13.8, 7.35; Q = lambda u, d, y: np.array([*(A+t*u-n*d), Z+y]); W, TR, RF = '#bfd0cc', '#e2ddcb', '#c3ccd0'; U = (1.95, 5.5, 9.1, 12.32, 16.3, 20.3, 24.3); GL = '#e9e9e4'
+    def win(g, x, y, w=1.2, h=1.85, leaf_=0):
+        q = window(g, x, y, w, h, 0, 2, (.36,), frame=GL if leaf_ else '#8b8478', depth=.1, sill=None, reveal=TR, dark=1); hw = w/2
+        for s in (-1, 1): g.bevel('trim', Polygon([(x+s*hw, y-.12), (x+s*(hw+.2), y-.12), (x+s*(hw+.2), y-.3), (x+s*(hw+.13), y-.42), (x+s*(hw+.06), y-.3), (x+s*hw, y-.2)]).buffer(0).union(box(min(x+s*hw, x+s*(hw+.2)), y-.12, max(x+s*hw, x+s*(hw+.2)), y+h)), 0, .05, .012, TR)
+        g.bevel('trim', box(x-hw-.2, y+h, x+hw+.2, y+h+.2), 0, .06, .012, TR); g.box('trim', x-hw-.27, x+hw+.27, y+h+.2, y+h+.26, 0, .13, TR); g.prism('trim', Polygon([(x-.3, y+h+.26), (x+.3, y+h+.26), (x, y+h+.36)]), 0, .05, TR); g.box('trim', x-hw, x+hw, y-.12, y, 0, .07, TR); return q
+    def side(g, l, q, garland=True):
+        g.wall('boards', box(0, .1, l, H), W, q, step=.7); g.wall('concrete', box(0, -1.2, l, .1), '#5a5754', z=-.08, step=2); g.box('boards', -.03, l+.03, .02, .14, 0, .09, '#7d8f8c', step=2)
+        g.box('boards', 0, l, H-.02, H+.38, 0, .04, TR, step=2); g.mould('boards', [(.04, H-.06), (.1, H), (.1, H+.08), (.04, H+.1)], 0, l, TR); g.box('boards', -.6, l+.6, H+.36, H+.42, 0, .6, '#d9d4c4', step=3); g.box('boards', -.6, l+.6, H+.38, H+.52, .56, .61, '#d3cdbb', step=3)
+        for x0, x1 in ((0, .32), (l-.32, l)):
+            g.box('boards', x0, x1, .14, H, 0, .05, TR, step=1.5); c = (x0+x1)/2
+            for y in (2.0, 5.6): g.bevel('trim', Polygon([(c-.1, y), (c, y-.55), (c+.1, y), (c, y+.55)]), .05, .075, .012, W)
+        if garland: g.tube('wire', [(x, 3.95-.08*abs(math.sin(x*1.1)), .1) for x in np.arange(.3, l-.2, .5)], .012, '#6b6f6e', 4)
+    q = [win(f, u, 4.87) for u in U]+[win(f, u, 1.36, 1.25, 1.8, 1) for i, u in enumerate(U) if i != 3]; dr = box(11.62, .3, 12.98, 2.72); side(f, L, q+[dr])
+    f.edges('trim', dr, -.12, 0, TR, inward=True); f.prism('boardsv', dr, -.16, -.1, '#8c4b2c'); f.box('boardsv', 12.28, 12.32, .3, 2.6, -.1, -.07, '#6b3620')
+    for c in (11.95, 12.65):
+        for y in (.5, 1.25, 1.95): f.bevel('boardsv', box(c-.24, y, c+.24, y+.58), -.1, -.07, .02, '#97532f')
+    f.box('trim', 11.48, 11.62, .3, 2.86, 0, .05, TR); f.box('trim', 12.98, 13.12, .3, 2.86, 0, .05, TR); f.box('trim', 11.48, 13.12, 2.72, 2.88, 0, .05, TR)
+    f.box('sign', 9.42, 10.28, 2.3, 2.85, .02, .05, '#cdbf8e'); [f.text('sign', s_, 9.85, y, .08, .055, '#3a3426', maxw=.76) for s_, y in (('ОАО «ВЕЛИКОУСТЮГСКИЙ', 2.66), ('ЛЕСОПЕРЕРАБАТЫВАЮЩИЙ', 2.53), ('КОМБИНАТ»', 2.4))]; f.box('trim', 18.34, 18.46, .1, H, .08, .19, '#b4c0c2')
+    # торец к дому 6 и остальные стены
+    g = Frame(k, A-n*D, n, Z); q = [win(g, u, y, 1.2, h, i) for u in (3.45, 7.25, 10.9) for i, (y, h) in enumerate(((4.87, 1.85), (1.36, 1.8)))]; side(g, D, q); g.box('zinc', 5.95, 6.45, 2.0, 7.2, .25, .7, '#b9bfc2', back=True); g.box('zinc', 5.8, 6.35, 7.2, 10.2, .55, 1.0, '#b9bfc2', back=True); g.box('iron', 5.6, 6.8, 1.88, 1.96, 0, .8, '#5f6466', back=True); ac(g, 7.75, 5.0); g.tube('trim', [(.6, 3.9, .14), (D-.1, 3.9, .14), (D-.1, .3, .14)], .035, '#c9a63c', 6); g.text('sign', '4', D-1.1, 3.05, .3, .05, '#3f6d86', maxw=.3)
+    g = Frame(k, A+t*L, -n, Z); q = [win(g, u, y, 1.2, h, i) for u in (2.9, 6.55, 10.35) for i, (y, h) in enumerate(((4.87, 1.85), (1.36, 1.8)))]; side(g, D, q, False); ac(g, 1.2, 5.6); g = Frame(k, A+t*L-n*D, -t, Z); q = [win(g, u, y, 1.2, h, i) for u in U for i, (y, h) in enumerate(((4.87, 1.85), (1.36, 1.8)))]; side(g, L, q, False)
+    roof(k, (A, A+t*L, A+t*L-n*D, A-n*D), Z+H+.5, 3.45, .62, RF, (1, 1), 'metal')
+    # мезонин над серединой главного фасада: полукруглое окно веером, фронтон с полкой
+    x0, x1, c, dm = 9.98, 14.9, 12.42, .75; g = f.sub(dz=-dm); a = arch(c, 8.72, 1.95, .98, .92, 20); g.wall('boards', Polygon([(x0, 7.9), (x1, 7.9), (x1, 9.95), (x0, 9.95)]), W, [a], step=.7); window(g, c, 8.72, 1.95, .98, .92, 2, (), frame=TR, depth=.12, sill=None, reveal=TR, dark=1, fan=True)
+    for q_ in (.35, .7, math.pi-.7, math.pi-.35): g.tube('trim', [(c+.36*math.cos(q_), 8.74+.36*math.sin(q_), -.08), (c+.95*math.cos(q_), 8.74+.9*math.sin(q_), -.08)], .028, TR, 5)
+    g.sweep('trim', [(0, 0), (.06, 0), (.06, .13), (0, .13)][::-1], arc_path(c, 8.72, 1.95, .98, .92, 20)[::-1], TR); g.box('trim', c-1.15, c+1.15, 8.6, 8.72, 0, .07, TR)
+    for xa, xb in ((x0, x0+.12), (x1-.12, x1)): g.box('boards', xa, xb, 7.9, 9.95, 0, .04, TR)
+    for s, x in ((-1, x0), (1, x1)): h = Frame(k, *((A+t*x0-n*7.4)[:2], n) if s < 0 else ((A+t*x1-n*dm)[:2], -n), Z); h.wall('boards', box(0, 7.9, 7.4-dm, 9.95), W, step=1.5)
+    o, hw, ya, ye = .42, (x1-x0)/2, 11.62, 9.92; g.box('boards', x0-o, x1+o, 9.78, 9.95, 0, .42, '#d9d4c4', step=2); g.quad('metal', (x0-o, 9.97, .44), (x1+o, 9.97, .44), (x1+o, 10.22, 0), (x0-o, 10.22, 0), RF, dirt=0); g.wall('boards', Polygon([(x0+.1, 10.1), (x1-.1, 10.1), (c, 11.5)]), W, step=.7)
+    for s in (-1, 1):
+        r = [Q(c+s*(hw+o), dm-.45, ye), Q(c, dm-.45, ya), Q(c, 7.6, ya), Q(c+s*(hw+o), 7.6, ye)]; slope(k, r, RF); slope(k, [p-[0, 0, .05] for p in r], '#d9d4c4', 'boards', True); g.prism('boards', Polygon([(c+s*(hw+o), ye), (c, ya), (c, ya-.2), (c+s*(hw+o), ye-.16)]).buffer(0), .4, .47, TR)
+    for x, d, y in ((c, 1.2, 11.5), (18.3, 5.0, 10.6)): h = Frame(k, Q(x, d, 0)[:2], t, Z); h.tube('iron', [(0, y, 0), (0, y+1.9, 0)], .022, '#4a4d4f', 5); [h.tube('iron', [(0, y+.8, 0), (s*.6, y-.1, .2)], .01, '#4a4d4f', 4) for s in (-1, 1)]
+    h = Frame(k, Q(2.0, 7.6, 0)[:2], n, Z); h.wall('boards', Polygon([(-1.5, 8.6), (1.5, 8.6), (1.5, 9.2), (0, 9.95), (-1.5, 9.2)]), W, step=1); h.box('trim', -.5, .5, 8.75, 9.35, 0, .05, TR); [h.box('boards', -.44, .44, y, y+.05, .05, .08, '#8f9a98') for y in np.arange(8.8, 9.3, .1)]
+    for s in (-1, 1): r = [Q(1.7, 7.6-s*1.8, 9.1), Q(1.7, 7.6, 10.02), Q(5.2, 7.6, 10.02), Q(5.2, 7.6-s*1.8, 9.1)]; slope(k, r, RF)
+    # крыльцо
+    p0, p1, z1, yf, c = 10.45, 13.9, 2.1, .3, 12.2; P = f; P.box('boards', p0, p1, yf-.06, yf, 0, z1, '#9a5a44', back=True)
+    for a_, b_ in ((p0, 11.35), (13.0, p1)): P.box('boardsv', a_, b_, -.7, yf-.06, 0, z1, '#8d3f2e', back=True); P.box('trim', a_, b_, yf+.95, yf+1.02, z1-.1, z1-.02, TR); P.box('trim', a_, b_, yf+.06, yf+.12, z1-.1, z1-.02, TR); [baluster(P, x, yf+.12, .83, z1-.06, '#d7e2e2', 'trim') for x in np.arange(a_+.14, b_-.08, .13)]
+    for x in (p0+.06, p1-.06): P.box('trim', x-.04, x+.04, yf+.95, yf+1.02, .1, z1, TR, back=True); [P.box('trim', x-.025, x+.025, yf, yf+.95, z, z+.05, '#d7e2e2', back=True) for z in np.arange(.2, z1-.1, .14)]
+    for i in range(4): P.box('boards', 11.35, 13.0, -.7, yf-.06-.17*(i+1)+.17, 0, z1-.55+.26*i, '#96503e', back=True)
+    for x in (p0+.08, 11.4, 12.95, p1-.08): P.lathe('trim', [(.085, yf), (.085, yf+1.0), (.05, yf+1.05), (.09, yf+1.25), (.055, yf+1.45), (.1, yf+1.65), (.055, yf+1.85), (.09, yf+2.05), (.055, yf+2.25), (.09, yf+2.5), (.09, 3.35)], x, z1-.1, TR, 10)
+    for x in (p0+.08, p1-.08): P.lathe('trim', [(.08, yf), (.08, 3.35)], x, .15, TR, 8)
+    P.box('trim', p0-.05, p1+.05, 3.2, 3.42, z1-.2, z1, TR, back=True); P.box('trim', p0, p0+.12, 3.2, 3.42, 0, z1, TR, back=True); P.box('trim', p1-.12, p1, 3.2, 3.42, 0, z1, TR, back=True); g = P.sub(dz=z1); xe, yt = 2.2, 4.72; g.wall('boardsv', Polygon([(c-xe+.15, 3.42), (c+xe-.15, 3.42), (c, yt-.1)]), W, step=.8)
+    for s in (-1, 1): r = [Q(c+s*xe, -z1-.3, 3.42), Q(c, -z1-.3, yt), Q(c, .05, yt), Q(c+s*xe, .05, 3.42)]; slope(k, r, RF); slope(k, [p-[0, 0, .05] for p in r], '#d9d4c4', 'boards', True); g.prism('boards', Polygon([(c+s*xe, 3.44), (c, yt+.02), (c, yt-.14), (c+s*xe, 3.3)]).buffer(0), .26, .32, '#d8c9a8')
+    for a_ in range(6): q_ = a_*math.pi/3+math.pi/6; g.tube('wire', [(c, 3.95, .03), (c+.36*math.cos(q_), 3.95+.36*math.sin(q_), .03)], .012, '#8d9a9c', 4)
+    P.box('boards', 10.25, 14.1, -.6, .16, z1, 4.6, '#b07468', back=True); P.box('boards', 10.25, 14.1, -.6, -.16, 4.6, 8.0, '#b07468', back=True)
+
+
+b4v.abs = True

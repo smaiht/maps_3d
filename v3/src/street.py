@@ -186,7 +186,7 @@ NEAR = {  # id: этажи, стена, крыша, материал стены,
     973265671: (1, '#efece4', '#ffffff', 'plaster', 'metal', False), 973265669: (2, '#e2bd6d', '#ffffff', 'plaster', 'metalred', False),
     167953478: (1, '#b9694f', '#d9a59c', 'boards', 'metalred', False), 167953486: (1, '#b9694f', '#d9a59c', 'boards', 'metalred', False), 167953472: (2, '#e4d8c2', '#ffffff', 'plaster', 'metalred', False), 167953506: (1, '#b0a08c', '#7c8286', 'boards', 'metal', False),
     190017335: (1, '#b98a6c', '#c99a90', 'boards', 'metalred', False), 190017347: (1, '#b39678', '#c99a90', 'boards', 'metalred', False), 973265670: (1, '#d8cbb4', '#ffffff', 'plaster', 'metal', False), 167953481: (2, '#a9705a', '#c99a90', 'boards', 'metalred', False), 167953508: (2, '#e9dfcf', '#ffffff', 'plaster', 'metalred', False), 978533132: (1, '#d5b98a', '#ffffff', 'boards', 'metalred', False), 190017293: (1, '#d8cbb4', '#ffffff', 'plaster', 'metalred', False)}
-OWN = [2566030, 167953479, 167953480, 190017339, 190017294, 96051983, 96052035, 96052019, 96051985, 96052026, *H2.IDS]
+OWN = [2566030, 167953479, 167953480, 190017339, 190017294, 96051983, 96052035, 96052019, 96051985, 96052026, 96052034, *H2.IDS]
 
 
 def build(k, osm, H=lambda x, y: 0*np.asarray(x)):
