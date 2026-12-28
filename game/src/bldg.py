@@ -169,6 +169,8 @@ def measured(M, w, H, ops, mat, col, st, r, lod, z0=0., low=None):
     if st.get('karn') and not lod:                                                       # над окнами верхнего этажа щит и полка на выносе, под окном филёнка
         for x, o in ops:
             e, k_ = o['y']+o['h'], st.get('cw', .14)+.06; a, b = x-o['w']/2-k_, x+o['w']/2+k_
+            if o['k'] == 'a' and st['karn'] == 2 and not (low and o['y'] < low[0]-.2) and e+.5 < H:      # karn=2: полка на кронштейнах над арками верхнего этажа
+                k_ = .34; a, b = max(.05, x-o['w']/2-k_), min(w.L-.05, x+o['w']/2+k_); [M.box('paint', w.o, w.t, w.n, *q, st['cc']) for q in ((a-.04, b+.04, e+.36, e+.5, 0, .2), (a, b, e+.26, e+.36, 0, .13), (a, a+.17, e-.2, e+.26, 0, .13), (b-.17, b, e-.2, e+.26, 0, .13))]; continue
             if o['k'] != 'w' or low and o['y'] < low[0]-.2 or e+1.05 > H: continue
             [M.box('paint', w.o, w.t, w.n, a-q, b+q, e+z_, e+z1_, 0, d_, st['cc']) for q, z_, z1_, d_ in ((0, .2, .72, .05), (.05, .72, .82, .13), (.1, .82, .92, .21))]; M.box('paint', w.o, w.t, w.n, a+.12, b-.12, e+.36, e+.6, .05, .075, tuple(.93*v for v in st['cc']))
             if (o['y']-(low[0] if low else 0)) > .5: M.box('paint', w.o, w.t, w.n, a, b, max(o['y']-.95, low[0] if low else 0), o['y']-.13, 0, .05, st['cc'])
@@ -229,9 +231,10 @@ def measured(M, w, H, ops, mat, col, st, r, lod, z0=0., low=None):
             for (a0, b0), (a1, b1) in zip(T, T[1:]): M.face('seam' if b0 != b1 and a0 != a1 else 'paint', (P(a0, b0, q1), P(a0, b0, q0-.25), P(a1, b1, q0-.25), P(a1, b1, q1)), (.8, .82, .84) if a0 != a1 else c)
         elif k == 'U':                                                                     # барабан с куполом: рамка от верха купола до низа барабана, ^отступ центра внутрь дома
             R_, d = ww/2, -o.get('d', 3.); c = C(o, col); sq = .2 if str(o.get('s', '')) == '-' else .95; zc = y+h-R_*sq; G = lambda t, q, z: P(x+R_*q*math.cos(t), z, d+R_*q*math.sin(t)); n_ = 20 if not lod else 10; an = np.linspace(0, 2*math.pi, n_+1); lat = np.linspace(0, math.pi/2, 6 if not lod else 4)
+            cd = rgb('#'+str(o['s'])) if len(str(o.get('s', ''))) == 6 else (.8, .84, .88)      # U#барабан=цвет_купола
             for t0_, t1_ in zip(an, an[1:]):
                 M.face('plaster', (G(t1_, 1, y), G(t0_, 1, y), G(t0_, 1, zc), G(t1_, 1, zc)), c); M.face('paint', (G(t1_, 1.08, zc-.25), G(t0_, 1.08, zc-.25), G(t0_, 1.08, zc), G(t1_, 1.08, zc)), c); M.face('paint', (G(t1_, 1.08, zc), G(t0_, 1.08, zc), G(t0_, 1, zc), G(t1_, 1, zc)), c); M.face('paint', (G(t0_, 1.08, zc-.25), G(t1_, 1.08, zc-.25), G(t1_, 1, zc-.25), G(t0_, 1, zc-.25)), c)
-                for a, b in zip(lat, lat[1:]): q0, q1, h0, h1 = math.cos(a), math.cos(b), zc+R_*sq*math.sin(a), zc+R_*sq*math.sin(b); M.face('seam', (G(t1_, q0, h0), G(t0_, q0, h0), G(t0_, q1, h1), G(t1_, q1, h1)) if q1 > 1e-6 else (G(t1_, q0, h0), G(t0_, q0, h0), G(t0_, 0, h1)), (.8, .84, .88))
+                for a, b in zip(lat, lat[1:]): q0, q1, h0, h1 = math.cos(a), math.cos(b), zc+R_*sq*math.sin(a), zc+R_*sq*math.sin(b); M.face('seam', (G(t1_, q0, h0), G(t0_, q0, h0), G(t0_, q1, h1), G(t1_, q1, h1)) if q1 > 1e-6 else (G(t1_, q0, h0), G(t0_, q0, h0), G(t0_, 0, h1)), cd)
         elif k == 'I': d = o.get('d', .3); q = min(ww, .3)/2; c = C(o, (.42, .38, .34)); M.box('paint', w.o, w.t, w.n, x-q, x+q, y, y+h*.55, d-q, d+q, c, back=True); M.box('paint', w.o, w.t, w.n, x-q*.5, x+q*.5, y+h*.55, y+h, d-q*.5, d+q*.5, c, back=True)      # шпиль, флагшток
         elif k == 's' and str(o.get('s', '')) == 'о':                                       # козырёк или маркиза четвертью купола: s#цвет=о^вынос, рамка по ширине и высоте купола
             d = o.get('d', .8); c = C(o, (.2, .3, .28)); G = lambda t, a: P(x+ww/2*math.cos(a)*math.cos(t), y+h*math.sin(a), d*math.cos(a)*math.sin(t)); an = np.linspace(0, math.pi, 13 if not lod else 7); lat = np.linspace(0, math.pi/2, 6 if not lod else 4); c1 = tuple(min(1., q*1.25+.05) for q in c)
@@ -338,7 +341,7 @@ def skeleton(p, n=56):
             k = min(range(len(E)), key=lambda i: abs((a-E[i][0])@E[i][2]-d)+abs((b-E[i][0])@E[i][2]-d)+9*(1-(b-a)@E[i][1]/l)); o[k].append((a, b))
         return o
     live = [[([a], [b]) for a, b in q] for q in own(prev, 0.)]                             # цепочка: левый и правый край ската снизу вверх
-    done = lambda i, L, R, top=(): got[i].append(Polygon([*L, *top, *R[::-1]][::-1]))
+    done = lambda i, L, R, top=(): got[i].append(Polygon([*L, *top, *R[::-1]][::-1])) if len({tuple(np.round(q, 3)) for q in [*L, *top, *R]}) > 2 else None
     for d in ds[1:]:
         B = own(segs(p.buffer(-d, join_style=2, mitre_limit=40)), d)
         for i, (a0, t, nn) in enumerate(E):
@@ -466,7 +469,7 @@ def build(b, ctx):
         if 'pl' in sv: st['pc'] = rgb('#'+sv['pl'].strip('#'))
         if 'rust' in sv: st['mc'] = wcol                                                   # стена мезонина цвета дома, фронтон белый
         if 'mg' in sv: st['mg'] = float(sv['mg'])                                          # высота щипца домиков на крыше в долях их ширины
-        if 'karn' in sv: st['karn'] = 1                                                    # полка и щит над окнами верхнего этажа
+        if 'karn' in sv: st['karn'] = int(sv['karn'])                                                    # полка и щит над окнами верхнего этажа
         if 'av' in sv: st['av'] = float(sv['av'])                                          # ширина белой обводки у окон с аркой
         if 'ov' in sv: ov = float(sv['ov'])
         if 'cw' in sv: st['cw'] = float(sv['cw'])                                          # ширина обрамления окна
