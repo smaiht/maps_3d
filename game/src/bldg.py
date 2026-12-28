@@ -118,17 +118,46 @@ def gable(M, p, z, pitch, mat, col, wmat, wcol, o=.45, win=None, r=None, lod=0, 
     return h
 
 
+def mez(o):
+    """Середины окон мезонина с арками от его середины."""
+    n = int(str(o.get('s', '')).replace('a', '').rstrip('-') or 0) or max(1, int(round(o['w']/1.75))); k = min(o['w']/n, 2.2); return [k*(j-(n-1)/2) for j in range(n)]
+
+
+def arch(M, w, x0, x1, y0, y1, st, mat, col, lod=0):
+    """Верх проёма дугой: углы закрыты стеной, вокруг белая обводка."""
+    P = lambda x, z, d=0.: (*(w.o+w.t*x+w.n*d), z); c, R_ = (x0+x1)/2, (x1-x0)/2; ri = min(R_, (y1-y0)*.4); T = [(math.cos(t), math.sin(t)) for t in np.linspace(0, math.pi, 9 if not lod else 5)]; d = -st['depth']; kw = st.get('av') or .16; c_ = st.get('cc', (.95, .94, .92)); at = lambda q, k=0.: (c+(R_+k)*q[0], y1-ri+(ri+k)*q[1])
+    for p, q in zip(T, T[1:]):
+        (a0, b0), (a1, b1), (e0, f0), (e1, f1) = at(p), at(q), at(p, kw), at(q, kw); M.face(mat, (P(x1 if p[0]+q[0] > 0 else x0, y1), P(a1, b1), P(a0, b0)), col); M.face('paint', (P(a0, b0), P(a1, b1), P(a1, b1, d), P(a0, b0, d)), (.86, .85, .82))
+        if not lod: M.face('paint', (P(a0, b0, .06), P(e0, f0, .06), P(e1, f1, .06), P(a1, b1, .06)), c_); M.face('paint', (P(e0, f0, .06), P(e0, f0), P(e1, f1), P(e1, f1, .06)), c_)
+    if not lod: [M.box('paint', w.o, w.t, w.n, a, b, y0-.05, y1-ri, 0, .06, c_) for a, b in ((x0-kw, x0), (x1, x1+kw))]
+
+
 def measured(M, w, H, ops, mat, col, st, r, lod, z0=0., low=None):
     """Стена с проёмами по обмеру панорамы (data/facades.json, пишет tools/fas.py). ops: (x вдоль стены, запись)."""
     hole = []; C = lambda o, d: rgb(o['c']) if 'c' in o else d
     for x, o in ops:
         if o['k'] in 'wWane' and not (o['k'] == 'W' and o.get('d', 0) > .3): hole.append((max(.03, x-o['w']/2), min(w.L-.03, x+o['w']/2), max(z0+.05, o['y']), min(H-.05, o['y']+o['h'])))
+    hole += [(x+j-.5, x+j+.5, o['y']+.1, H) for x, o in ops if o['k'] == 'M' and o['w'] >= 2.8 and 'a' in str(o.get('s', '')) and o["y"] < H-.1 for j in mez(o)]      # окна мезонина начинаются ниже карниза
     hole = [q for q in hole if q[1]-q[0] > .2 and q[3]-q[2] > .2]; ys = sorted({z0, H, *[q[2] for q in hole], *[q[3] for q in hole], *([low[0]] if low else [])}); P = lambda x, z, d=0.: (*(w.o+w.t*x+w.n*d), z)
     for a, b in zip(ys, ys[1:]):
         x = 0.; mt, cl = low[1:] if low and (a+b)/2 < low[0] else (mat, col)
         for x0, x1 in [*sorted((q[0], q[1]) for q in hole if q[2] < b-1e-6 and q[3] > a+1e-6), (w.L, w.L)]:
             if x0-x > .005: M.face(mt, (P(x, a), P(x0, a), P(x0, b), P(x, b)), cl, ((x, a), (x0, a), (x0, b), (x, b)))
             x = max(x, x1)
+    if st.get('rust') and low and not lod:                                               # руст низа: цветные швы между белыми рядами, прерваны у проёмов
+        cut = sorted([(q[0]-.32, q[1]+.32, q[2]-.1, q[3]+.4) for q in hole]+[(x-o['w']/2-.3, x+o['w']/2+.3, o['y']-.1, o['y']+o['h']+.35) for x, o in ops if o['k'] in 'dDG'])
+        for j in range(12):
+            z = .02+.46*j; a = .08
+            if z > low[0]-.75: break
+            for q in [q for q in cut if q[2] < z < q[3]]+[(w.L-.08, w.L, 0, 0)]:
+                if q[0]-a > .1: M.box('paint', w.o, w.t, w.n, a, q[0], z, z+.06, 0, .012, st['rust'], ends=False)
+                a = max(a, q[1])
+    if st.get('karn') and not lod:                                                       # над окнами верхнего этажа щит и полка на выносе, под окном филёнка
+        for x, o in ops:
+            e, k_ = o['y']+o['h'], st.get('cw', .14)+.06; a, b = x-o['w']/2-k_, x+o['w']/2+k_
+            if o['k'] != 'w' or low and o['y'] < low[0]-.2 or e+1.05 > H: continue
+            [M.box('paint', w.o, w.t, w.n, a-q, b+q, e+z_, e+z1_, 0, d_, st['cc']) for q, z_, z1_, d_ in ((0, .2, .72, .05), (.05, .72, .82, .13), (.1, .82, .92, .21))]; M.box('paint', w.o, w.t, w.n, a+.12, b-.12, e+.36, e+.6, .05, .075, tuple(.93*v for v in st['cc']))
+            if (o['y']-(low[0] if low else 0)) > .5: M.box('paint', w.o, w.t, w.n, a, b, max(o['y']-.95, low[0] if low else 0), o['y']-.13, 0, .05, st['cc'])
     for x, o in ops:
         k, ww, y, h = o['k'], o['w'], o['y'], o['h']
         if k in 'wWan':
@@ -158,18 +187,19 @@ def measured(M, w, H, ops, mat, col, st, r, lod, z0=0., low=None):
             for s in (-ww/2, ww/2): [M.box('iron', w.o, w.t, w.n, x+s-.009, x+s+.009, y, y+h, q, q+.018, c, back=True) for q in np.arange(.1, d-.05, .16)]
         elif k == 'M':                                                                     # домик на крыше над стеной: чердачное окно, мезонин
             if ww >= 2.8:                                              # мезонин: стена вровень с нижней, без свеса под ней, свои окна и двускатная крыша
-                no = str(o.get('s', '')).rstrip('-') == '0'; t_ = max(y+h, H+(.15 if no else .6)); g_ = ww*.22; ph = t_-H; cm = C(o, col); off = .65*str(o.get('s', '')).count('-'); P = lambda x, z, d=0., P=P, off=off: P(x, z, d-off); dp = min(st.get('dep', 9.)-off, o.get('d') or max(3.2, (ph+g_)/max(st.get('pitch', .4), .25)-.4)); w2 = Wall(P(x-ww/2, 0)[:2], P(x+ww/2, 0)[:2]); nw = int(str(o.get('s', '')).rstrip('-') or 0) or max(1, int(round(ww/1.75))); cw = min(.95, ww/nw-.55) if nw > 1 or ww < 3.4 else min(1.6, ww*.36); wy, wh = H+ph*.2, ph*.56; nw = 0 if no else nw                       # M=0 фронтон без окон
-                xs = [ww*(j+.5)/nw for j in range(nw)]; wall(M, w2, H-.02, t_, xs, [(wy, wh)] if nw else [], cw, mat, cm); [window(M, w2, xw, wy, cw, wh, st, r, lod) for xw in xs]; M.face(mat, (P(x-ww/2, t_), P(x+ww/2, t_), P(x, t_+g_)), cm)
+                ar = 'a' in str(o.get('s', '')); o = {**o, 's': str(o.get('s', '')).replace('a', '')}; no = o['s'].rstrip('-') == '0'; t_ = max(y+h, H+(.15 if no else .6)); g_ = ww*.22; ph = t_-H; cm = C(o, col); off = .65*str(o.get('s', '')).count('-'); P = lambda x, z, d=0., P=P, off=off: P(x, z, d-off); dp = min(st.get('dep', 9.)-off, o.get('d') or max(3.2, (ph+g_)/max(st.get('pitch', .4), .25)-.4)); w2 = Wall(P(x-ww/2, 0)[:2], P(x+ww/2, 0)[:2]); nw = int(str(o.get('s', '')).rstrip('-') or 0) or max(1, int(round(ww/1.75))); cw = min(.95, ww/nw-.55) if nw > 1 or ww < 3.4 else min(1.6, ww*.36); wy, wh = H+ph*.2, ph*.56; nw = 0 if no else nw                       # M=0 фронтон без окон
+                xs = [ww*(j+.5)/nw for j in range(nw)]; low_ = ar and y < H-.1; (xs, cw, wy, wh, r0_) = ([ww/2+j for j in mez(o)], 1., y+.1, min(1.4, t_-y-.4), H-.02) if low_ else (xs, cw, wy, wh, wy); wall(M, w2, H-.02, t_, xs, [(r0_, wy+wh-r0_)] if nw else [], cw, mat, st.get('mc', cm) if low_ else cm); [window(M, w2, xw, wy, cw, wh, st, r, lod) for xw in xs]; [arch(M, w2, xw-cw/2, xw+cw/2, wy, wy+wh, st, mat, cm, lod) for xw in xs if ar]; M.face(mat, (P(x-ww/2, t_), P(x+ww/2, t_), P(x, t_+g_)), cm)
                 for e, (a, b) in ((-1, (-dp, 0)), (1, (0, -dp))): X_ = x+e*ww/2; M.face(mat, (P(X_, H-.4, a), P(X_, H-.4, b), P(X_, t_, b), P(X_, t_, a)), cm)
                 M.face(mat, (P(x+ww/2, H-.4, -dp), P(x-ww/2, H-.4, -dp), P(x-ww/2, t_, -dp), P(x, t_+g_, -dp), P(x+ww/2, t_, -dp)), cm); sl = g_/(ww/2); q = .42; rm = st.get('roofm', ('seam', (.8, .84, .88))); T, T2 = P(x, t_+g_+.03, q), P(x, t_+g_+.03, -dp-.3)
                 roof_slope(M, *rm, (P(x-ww/2-q, t_-q*sl+.03, -dp-.3), P(x-ww/2-q, t_-q*sl+.03, q), T, T2), .1 if not lod else 0); roof_slope(M, *rm, (P(x+ww/2+q, t_-q*sl+.03, q), P(x+ww/2+q, t_-q*sl+.03, -dp-.3), T2, T), .1 if not lod else 0)
-                if not lod: [M.box('paint', w2.o, w2.t, w2.n, q0, q1, H, t_, 0, .04, st.get('cc', (.95, .94, .92))) for q0, q1 in ((-.02, .16), (ww-.16, ww+.02))]
+                if not lod: [M.box('paint', w2.o, w2.t, w2.n, q0, q1, H, t_, 0, .04, st.get('cc', (.95, .94, .92))) for tq in [.75 if low_ else .16] for q0, q1 in ((-.02, tq), (ww-tq, ww+.02))]
                 if o.get('ok') is None and not no and ww > 4 and not lod: M.face('glass', [P(x+.3*math.cos(t), t_+g_*.36+.3*math.sin(t), .03) for t in np.linspace(0, 2*math.pi, 12, endpoint=False)], (.25, .25, .27), [(.02, .02)]*12); [M.face('paint', [P(x+R_*math.cos(t), t_+g_*.36+R_*math.sin(t), .025) for R_, t in ((.3, t0), (.4, t0), (.4, t1), (.3, t1))], st.get('cc', (.95, .94, .92))) for t0, t1 in zip(np.linspace(0, 2*math.pi, 13), np.linspace(0, 2*math.pi, 13)[1:])]
                 continue
+            ar = 'a' in str(o.get('s', '')); o = {**o, 's': str(o.get('s', '')).replace('a', '')}      # M=1a: окно с аркой
             if '--' in str(o.get('s', '')): kd = .65*str(o['s']).count('-'); P = lambda x, z, d=0., P=P, kd=kd: P(x, z, d-kd); w0, H0, y0_ = w, H, y; w = Wall(w.o-w.n*kd, w.o-w.n*kd+w.t*w.L); H = H+kd*st.get('pitch', .4); y = max(y, H)      # домик на скате: каждый минус отодвигает его от карниза на 0,65 м
-            t_ = max(y+h, H+.6); g_ = ww*.22; M.box(mat, w.o, w.t, w.n, x-ww/2, x+ww/2, H-.4, t_, -(o.get('d') or 3.2), -.25, C(o, col), bottom=False); A, B, T = P(x-ww/2-.2, t_, -.05), P(x+ww/2+.2, t_, -.05), P(x, t_+g_, -.05); A2, B2, T2 = P(x-ww/2-.2, t_, -(o.get('d') or 3.2)-.8), P(x+ww/2+.2, t_, -(o.get('d') or 3.2)-.8), P(x, t_+g_, -(o.get('d') or 3.2)-.8); rm = st.get('roofm', ('seam', (.8, .84, .88))); roof_slope(M, *rm, (A, A2, T2, T), .06); roof_slope(M, *rm, (B2, B, T, T2), .06); M.face(mat, (P(x-ww/2, t_, -.25), P(x+ww/2, t_, -.25), P(x, t_+g_, -.25)), C(o, col))
+            t_ = max(y+h, H+.6); g_ = ww*st.get('mg', .22); M.box(mat, w.o, w.t, w.n, x-ww/2, x+ww/2, H-.4, t_, -(o.get('d') or 3.2), -.25, C(o, col), bottom=False); A, B, T = P(x-ww/2-.2, t_, -.05), P(x+ww/2+.2, t_, -.05), P(x, t_+g_, -.05); A2, B2, T2 = P(x-ww/2-.2, t_, -(o.get('d') or 3.2)-.8), P(x+ww/2+.2, t_, -(o.get('d') or 3.2)-.8), P(x, t_+g_, -(o.get('d') or 3.2)-.8); rm = st.get('roofm', ('seam', (.8, .84, .88))); roof_slope(M, *rm, (A, A2, T2, T), .06); roof_slope(M, *rm, (B2, B, T, T2), .06); M.face(mat, (P(x-ww/2, t_, -.25), P(x+ww/2, t_, -.25), P(x, t_+g_, -.25)), C(o, col))
             nw = int(str(o["s"]).rstrip("-") or 1) if o.get("s") else 1 if ww < 3.2 else int(round(ww/1.75))                                      # широкий домик это мезонин: окон несколько
-            for xw in [x+ww*((j+.5)/nw-.5) for j in range(nw)] if not lod else (): hw = min(ww*.24, .55) if nw > 1 else ww*.24; a, b, za, zb = xw-hw, xw+hw, H+(t_-H)*.3, t_-.12; M.box('paint', w.o, w.t, w.n, a-.07, b+.07, za-.07, zb+.07, -.25, -.2, (.94, .93, .9)); M.face('glass', (P(a, za, -.19), P(b, za, -.19), P(b, zb, -.19), P(a, zb, -.19)), (1, 1, 1), ((.02, .02), (.23, .02), (.23, .48), (.02, .48))); [M.box('paint', w.o, w.t, w.n, *q, -.19, -.165, (.94, .93, .9)) for q in ((xw-.03, xw+.03, za, zb), (a, b, zb-(zb-za)*.32, zb-(zb-za)*.32+.05))]
+            for xw in [x+ww*((j+.5)/nw-.5) for j in range(nw)] if not lod else (): hw = min(ww*.24, .55) if nw > 1 else ww*.24; a, b, za, zb = xw-hw, xw+hw, H+(t_-H)*.3, t_-.12; ri = min(hw, (zb-za)*.45) if ar else 0.; zq = zb-ri; M.box('paint', w.o, w.t, w.n, a-.07, b+.07, za-.07, zq+.07*(not ar), -.25, -.2, (.94, .93, .9)); M.face('glass', (P(a, za, -.19), P(b, za, -.19), P(b, zq, -.19), P(a, zq, -.19)), (1, 1, 1), ((.02, .02), (.23, .02), (.23, .48), (.02, .48))); ar and [M.face('paint', [P(xw+(hw+.07)*math.cos(t), zq+(ri+.07)*math.sin(t), -.2) for t in np.linspace(0, math.pi, 11)], (.94, .93, .9)), M.face('glass', [P(xw+hw*math.cos(t), zq+ri*math.sin(t), -.19) for t in np.linspace(0, math.pi, 11)], (1, 1, 1), [(.12+.1*math.cos(t), .3+.18*math.sin(t)) for t in np.linspace(0, math.pi, 11)])]; [M.box('paint', w.o, w.t, w.n, *q, -.19, -.165, (.94, .93, .9)) for q in ((xw-.03, xw+.03, za, zb), (a, b, zb-(zb-za)*.32, zb-(zb-za)*.32+.05))]
             if '--' in str(o.get('s', '')): w, H, y = w0, H0, y0_; P = lambda x, z, d=0.: (*(w.o+w.t*x+w.n*d), z)
         elif k == 'e':                                                                     # пустой проём стройки или заброшенного дома
             a, b, c, e = max(.03, x-ww/2), min(w.L-.03, x+ww/2), max(z0+.05, y), min(H-.05, y+h); d = -max(.38, o.get('d', 0)); M.face(*(('soil', (P(a, c, d), P(b, c, d), P(b, e, d), P(a, e, d)), (.05, .05, .05)) if d > -.6 else (mat, (P(a, c, d), P(b, c, d), P(b, e, d), P(a, e, d)), tuple(.75*v for v in col)))); d < -.6 and not lod and window_box(M, Wall(P(a, 0, d)[:2], P(b, 0, d)[:2]), (b-a)*.4, c+.15, 1.7, min(1.9, e-c-.3), {**st, 'cc': st.get('frame', (.9, .9, .88))}, r); [M.face(mat, q, tuple(.7*v for v in col)) for q in ((P(a, c), P(b, c), P(b, c, d), P(a, c, d)), (P(b, c), P(b, e), P(b, e, d), P(b, c, d)), (P(b, e), P(a, e), P(a, e, d), P(b, e, d)), (P(a, e), P(a, c), P(a, c, d), P(a, e, d)))]
@@ -199,7 +229,17 @@ def measured(M, w, H, ops, mat, col, st, r, lod, z0=0., low=None):
             d = o.get('d', .55); a, b = max(x-ww/2, .1-d), min(x+ww/2, w.L+d-.1); c = C(o, (.5, .3, .26)); e = min(d, .5); gx = (max(0., y+h-H)+.12)/max(st.get('pitch', .6), .2) if st.get('gab') and y+h > H-.1 else -9.; ga_ = (max(0., y-H)+.02)/max(st.get('pitch', .6), .2)-.1 if gx > 0 else -9.      # под фронтоном козырёк сходится к скатам, а не торчит сквозь крышу
             a, b = max(a, ga_), min(b, w.L-ga_); roof_slope(M, 'seam', c, (P(a-.1, y, d), P(b+.1, y, d), P(min(b-e*.4, w.L-gx), y+h), P(max(a+e*.4, gx), y+h)), .05 if not lod else 0); not lod and M.face('soffit', (P(a, y+.0, .0), P(b, y+.0, .0), P(b, y-.02, d), P(a, y-.02, d))[::-1], (.6, .56, .5))
         elif k == 'P':                                                                     # крыльцо: площадка с выносом d, верх по обмеру, ступени вниз до земли
-            d = o.get('d', 1.2); c = C(o, (.66, .64, .6)); top = y+h; n_ = max(1, int(round(h/.16))); [M.box('concrete', w.o, w.t, w.n, x-ww/2-.28*j*(ww < 4), x+ww/2+.28*j*(ww < 4), z0-1.4, top-.16*j, 0, d+.3*j, c, bottom=False) for j in range(n_ if not lod else 1)]
+            d = o.get('d', 1.2); c = C(o, (.66, .64, .6)); top = y+h; n_ = max(1, int(round(h/.16)));
+            if o.get('s') == 'п':                                                        # P=п: площадка за сплошным парапетом, ступени с обоих концов вдоль стены, низ парапета цвета цоколя
+                L_ = min(.28*n_, ww*.3); g = (.62, .6, .57); a, b = x-ww/2, x+ww/2; M.box('concrete', w.o, w.t, w.n, a+L_, b-L_, z0-1.4, top, 0, d-.2, g, bottom=False); [M.box('concrete', w.o, w.t, w.n, *sorted((e-s_*L_*j/n_, e-s_*L_)), z0-1.4, top-.16*(n_-j), 0, d-.2, g, bottom=False) for e, s_ in ((a, -1), (b, 1)) for j in range(n_ if not lod else 0)]
+                for k_, dz, cl in ((.0, .0, c), (.015, -.62, st.get('pc', (.6, .56, .62)))):
+                    T = [(a, top-h+.95+dz), (a+L_, top+.3+dz), (b-L_, top+.3+dz), (b, top-h+.95+dz)]; q = d+k_; z_ = top-h-1.2
+                    for (x0, e0), (x1, e1) in zip(T, T[1:]):
+                        M.face('paint', (P(x0, z_, q), P(x1, z_, q), P(x1, e1, q), P(x0, e0, q)), cl)
+                        if not k_: M.face('paint', (P(x1, z_, d-.2), P(x0, z_, d-.2), P(x0, e0, d-.2), P(x1, e1, d-.2)), cl); M.face('paint', (P(x0, e0, d), P(x1, e1, d), P(x1, e1, d-.2), P(x0, e0, d-.2)), cl)
+                    if not k_: M.face('paint', (P(a, z_, d-.2), P(a, z_, d), P(a, T[0][1], d), P(a, T[0][1], d-.2)), cl); M.face('paint', (P(b, z_, d), P(b, z_, d-.2), P(b, T[3][1], d-.2), P(b, T[3][1], d)), cl)
+                continue
+            [M.box('concrete', w.o, w.t, w.n, x-ww/2-.28*j*(ww < 4), x+ww/2+.28*j*(ww < 4), z0-1.4, top-.16*j, 0, d+.3*j, c, bottom=False) for j in range(n_ if not lod else 1)]
         elif k == 'b':
             R_ = [(x-ww/2, x+ww/2, y, y+h)]
             for a0, a1, b0, b1 in hole if o.get('d', .06) <= .06 else ():                    # тонкая обшивка обходит проёмы
@@ -408,6 +448,11 @@ def build(b, ctx):
         if sv.get('case') in ('none', '0'): st['case'] = None
         if 'div' in sv: st['div'] = sv['div']
         if 'c1' in sv: st['c1'] = rgb(sv['c1'])                                            # наличники первого этажа другого цвета
+        if 'rust' in sv: st['rust'] = rgb('#'+sv['rust'].strip('#'))                       # цвет швов руста на низе (w1)
+        if 'pl' in sv: st['pc'] = rgb('#'+sv['pl'].strip('#'))
+        if 'rust' in sv: st['mc'] = wcol                                                   # стена мезонина цвета дома, фронтон белый
+        if 'mg' in sv: st['mg'] = float(sv['mg'])                                          # высота щипца домиков на крыше в долях их ширины
+        if 'karn' in sv: st['karn'] = 1                                                    # полка и щит над окнами верхнего этажа
         if 'av' in sv: st['av'] = float(sv['av'])                                          # ширина белой обводки у окон с аркой
         if 'ov' in sv: ov = float(sv['ov'])
         if 'cw' in sv: st['cw'] = float(sv['cw'])                                          # ширина обрамления окна
@@ -471,7 +516,7 @@ def build(b, ctx):
             if wmat == 'logs' and w.L > 3:                                                # выпуски сруба
                 for x in (0., w.L): M.box('logs', w.o, w.t, w.n, x-.13, x+.13, 0, H-.1, 0, .16, wcol)
             if kind == 'town' and wmat != 'boards' and str(sv.get('kar', 1)) != '0':
-                M.box('paint', w.o, w.t, w.n, -.22, w.L+.22, H-.34, H-.02, 0, .22, (.95, .94, .9)); [M.box('paint', w.o, w.t, w.n, -.08, w.L+.08, q*fh+.18, q*fh+.34, 0, .08, (.95, .94, .9)) for q in range(1, n)] if near or seen else None
+                M.box('paint', w.o, w.t, w.n, -.22, w.L+.22, H-.34, H-.02, 0, .22, (.95, .94, .9)); [M.box('paint', w.o, w.t, w.n, -.08, w.L+.08, zb_, zb_+.16, 0, .08, (.95, .94, .9)) for zb_ in ([low1[0]-.04] if low1 and 'rust' in sv else [q*fh+.18 for q in range(1, n)])] if near or seen else None
             if kind == 'block':
                 M.box('concrete', w.o, w.t, w.n, -.02, w.L+.02, H, H+.55, -.25, .02, (.8, .8, .78), back=True)
                 if w.L > 24: 
