@@ -101,6 +101,7 @@ def apart(ok, bad):
                 if q['k'] not in WIN: continue
                 lx, lz = lap(x-o['w']/2, x+o['w']/2, y-q['w']/2, y+q['w']/2), lap(o['y'], o['y']+o['h'], q['y'], q['y']+q['h'])
                 if lx < -.02 or lz < .02: continue
+                if lx > .12 and lz > .12: bad.append(('налезают', o.get('v', ''), 1))
                 if lx < .45*min(o['w'], q['w']): c = (lx+.14)/2; e = 1 if x > y else -1; o = {**o, 'w': o['w']-c}; x += e*c/2; R[j] = (y-e*c/2, {**q, 'w': q['w']-c})      # между окнами простенок
                 elif lz < .45*min(o['h'], q['h']): up = o['y'] > q['y']; o, q = ({**o, 'y': o['y']+lz+.1, 'h': o['h']-lz-.1}, q) if up else (o, {**q, 'y': q['y']+lz+.1, 'h': q['h']-lz-.1}); R[j] = (y, q)
                 else: bad.append(('двойные', o.get('v', ''), 1)); o = None; break
@@ -140,6 +141,7 @@ def inside(MS, WS, H, top):
                 if b-a < o['w']-.3: bad.append(('за углом', v, round(o['w']-b+a, 2)))
                 if b-a < .05: continue
                 x, o = (a+b)/2, {**o, 'w': b-a}
+            if o['k'] in 'bt' and (o['k'] == 't' or .06 < o.get('d', .06) < .4) and any(q['k'] in 'wWa' and max(0., lap(x-o['w']/2, x+o['w']/2, xq-q['w']/2, xq+q['w']/2))*max(0., lap(o['y'], o['y']+o['h'], q['y'], q['y']+q['h'])) > .2*q['w']*q['h'] for xq, q in ok): bad.append(('щит на окне', v, 1))
             ok.append((x, o))
         R[k] = ok
     return R, bad

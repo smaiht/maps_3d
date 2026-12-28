@@ -43,7 +43,7 @@ def main(a):
     for i, r in H.items():
         q = bare(r['lods'][0]) if i not in bldg.G_['LM'].CHURCHES and r['info'].get('shape') != 'none' else []
         if q: air[i] = q
-    N = {f'домов: {k}': len({i for i, q in R.items() if any(x[0] == k for x in q)}) for k in ('двойные', 'повтор', 'над крышей', 'выше карниза', 'мимо стены', 'домиком', 'карниз поднят', 'лопатка над крышей', 'украшение над крышей', 'за углом')}; N['домов со стеклом в воздухе'] = len(air); N['стёкол в воздухе'] = sum(map(len, air.values()))
+    N = {f'домов: {k}': len({i for i, q in R.items() if any(x[0] == k for x in q)}) for k in ('налезают', 'щит на окне', 'двойные', 'повтор', 'над крышей', 'выше карниза', 'мимо стены', 'домиком', 'карниз поднят', 'лопатка над крышей', 'украшение над крышей', 'за углом')}; N['домов со стеклом в воздухе'] = len(air); N['стёкол в воздухе'] = sum(map(len, air.values()))
     L = json.load(open(LIM)) if os.path.exists(LIM) else {}; worse = [k for k, v in N.items() if k in L and v > L[k]]
     print(f'обмерено {len(ids)}, всего домов {len(H)}'); [print(f'  {k:30} {v}'+(f'   ХУЖЕ, было {L[k]}' if k in worse else '')) for k, v in N.items()]
     n = int(a[0]) if a else 12; W = sorted(R, key=lambda i: -sum(x[2] if x[0] == 'двойные' else 3 for x in R[i]))
