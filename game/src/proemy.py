@@ -109,6 +109,11 @@ def apart(ok, bad):
     return R
 
 
+def shut(x, b, xq, q):
+    """Окно забито: накладка ровно по проёму, так записаны доски и фанера вместо стекла. Вывеска, задевшая окно, другого размера."""
+    return b['k'] == 'b' and abs(x-xq) < .15 and abs(b['w']-q['w']) < .25*q['w'] and abs(b['y']-q['y']) < .2 and abs(b['h']-q['h']) < .25*q['h']
+
+
 def inside(MS, WS, H, top):
     """Чего крыша не накрывает, того на стене нет: чердачное окно уходит под скат, на вальмовой крыше становится чердачным домиком, остальное обрезается по карнизу."""
     R, bad = {}, []
@@ -141,7 +146,7 @@ def inside(MS, WS, H, top):
                 if b-a < o['w']-.3: bad.append(('за углом', v, round(o['w']-b+a, 2)))
                 if b-a < .05: continue
                 x, o = (a+b)/2, {**o, 'w': b-a}
-            if o['k'] in 'bt' and (o['k'] == 't' or .06 < o.get('d', .06) < .4) and any(q['k'] in 'wWa' and max(0., lap(x-o['w']/2, x+o['w']/2, xq-q['w']/2, xq+q['w']/2))*max(0., lap(o['y'], o['y']+o['h'], q['y'], q['y']+q['h'])) > .2*q['w']*q['h'] for xq, q in ok): bad.append(('щит на окне', v, 1))
+            if o['k'] in 'bt' and (o['k'] == 't' or .06 < o.get('d', .06) < .4) and any(q['k'] in 'wWa' and max(0., lap(x-o['w']/2, x+o['w']/2, xq-q['w']/2, xq+q['w']/2))*max(0., lap(o['y'], o['y']+o['h'], q['y'], q['y']+q['h'])) > .2*q['w']*q['h'] and not shut(x, o, xq, q) for xq, q in ok): bad.append(('щит на окне', v, 1))
             ok.append((x, o))
         R[k] = ok
     return R, bad

@@ -559,7 +559,7 @@
 "167979521": {
 "fl": 2,
 "mat": "boards",
-"wall": "#84402c",
+"wall": "#5a2f26",
 "roof": "s",
 "kind": "town",
 "shape": "hip",
@@ -3463,7 +3463,7 @@
 "kind": "house",
 "shape": "gambrel",
 "ga": "302",
-"pitch": ".8",
+"pitch": "1.02",
 "ov": ".5",
 "case": "none",
 "frame": "#f0f0ee",
