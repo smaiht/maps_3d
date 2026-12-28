@@ -177,7 +177,7 @@ def b3o(k):
         y = Ze+al*(u+o if s < 0 else L+o-u); h = Frame(k, Q(u, d+(.5 if s < 0 else -.5), 0)[:2], Q(0, -1, 0)[:2]-Q(0, 0, 0)[:2] if s > 0 else Q(0, 1, 0)[:2]-Q(0, 0, 0)[:2], Z); h = S(u, d-.45, 'l') if s < 0 else S(u, d+.45, 'r'); c_ = arch(.45, y-.1, .85, .85, .42, 14); h.prism('dark', c_, -.2, -.12, '#2f3336'); h.edges('metal', c_, -1.9, .12, '#93a1aa'); h.edges('metal', c_.buffer(-.03), -.15, .12, '#93a1aa', inward=True); h.face('metal', c_.difference(c_.buffer(-.09)), .12, '#a4b1b8')
     for u, d in ((2.8, -5.4), (L-2.9, -5.6)): h = Frame(k, Q(u, d, 0)[:2], f.t, Z); h.box('brickw', -.3, .3, 7.4, 9.6, -.3, .3, '#d8d2c6', back=True); h.box('zinc', -.36, .36, 9.6, 9.68, -.36, .36, '#8d979c', back=True)
     # трубы водостока
-    for g, x, s in ((f, -.02, -1), (f, L+.05, 1), (l, .1, -1)): g.lathe('zinc', [(.07, 6.86), (.15, 7.02), (.16, 7.1)], x+s*.5, .55, '#8c989f', 10); g.tube('zinc', [(x+s*.5, 6.9, .55), (x+s*.5, 6.75, .5), (x+s*.12, 6.45, .2), (x+s*.12, 3.3, .2), (x+s*.16, 2.95, .42), (x+s*.16, .3, .42), (x+s*.16, .15, .55)], .06, '#8c989f', 8)
+    for g, x, s in ((f, -.02, -1), (f, L+.05, 1), (l, .1, -1)): g.lathe('zinc', [(.07, 6.86), (.15, 7.02), (.16, 7.1)], x+s*.5, .55, '#8c989f', 10); g.tube('zinc', [(x+s*.5, 6.9, .55), (x+s*.5, 6.75, .5), (x+s*.12, 6.45, .2), (x+s*.12, 3.3, .2), (x-s*.05, 2.95, .4), (x-s*.12, 2.6, .24), (x-s*.12, .08, .24)], .06, '#8c989f', 8)
     # крылья во двор: левое вровень с боковой стеной, два ниже
     def wing(u0, u1, d0, d1, h, hr, wl, rf, U1=(), U2=(), side='l'):
         for g, l_ in ((S(u0, d1, 'l'), d0-d1), (S(u1, d1, 'b'), u1-u0), (S(u1, d0, 'r'), d0-d1)):
@@ -263,7 +263,7 @@ def b51(k):
     q = [cased(f, x, .87, 2.66, 1.15, ears=True) for x in (1.9, 3.93, 6.11, 8.01, 10.03)]; f.wall('boards', box(0, .4, L, H), GR, q, step=.7)
     for x0, x1, s in ((0, .72, 1), (4.7, 5.25, 1), (10.95, L, -1)):                                 # лопатки, обшитые ёлочкой
         p = box(x0, .4, x1, H); f.prism('boards', p, 0, .12, GR); [f.prism('boards', shapely.LineString([(x0-1, y-s*1), (x1+1, y+s*(x1-x0+1))]).buffer(.012).intersection(p), .12, .126, '#1f5f47') for y in np.arange(-.6, 4, .16)]
-    f.box('boards', -.02, L+.02, -.5, .36, 0, .1, '#b06a58', step=1.5); f.quad('boards', (-.02, .36, .12), (L+.02, .36, .12), (L+.02, .44, 0), (-.02, .44, 0), '#c98672'); f.box('sign', 11.0, 11.5, 1.72, 2.17, .13, .15, '#eceef0'); f.text('sign', '51', 11.25, 1.8, .28, .155, '#c9ccd2', maxw=.34)
+    f.box('boards', -.02, L+.02, -.5, .36, 0, .1, '#b06a58', step=1.5); f.quad('boards', (-.02, .36, .12), (L+.02, .36, .12), (L+.02, .44, 0), (-.02, .44, 0), '#c98672'); f.box('sign', 11.0, 11.5, 1.72, 2.17, .13, .15, '#eceef0'); f.text('sign', '51', 11.25, 1.8, .28, .155, '#a9b0bd', maxw=.34)
     l, r, b = S(0, -D, 'l'), S(L, 0, 'r'), S(L, -D, 'b'); l.wall('boards', box(0, .3, D, H), GR, [cased(l, x, .95, 2.6, 1.05) for x in (3, 7.5)], step=1); l.wall('boards', box(0, -.6, D, .3), '#a8655a', step=2); r.wall('boards', box(0, -.6, D, H), GR, [cased(r, 5.55, 1.0, 2.3, .6)], step=1); r.box('boards', 4.7, 5.0, 0, H, 0, .1, GR); b.wall('boards', box(0, -.6, L, H), GR, step=1.5)
     for g, l_ in ((f, L), (l, D), (r, D)): brow2(k, g, l_, H, .5, .48)
     ap, ze, o = 6.3, 3.62, .58; g = f; w = cased(g, 5.82, 4.18, 5.33, .8, .1); g.wall('boards', Polygon([(.35, 3.7), (L-.35, 3.7), (cm, 6.12)]), GR, [w], step=.7); b.wall('boards', Polygon([(0, H), (L, H), (L, 3.65), (cm, 6.12), (0, 3.65)]), GR, step=1.5)
@@ -314,8 +314,8 @@ def b52(k):
     for u in (-3.9, -2.6): g = f.sub(dy=0); g.box('metalrust', u-.28, u+.28, -.12, .03, .05, 1.7, '#a86a4e')
     f.box('prof', -1.4, -.12, .05, 1.96, -.03, .01, '#2f62bd', back=True); f.box('sign', -.95, -.6, 1.25, 1.6, .015, .1, '#7fb4e6'); f.box('sign', -1.2, -.95, 1.68, 1.85, .012, .02, '#e8e8e4')
     # забор к больнице: зелёный штакетник, калитка дугой
-    p, e = Q(L+.25, -1.0, 0)[:2], Q(18.4, -.55, 0)[:2]; l_ = float(np.hypot(*(e-p))); g = Frame(k, p, e-p, Z); PG = '#2a855f'; [g.box('boardsv', x, x+.13, -.1, 1.5+.04*(i % 2), -.012, .012, PG, back=True) for i, x in enumerate(np.arange(0, l_-.1, .15))]; [g.box('iron', x-.04, x+.04, -.4, 1.62, -.05, .05, '#5f4a40', back=True) for x in (.0, l_)]; g.box('sign', 2.75, 3.4, 1.0, 1.3, .015, .03, '#d8583c')
-    p, e = Q(18.45, -.55, 0)[:2], Q(19.9, -.35, 0)[:2]; g = Frame(k, p, e-p, Z); c_ = Polygon([(0, 0), (1.45, 0), (1.45, 1.45)]+[(.725+.725*math.cos(a), 1.45+.28*math.sin(a)) for a in np.linspace(0, math.pi, 11)]); g.slab('boardsv', c_, -.02, .02, PG); Frame(k, e, p-e, Z).face('boardsv', c_, .02, PG)
+    p, e = Q(L+.25, -1.0, 0)[:2], Q(18.4, -.55, 0)[:2]; l_ = float(np.hypot(*(e-p))); g = Frame(k, p, e-p, Z); PG = '#2a855f'; [g.box('boardsv', x, x+.13, -.1, 1.5+.04*(i % 2), -.012, .012, PG, back=True) for i, x in enumerate(np.arange(0, l_-.1, .15))]; [g.box('iron', x-.04, x+.04, -.4, 1.62, -.05, .05, '#5f4a40', back=True) for x in (.0, l_)]; g.box('sign', 2.75, 3.4, 1.0, 1.36, .015, .03, '#dd4f32'); g.text('sign', 'ВЫЕЗД', 3.075, 1.21, .09, .034, '#f6efe9', maxw=.3); g.text('sign', 'НЕ ЗАГОРАЖИВАТЬ!', 3.075, 1.07, .085, .034, '#f6efe9', maxw=.58)
+    p, e = Q(18.45, -.55, 0)[:2], Q(19.9, -.35, 0)[:2]; g = Frame(k, p, e-p, Z); c_ = Polygon([(0, 0), (1.45, 0), (1.45, 1.45)]+[(.725+.725*math.cos(a), 1.45+.28*math.sin(a)) for a in np.linspace(0, math.pi, 11)]); g.slab('boardsv', c_, -.02, .02, PG); g.box('sign', 1.16, 1.36, 1.05, 1.33, .02, .03, '#e6c22e'); [g.box('sign', 1.19, 1.33, y, y+.025, .03, .033, '#6f6120') for y in (1.1, 1.16, 1.22)]; g.box('iron', .58, .62, .35, 1.0, .02, .035, '#1f6a4c'); Frame(k, e, p-e, Z).face('boardsv', c_, .02, PG)
     lamp(k, (-456.94, 116.43), f.n, Z-.12)
 
 

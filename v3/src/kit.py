@@ -349,10 +349,10 @@ def baluster(f, x, y, h, z, col, mat='plaster'):
     f.lathe(mat, [(r*h*.27, q*h) for r, q in p], x, z, col, 8, half=True, y=y)
 
 
-def pipe(f, x, y0, y1, col='#b9c0c2', r=.075, z=.14, funnel=True, zt=None):
-    """Водосточная труба с воронкой и коленом к карнизу."""
+def pipe(f, x, y0, y1, col='#b9c0c2', r=.075, z=.14, funnel=True, zt=None, foot=True):
+    """Водосточная труба с воронкой и коленом к карнизу; foot=False: внизу прямая, без отвода от стены."""
     zt = zt or z; ytop = y1-.55
-    f.tube('zinc', [(x, y0+.25, z+.22), (x, y0+.32, z+.08), (x, y0+.45, z), (x, ytop-.35, z), (x, ytop, z+(zt-z)*.6), (x, ytop+.12, zt)], r, col)
+    f.tube('zinc', ([(x, y0+.25, z+.22), (x, y0+.32, z+.08), (x, y0+.45, z)] if foot else [(x, y0, z)])+[(x, ytop-.35, z), (x, ytop, z+(zt-z)*.6), (x, ytop+.12, zt)], r, col)
     if funnel: f.lathe('zinc', [(r, 0), (r*1.15, .05), (r*2.1, .3), (r*2.25, .32), (r*2.25, .42)], x, zt, col, 10, y=ytop+.1)
     for q in np.arange(y0+1.2, ytop-.4, 1.9): f.lathe('zinc', [(r*1.0, 0), (r*1.22, .012), (r*1.22, .05), (r*1.0, .06)], x, z, col, 8, y=q)
 
