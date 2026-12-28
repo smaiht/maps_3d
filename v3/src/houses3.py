@@ -151,3 +151,157 @@ def b64(k):
 
 
 b64.abs = True
+
+
+WC, DK, GO = '#f1efe8', '#5a6067', '#ffffff'
+
+
+def drum(k, T, d, Z, ap, y0, y1, fn=None, mat='plasterw', col=WC, step=.9):
+    """Восьмигранный ярус: ось грани d, ap до середины грани. fn(рамка грани, ширина, номер) рисует украшения и отдаёт проёмы."""
+    s = 2*ap*math.tan(math.pi/8); d = np.array(d, float)/np.hypot(*d); p = np.array([d[1], -d[0]])
+    for i in range(8):
+        a = math.radians(i*45); m = d*math.cos(a)+p*math.sin(a); t = np.array([-m[1], m[0]]); g = Frame(k, np.array(T)+m*ap-t*s/2, t, Z); H = (fn(g, s, i) if fn else None) or []; g.wall(mat, box(0, y0, s, y1), col, H, step=step)
+    return s
+
+
+def cone(k, T, d, Z, R, col, mat='metal'):
+    """Восьмигранная кровля или шатёр: R = [(до середины грани, высота), ...] снизу вверх."""
+    d = np.array(d, float)/np.hypot(*d); f = Frame(k, T, d, Z); c = 1/math.cos(math.pi/8)
+    for (r0, y0), (r1, y1) in zip(R[:-1], R[1:]): octo(f, r0*c, y0, y1, col, mat, r1=r1*c)
+
+
+def belt(g, s, y, col=WC, o=.12, h=.3, mat='plasterw'):
+    e = o*.42; g.mould(mat, [(0, y), (o*.6, y+h*.2), (o*.6, y+h*.45), (o, y+h*.7), (o, y+h), (0, y+h*1.05)], -e, s+e, col)
+
+
+def golden(k, T, Z, y, r, h, cross):
+    """Золочёная глава: шейка-колокол, шар, луковка, крест."""
+    f = Frame(k, T, (1, 0), Z); f.lathe('gold', [(r*1.25, y), (r*1.3, y+h*.06), (r*.8, y+h*.18), (r*.55, y+h*.3), (r*.5, y+h*.36), (r*.85, y+h*.44), (r*1.02, y+h*.54), (r*.9, y+h*.66), (r*.5, y+h*.76), (r*.42, y+h*.8), (r*.5, y+h*.86), (r*.2, y+h*.95), (r*.05, y+h*1.02)], 0, 0, GO, 16)
+    a = y+h; f.tube('gold', [(0, a-.1, 0), (0, a+cross, 0)], .05, GO, 5); [f.box('gold', -w, w, a+cross*q, a+cross*q+.09, -.04, .04, GO, back=True) for w, q in ((cross*.27, .62), (cross*.13, .82))]
+
+
+def awin(f, x, y, w, h, frame='#7d3524', case=WC, z=.1, mat='plasterw', dark=None, rows=(.3, .5, .7), imp=True, cols=2):
+    """Высокое арочное окно в полуколонках с аркой, как на тёплой церкви."""
+    g = window(f, x, y, w, h, w/2, cols, rows, frame=frame, depth=.3, sill=None, reveal=case, dark=dark, fan=True)
+    f.sweep(mat, [(0, .14), (z, .14), (z, .2), (z*1.6, .24), (z*1.6, .4), (0, .44)][::-1], arc_path(x, y+h-w*.75, w, w*.75, w/2, 18)[1:-1][::-1], case)
+    if imp:
+        for s in (-1, 1): c = x+s*(w/2+.29); f.bevel(mat, box(c-.17, y-.02, c+.17, y+h-w/2-.02), 0, z, .02, case); f.box(mat, c-.22, c+.22, y+h-w/2-.05, y+h-w/2+.1, 0, z*1.9, case)
+    return g
+
+
+def b62(k):
+    """Успенский собор: холодный храм с пятиглавием, тёплая церковь, звонница и колокольня. Контуры по спутнику z=20 (46.29870,60.76085), высоты решены по панорамам 2025: 46.297512,60.761359; 46.299445,60.761053; 46.299648,60.760954; 46.298556,60.760573."""
+    A, B, C, D = P2((-295.6, 65.9), (-270.2, 79.5), (-259.6, 62.8), (-284.0, 48.2)); ax = (B-A)/np.hypot(*(B-A)); Z = 61.3; W = 'plasterw'; E = 14.4
+    # --- холодный храм: куб с пилястрами, два ряда окон
+    for i, (a, b) in enumerate(((B, A), (A, D), (D, C), (C, B))):
+        L = float(np.hypot(*(b-a))); f = Frame(k, a, b-a, Z); H = []; u0 = (3.4, 9.5, 14.5, 19.5, 25.7) if i in (0, 2) else (3.6, 10.9, 18.2)
+        for u in u0:
+            if u > L-1.5: continue
+            H.append(awin(f, u, 5.3, 1.45, 3.75, '#8d8b84', z=.12, rows=(.25, .42, .59, .76))); g = window(f, u, 1.6, 1.4, 2.8, .7, 2, (.35, .6, .8), frame='#8d8b84', depth=.3, sill=None, reveal=WC); H.append(g); f.sweep(W, [(0, .12), (.09, .12), (.09, .3), (0, .34)][::-1], arc_path(u, 1.6, 1.4, 2.8, .7, 14)[::-1], WC)
+        f.wall(W, box(0, .8, L, E-1.6), WC, H, step=1.0); f.wall('peel', box(0, -1.5, L, .8), '#d9d5ca', z=.12, step=1.2)
+        for x in (.6, 6.3, 12.1, 17.0, 22.5, L-.6) if L > 25 else (.6, 7.2, 14.6, L-.6): f.bevel(W, box(x-.55, .8, x+.55, E-1.75), 0, .22, .04, WC); f.box(W, x-.65, x+.65, E-2.3, E-1.7, 0, .32, WC); f.box(W, x-.65, x+.65, 4.55, 4.95, 0, .3, WC)
+        belt(f, L, 4.6, h=.35, o=.16); f.wall(W, box(0, E-1.65, L, E-.4), WC, z=.12, step=1.5); belt(f, L, E-1.7, o=.26, h=.25); f.mould(W, [(.12, E-.6), (.3, E-.55), (.34, E-.35), (.6, E-.15), (.66, E+.05), (0, E+.08)], -.6, L+.6, WC); f.box('metal', -.6, L+.6, E+.06, E+.13, -.2, .78, '#6b7075', step=4)
+    roof(k, (A, B, C, D), Z+E+.1, 4.6, .7, DK, (1, 1), 'metal')
+    cen, hs = (-277.3, 63.6), ((-270.7, 74.6), (-264.2, 63.2), (-290.3, 64.6), (-283.0, 52.6))
+    def big(g, s, i): belt(g, s, 17.4, o=.25); belt(g, s, 28.0, o=.16); belt(g, s, 28.7, o=.42, h=.45); [g.bevel(W, box(x0, 17.8, x1, 28.0), 0, .12, .03, WC) for x0, x1 in ((0, .5), (s-.5, s))]; q = window(g, s/2, 22.3, 2.0, 4.5, 0, 4, (.17, .34, .5, .67, .84), frame='#6b3024', depth=.3, sill=None, reveal=WC, dark=1); g.bevel(W, box(s/2-1.35, 22.0, s/2+1.35, 27.1).difference(q), 0, .1, .03, WC); return [q]
+    drum(k, cen, ax, Z, 5.75, 15.5, 29.0, big); cone(k, cen, ax, Z, [(6.3, 29.15), (6.0, 30.0), (4.9, 31.4), (3.2, 32.4), (1.7, 32.9)], DK)
+    lan = lambda y0, y1, w: lambda g, s, i: ([g.bevel(W, box(x0, y0, x1, y1), 0, .07, .02, WC) for x0, x1 in ((0, .14), (s-.14, s))], [belt(g, s, y1, o=.2, h=.25)], [window(g, s/2, y0+.5, w, y1-y0-1, w/2, 1, (.5,), frame='#8d8b84', depth=.15, sill=None, reveal=WC, dark=1)])[2]
+    drum(k, cen, ax, Z, 1.6, 32.7, 36.0, lan(32.9, 35.7, .62)); golden(k, cen, Z, 36.0, 1.55, 6.8, 3.6)
+    for c in hs:
+        def cor(g, s, i): belt(g, s, 16.6, o=.14); belt(g, s, 20.9, o=.3, h=.4); [g.bevel(W, box(x0, 16.9, x1, 20.9), 0, .08, .02, WC) for x0, x1 in ((0, .25), (s-.25, s))]; q = window(g, s/2, 17.8, .95, 2.4, 0, 2, (.33, .66), frame='#7a6a5a', depth=.2, sill=None, reveal=WC, dark=1); return [q] if i % 2 == 0 else [g.bevel(W, box(s/2-.55, 17.6, s/2+.55, 20.4), 0, .07, .02, WC)] and []
+        drum(k, c, ax, Z, 2.65, 14.5, 21.3, cor); cone(k, c, ax, Z, [(3.05, 21.35), (2.8, 21.8), (1.9, 22.5), (.95, 22.8)], DK); drum(k, c, ax, Z, .85, 22.6, 25.8, lambda g, s, i: [belt(g, s, 25.5, o=.16, h=.25)] and []); golden(k, c, Z, 25.8, .95, 4.7, 2.1)
+    # алтари: три полукруга к проспекту
+    ap = lambda c, r, h, col='#565c63': (lambda f: (f.lathe(W, [(r, -1), (r, .6), (r-.1, .7), (r-.1, h-.7), (r, h-.6), (r+.05, h-.35), (r+.3, h-.1), (r+.32, h)], 0, 0, WC, 26), f.lathe('metal', [(r+.4, h), (r*.93, h+r*.22), (r*.7, h+r*.44), (r*.4, h+r*.57), (0, h+r*.62)], 0, 0, col, 26)))(Frame(k, c, ax, Z)); dn = np.array([ax[1], -ax[0]])
+    for v, r in ((4.2, 3.6), (10.6, 4.3), (16.6, 3.4)): c = B+dn*v+ax*(.9 if r < 4 else 1.6); ap(c, r, 6.9)
+    for v, r, off in ((4.2, 3.6, .9), (10.6, 4.3, 1.6)):
+        for q in (-.6, .35): m = ax*math.cos(q)-dn*math.sin(q); m = m/np.hypot(*m); t = np.array([-m[1], m[0]]); g = Frame(k, B+dn*v+ax*off+m*(r-.12), t, Z); w = window(g, 0, 1.75, 1.25, 2.9, .62, 2, (.2, .4, .6, .8), frame='#5d6a66', depth=.05, sill=None, reveal=WC, dark=1); g.bevel(W, arch(0, 1.45, 1.95, 3.55, .95).difference(w), -.1, .22, .04, WC)
+    # паперти у западной и северной стен
+    for a, b, w, h in ((A, D, 6.8, 4.6), (B, A, 5.6, 4.2)):
+        t = (b-a)/np.hypot(*(b-a)); m = np.array([t[1], -t[0]]); c = a+t*(11 if w > 6 else 16.5); q = [c-t*w/2, c-t*w/2+m*3.9, c+t*w/2+m*3.9, c+t*w/2]
+        for p, r in ((q[0], q[1]), (q[1], q[2]), (q[2], q[3])): l = float(np.hypot(*(r-p))); g = Frame(k, p, r-p, Z); o = arch(l/2, 0, 2.2, 3.2, 1.1) if l > 4.5 else None; g.wall(W, box(0, -1, l, h), WC, [o] if o else [], step=1); o and g.prism('boards', o, -.25, -.2, '#5a4030'); o and g.edges(W, o, -.25, 0, WC, inward=True); belt(g, l, h-.3, o=.22)
+        roof(k, (q[1], q[2], q[3], q[0]), Z+h, 1.9, .4, DK, (1, 1))
+    # --- тёплая церковь вдоль проезда, u от западного угла
+    S0, S1 = P2((-274.6, 32.7), (-241.4, 51.5)); t = (S1-S0)/np.hypot(*(S1-S0)); n = np.array([t[1], -t[0]]); f = Frame(k, S0, t, Z); e = 10.8; L = 33.8; WD = 18.2; H = []; R = '#7d3524'
+    for u in (3.65, 18.4, 32.0): H.append(awin(f, u, 5.35, 1.25, 2.95, R))
+    for c in (11.3, 25.6):
+        for du in (-2.0, 0, 2.0): H.append(awin(f, c+du, 5.35, 1.25, 2.95 if du else 3.5, R, rows=(.28, .46, .64, .82)))
+    f.bevel(W, arch(3.5, .75, 1.75, 2.55, .2).difference(arch(3.5, .9, 1.35, 2.2, .15)), 0, .05, .02, WC); f.face(W, arch(3.5, .9, 1.35, 2.2, .15), .005, WC)
+    for u in (8.9, 18.4, 23.6, 25.6, 27.6, 32.0): H.append(window(f, u, .72, 1.5 if u < 9 else .95, 2.35, .12, 2, (.28, .52, .76), frame=R, depth=.3, sill=None, reveal=WC))
+    d = box(10.4, -.2, 12.3, 2.9); H.append(d); f.edges(W, d, -.35, 0, WC, inward=True); f.prism('boards', d, -.36, -.3, '#4a2a22'); f.box('sign', 10.45, 12.25, 2.1, 2.85, -.3, -.25, '#a5262a'); f.text('sign', 'ЦЕРКОВНАЯ ЛАВКА', 11.35, 2.36, .22, -.24, '#efe6d0', 'serif', maxw=1.6)
+    f.wall('brickw', box(0, .3, L, e-1.2), WC, H, step=.9); f.wall('peel', box(0, -1.2, L, .3), '#ddd8cb', [d], z=.1, step=1.2)
+    for x0, x1 in ((0, .9), (5.7, 7.0), (15.4, 16.6), (17.0, 17.4), (20.2, 21.2), (30.0, 31.0), (L-.7, L)): f.box(W, x0, x1, .3, 4.2, 0, .16, WC, step=1); f.box(W, x0, x1, 5.35, e-1.3, 0, .14, WC, step=1)
+    f.mould(W, [(0, 4.18), (.1, 4.22), (.1, 4.34), (.05, 4.4), (0, 4.42)], 0, L, WC); f.mould(W, [(0, 4.72), (.1, 4.78), (.14, 4.95), (.34, 5.1), (.4, 5.22), (0, 5.26)], 0, L, WC); f.quad('metalred', (0, 5.24, .46), (L, 5.24, .46), (L, 5.36, 0), (0, 5.36, 0), '#6b3a2e', dirt=0)
+    f.wall(W, box(0, e-1.22, L, e), WC, z=.04, step=1.5); f.mould(W, [(.04, e-1.25), (.14, e-1.2), (.14, e-1.02), (.04, e-.98)], 0, L, WC); f.mould(W, [(.04, e-.6), (.2, e-.55), (.24, e-.35), (.46, e-.15), (.5, e+.02), (0, e+.05)], 0, L, WC); f.box('metalred', 0, L, e+.04, e+.1, -.1, .56, '#6b3a2e', step=4)
+    for c in (11.3, 25.6):                                                                      # фронтоны над тройными окнами
+        w, h = 5.3, 2.5; f.prism(W, Polygon([(c-w, e+.08), (c+w, e+.08), (c, e+h)]), -.6, .06, WC); f.prism(W, Polygon([(c-w+1.6, e+.4), (c+w-1.6, e+.4), (c, e+h-.75)]), .06, .1, '#e4e1d8'); f.sweep(W, [(.0, -.05), (.3, -.02), (.34, -.2), (.5, -.3), (.52, -.45), (0, -.5)], [(c-w-.2, e+.05), (c, e+h+.05), (c+w+.2, e+.05)], WC)
+        V_ = lambda x, y, z: np.array([*(S0+t*x+n*z), Z+y])
+        for s in (-1, 1): q = [V_(c+s*(w+.4), e+.06, .6), V_(c, e+h+.12, .6), V_(c, e+h+.12, -9), V_(c+s*(w+.4), e+.06, -1.2)]; m = np.cross(q[1]-q[0], q[2]-q[0]); m /= np.linalg.norm(m); q, m = (q, m) if m[2] > 0 else (q[::-1], -m); raw(k, 'metal', q, m, '#c4c8c8', [(0, 0), (6, 0), (6, 9), (0, 9)])
+    for x in (.35, 17.15, L-.15): f.box('zinc', x-.07, x+.07, .3, e-.2, .18, .32, '#7d3a2c')
+    # крыльцо церковной лавки: четыре столба, арки, бочка с главкой
+    pw = 2.7; q = Frame(k, S0+t*11.35+n*3.1, t, Z); O = arch(0, -.3, 2.9, 4.2, 1.45, 18); face = Polygon([(-2.35, -.3), (2.35, -.3), (2.35, 4.35), *[(2.35*math.cos(a), 4.35+1.75*math.sin(a)) for a in np.linspace(0, math.pi, 17)[1:-1]], (-2.35, 4.35)]).buffer(0)
+    for g in (q, Frame(k, S0+t*(11.35+2.35)+n*.75, -n if False else -n*-1*-1, Z), Frame(k, S0+t*(11.35-2.35)+n*.75, n, Z)):
+        g = g if g is q else g; g.wall(W, face, WC, [O], step=.8); g.edges(W, O, -.7, 0, WC, inward=True); g.sweep(W, [(0, 0), (.08, 0), (.08, .3), (0, .3)], arc_path(0, 2.45, 2.9, 1.45, 1.45, 18)[1:-1], WC); g.sweep('metalred', [(-.3, .02), (.25, .02), (.25, -.18), (.2, -.2)], [(2.5*math.cos(a), 4.35+1.87*math.sin(a)) for a in np.linspace(math.pi, 0, 17)], '#7d3a2c', caps=False); [g.quad('metalred', (2.45*math.cos(a1), 4.35+1.85*math.sin(a1), .2), (2.45*math.cos(a0), 4.35+1.85*math.sin(a0), .2), (2.45*math.cos(a0), 4.35+1.85*math.sin(a0), -2.4 if g is not q else -3.1), (2.45*math.cos(a1), 4.35+1.85*math.sin(a1), -2.4 if g is not q else -3.1), '#7d3a2c', dirt=0) for a0, a1 in zip(np.linspace(0, math.pi, 17)[:-1], np.linspace(0, math.pi, 17)[1:])]
+        for s in (-1, 1): g.box(W, s*1.9-.5, s*1.9+.5, 2.35, 2.6, 0, .12, WC); g.box(W, s*1.9-.5, s*1.9+.5, 3.6, 3.85, 0, .14, WC)
+    c = S0+t*11.35+n*.8; cone(k, c, t, Z, [(1.9, 5.5), (1.1, 6.4), (.6, 7.0)], '#7d3a2c', 'metalred'); cone(k, c, t, Z, [(.55, 6.9), (.55, 7.9), (.75, 7.95), (.62, 8.2)], '#7d3a2c', 'metalred'); Frame(k, c, t, Z).lathe('metalred', [(.42, 8.2), (.62, 8.45), (.6, 8.7), (.3, 9.0), (.12, 9.3), (.04, 10.1)], 0, 0, '#7d3a2c', 14)
+    # западный торец и скруглённый восточный конец с окнами
+    g = Frame(k, S0-n*WD, n, Z); HH = [awin(g, u, 5.35, 1.25, 2.95, R) for u in (3, 6.6, 11.6, 15.2)]+[window(g, u, .72, 1.2, 2.35, .12, 2, (.28, .52, .76), frame=R, depth=.3, sill=None, reveal=WC) for u in (6.6, 11.6)]; g.wall('brickw', box(0, -1.2, WD, e), WC, HH, step=1.1); belt(g, WD, 4.8, o=.3, h=.45); belt(g, WD, e-.4, o=.45, h=.45)
+    rx = 5.6; cE = S0+t*L-n*rx; an = np.linspace(-math.pi/2, math.pi/2, 13); PT = [cE+t*4.7*math.cos(a)+n*rx*-math.sin(a)*-1 for a in an][::-1]
+    for i, (a, b) in enumerate(zip(PT[:-1], PT[1:])):
+        l = float(np.hypot(*(b-a))); g = Frame(k, a, b-a, Z); HH = [awin(g, l/2, 5.35, .95, 2.95, R, z=.06, imp=False), window(g, l/2, .72, .95, 2.35, .12, 2, (.28, .52, .76), frame=R, depth=.25, sill=None, reveal=WC)] if i in (2, 8) else []
+        g.wall('brickw', box(0, -1.2, l, e), WC, HH, step=1.1); g.mould(W, [(0, 4.18), (.1, 4.22), (.1, 4.34), (0, 4.42)], -.02, l+.02, WC); g.mould(W, [(0, 4.72), (.14, 4.95), (.34, 5.1), (.4, 5.22), (0, 5.26)], -.06, l+.06, WC); g.quad('metalred', (-.06, 5.24, .46), (l+.06, 5.24, .46), (l, 5.36, 0), (0, 5.36, 0), '#6b3a2e', dirt=0); g.mould(W, [(.04, e-.6), (.2, e-.55), (.24, e-.35), (.46, e-.15), (.5, e+.02), (0, e+.05)], -.08, l+.08, WC)
+        v = [np.array([*(p+(p-cE)/np.hypot(*(p-cE))*.55), Z+e+.06]) for p in (a, b)]+[np.array([*(cE-t*1.5), Z+13.6])]; m = np.cross(v[1]-v[0], v[2]-v[0]); m /= np.linalg.norm(m); raw(k, 'metal', v if m[2] > 0 else v[::-1], m if m[2] > 0 else -m, '#c4c8c8', [(0, 0), (l, 0), (l/2, 7)])
+        if i in (1, 10): g.box('zinc', .1, .24, .3, e-.2, .1, .24, '#7d3a2c')
+    g = Frame(k, PT[-1], (S0+t*L-n*WD)-PT[-1], Z); l = float(np.hypot(*((S0+t*L-n*WD)-PT[-1]))); g.wall('brickw', box(0, -1.2, l, e), WC, step=1.5)
+    roof(k, (S0, S0+t*(L+.1), S0+t*(L+.1)-n*11.2, S0-n*11.2), Z+e+.06, 2.85, .55, '#c4c8c8', (1, 0)); roof(k, (S0-n*8.5, S0+t*L-n*8.5, S0+t*L-n*WD, S0-n*WD), Z+e+.06, 2.2, .3, '#b9b3a6', (1, 1))
+    c = S0+t*24.5-n*8.4; f2 = Frame(k, (-255.6, 54.6), t, Z); drum(k, (-255.6, 54.6), t, Z, 1.65, 12.5, 17.4, None, 'metal', '#4d4a48'); f2.lathe('gold', [(2.05, 17.4), (2.1, 17.6), (1.9, 18.6), (1.3, 19.7), (.6, 20.4), (.25, 20.8), (.3, 21.1), (.1, 21.4), (.04, 22.4)], 0, 0, GO, 8)
+    for u, v in ((5, 7), (21, 4), (34.5, 6)): chim(Frame(k, S0+t*u-n*v, t, Z), 0, 0, e+1.2, e+3.4, .55)
+    # --- колокольня: четверик с глухими арками, восьмерик в три яруса, часы, шпиль
+    b1, b2, b3, b4 = P2((-237.0, 79.3), (-229.1, 69.75), (-239.4, 61.5), (-247.3, 71.1)); cc = (b1+b2+b3+b4)/4; b1, b2, b3, b4 = [p+(cc-p)/np.hypot(*(cc-p))*.7 for p in (b1, b2, b3, b4)]; G = 61.25; eb = 8.55; fd = b1-b2; fd /= np.hypot(*fd); fn_ = np.array([fd[1], -fd[0]])
+    for j, (a, b) in enumerate(((b2, b1), (b3, b2), (b1, b4), (b4, b3))):
+        l = float(np.hypot(*(b-a))); g = Frame(k, a, b-a, G); H = []; X = np.array((2.35, 6.05, 9.8))*l/12.2 if j != 1 else np.array((1.95, 6.1, 10.2))*l/12.2
+        for q, x in enumerate(X):
+            o = arch(x, -.1, 2.75, 3.75, 1.37, 18); H.append(o); g.edges('peel', o, -.55, 0, WC, inward=True); g.face('peel2', o, -.55, '#d8cbb8'); g.sweep('peel', [(0, 0), (.14, 0), (.14, .22), (.08, .26), (.08, .36), (0, .38)], arc_path(x, 2.2, 2.75, 1.45, 1.37, 18)[1:-1], WC)
+            w = arch(x, 5.6, .62, 1.45, .3); H.append(w); g.edges('peel', w, -.5, 0, WC, inward=True); g.face('dark', w, -.5, '#3a3c3e'); g.box('peel', x-.5, x+.5, 7.35, 7.45, 0, .06, WC); [g.box('peel', x+s*.5-.05, x+s*.5+.05, 5.5, 7.4, 0, .05, WC) for s in (-1, 1)]
+        if j == 1: g.prism('iron', arch(X[2], .8, 2.6, 2.75, 1.3).difference(unary_union([box(X[2]-1.3+i*.26+.05, .8, X[2]-1.3+i*.26+.22, 3.7) for i in range(10)])), -.3, -.26, '#4a4a48')
+        g.wall(W, box(0, 2.0, l, eb), WC, H, step=.7); g.wall('peel', box(0, -1.4, l, 2.0), WC, H, step=.7); [g.box('peel', x-.62, x+.62, 1.95, 2.15, 0, .14, WC) for x in (.45, (X[0]+X[1])/2, (X[1]+X[2])/2, l-.45)]
+        g.mould('peel', [(0, 5.25), (.08, 5.3), (.1, 5.42), (0, 5.46)], 0, l, WC); g.mould('peel', [(0, 4.2), (.08, 4.25), (.1, 4.36), (0, 4.4)], 0, l, WC); [g.prism('peel', box(x-.32, 4.5, x+.32, 5.18).difference(box(x-.2, 4.62, x+.2, 5.06)), 0, .08, WC) for x in np.arange(.5, l-.2, .82)]
+        g.mould('peel', [(0, eb-.45), (.1, eb-.4), (.14, eb-.2), (.3, eb-.05), (.32, eb), (0, eb+.02)], 0, l, WC); g.box('metalred', -.4, l+.4, eb, eb+.08, -.2, .55, '#6b3a2e', step=3)
+        j == 0 and g.box('sign', .3, .95, 3.0, 3.55, .02, .06, '#a9aaa8'); j == 0 and g.box('zinc', -.02, .1, .2, eb-.2, .1, .22, '#6b3a2e')
+    c4 = [np.array([*(p+(p-cc)/np.hypot(*(p-cc))*.75), G+eb+.06]) for p in (b1, b2, b3, b4)]
+    for a, b in zip(c4, c4[1:]+c4[:1]): i0, i1 = [np.array([*(cc+(p[:2]-cc)*.55), G+10.9]) for p in (a, b)]; v = [a, b, i1, i0]; m = np.cross(v[1]-v[0], v[2]-v[0]); m /= np.linalg.norm(m); raw(k, 'metal', v if m[2] > 0 else v[::-1], m if m[2] > 0 else -m, '#7a4a3e', [(0, 0), (13, 0), (10, 5), (3, 5)])
+    bt = np.array((-237.7, 70.3)); M = 'peel'
+    def t1(g, s, i): belt(g, s, 15.2, o=.16, mat=M); belt(g, s, 15.7, o=.14, h=.2, mat=M); [g.prism(M, box(x-.33, 15.95, x+.33, 16.55).difference(box(x-.2, 16.06, x+.2, 16.44)), 0, .08, WC) for x in np.arange(.55, s, .92)]; belt(g, s, 16.65, o=.18, mat=M); return []
+    drum(k, bt, fn_, G, 4.7, 8.6, 17.0, t1, W)
+    def t2(g, s, i):
+        [g.lathe(M, [(.2, 16.95), (.2, 17.2), (.13, 17.3), (.17, 18.4), (.13, 19.6), (.2, 19.7), (.24, 20.0), (.2, 20.1)], x, .12, WC, 10, half=True) for x in (.35, s-.35)]; g.sweep(M, [(0, 0), (.2, 0), (.2, .16), (.1, .22), (.1, .4), (0, .42)], arc_path(s/2, 20.1, s-1.1, 1.35, 1.35, 18)[1:-1], WC); belt(g, s, 20.0, o=.12, h=.16, mat=M)
+        g.prism(M, box(0, 20.1, s, 22.3).difference(arch(s/2, 19.0, s-.45, 2.9, 1.6, 18)), 0, .1, WC); H = []
+        if i % 2 == 1: q = arch(s/2, 17.55, .62, 1.1, .2); g.edges(M, q, -.45, 0, WC, inward=True); g.face('dark', q, -.45, '#3a3c3e'); g.prism(M, arch(s/2, 17.4, .95, 1.4, .3).difference(q), 0, .06, WC); H = [q]
+        belt(g, s, 22.4, o=.3, h=.45, mat=M); [g.prism(M, box(x-.5, 23.05, x+.5, 24.0).difference(box(x-.4, 23.15, x+.4, 23.9)), 0, .05, WC) for x in (s*.3, s*.7)]; belt(g, s, 24.3, o=.3, h=.35, mat=M); return H
+    drum(k, bt, fn_, G, 4.62, 17.0, 24.6, t2, W)
+    def t3(g, s, i):
+        q = arch(s/2, 24.9, 1.75, 3.9, .87, 18); g.edges(M, q, -.8, 0, WC, inward=True); g.sweep(M, [(0, 0), (.08, 0), (.08, .2), (0, .22)], arc_path(s/2, 27.6, 1.75, 1.2, .87, 18)[1:-1], WC); [g.box(M, x-.3, x+.3, 27.5, 27.75, 0, .1, WC) for x in (.45, s-.45)]
+        for x in np.arange(s/2-.8, s/2+.85, .16): g.tube('iron', [(x, 24.95, -.15), (x, 25.85, -.15)], .012, '#2c2f33', 4)
+        g.tube('iron', [(s/2-.87, 25.85, -.15), (s/2+.87, 25.85, -.15)], .025, '#2c2f33', 5); belt(g, s, 29.1, o=.14, mat=M); row(g, 0, s, 29.35, .12, .16, .12, .14, WC, M); belt(g, s, 29.6, o=.42, h=.4, mat=M); return [q]
+    drum(k, bt, fn_, G, 4.5, 24.6, 30.0, t3, W); cone(k, bt, fn_, G, [(3.6, 24.95), (.05, 24.96)], '#6a5a4a'); Frame(k, bt, fn_, G).lathe('iron', [(.75, 26.2), (.62, 26.5), (.48, 27.2), (.2, 27.5), (0, 27.55)], 0, 0, '#4f4a38', 14)
+    cone(k, bt, fn_, G, [(5.35, 30.02), (5.1, 30.3), (3.6, 31.3), (3.0, 31.9)], '#4a4e54'); cone(k, bt, fn_, G, [(5.35, 30.02), (4.4, 30.0)], '#4a4038')
+    def t4(g, s, i):
+        belt(g, s, 31.8, o=.14, mat=W); belt(g, s, 35.4, o=.34, h=.45); [g.bevel(W, box(x0, 32.1, x1, 35.4), 0, .08, .02, WC) for x0, x1 in ((0, .25), (s-.25, s))]
+        if i % 2 == 0: g.prism('dark', ellipse(s/2, 33.6, .92, .92, 28), 0, .1, '#23394f'); g.sweep('gold', [(.1, -.03), (.16, 0), (.1, .05)][::-1], [(s/2+.9*math.cos(a), 33.6+.9*math.sin(a)) for a in np.linspace(2*math.pi, 0, 29)[:-1]], GO, closed=True, caps=False); [g.prism('gold', Polygon([(s/2+r0*math.cos(a)-w*math.sin(a), 33.6+r0*math.sin(a)+w*math.cos(a)), (s/2+r1*math.cos(a)-w*math.sin(a), 33.6+r1*math.sin(a)+w*math.cos(a)), (s/2+r1*math.cos(a)+w*math.sin(a), 33.6+r1*math.sin(a)-w*math.cos(a)), (s/2+r0*math.cos(a)+w*math.sin(a), 33.6+r0*math.sin(a)-w*math.cos(a))]).buffer(0), .1, .12, GO) for a, r0, r1, w in [(math.radians(30*j), .66, .82, .022) for j in range(12)]+[(math.radians(140), 0, .5, .035), (math.radians(80), 0, .7, .025)]]
+        return []
+    drum(k, bt, fn_, G, 2.85, 31.0, 35.9, t4); cone(k, bt, fn_, G, [(3.3, 35.92), (3.1, 36.1), (1.9, 36.8), (1.3, 37.0)], '#4a4e54'); drum(k, bt, fn_, G, 1.15, 36.8, 39.2, lambda g, s, i: [belt(g, s, 38.7, o=.3, h=.45)] and []); cone(k, bt, fn_, G, [(1.5, 39.2), (1.0, 39.5), (.75, 40.2), (.42, 43.5), (.2, 47.0), (.06, 49.2)], '#33363b')
+    f3 = Frame(k, bt, fn_, G); f3.lathe('gold', [(.06, 49.0), (.34, 49.3), (.4, 49.6), (.28, 49.95), (.05, 50.2)], 0, 0, GO, 12); f3.tube('gold', [(0, 50.1, 0), (0, 52.4, 0)], .05, GO, 5); [f3.box('gold', -w, w, y, y+.08, -.04, .04, GO, back=True) for w, y in ((.6, 51.5), (.3, 51.95))]
+    # --- звонница: четверик с арками звона, шатровая крыша с главкой
+    z1, z2, z3, z4 = P2((-243.6, 71.6), (-252.2, 65.1), (-246.7, 57.6), (-238.1, 64.1)); zv = (z1+z2+z3+z4)/4; ez = 26.6
+    for j, (a, b) in enumerate(((z3, z4), (z2, z3), (z1, z2), (z4, z1))):
+        l = float(np.hypot(*(b-a))); g = Frame(k, a, b-a, G); H = []; o = arch(l*.42, 20.6, 3.6 if l > 10 else 2.8, 4.3, 1.8 if l > 10 else 1.4, 18); H.append(o); g.edges(M, o, -.9, 0, WC, inward=True); g.sweep(M, [(0, 0), (.1, 0), (.1, .22), (0, .24)], arc_path(l*.42, 23.0, 3.6 if l > 10 else 2.8, 1.9, 1.8 if l > 10 else 1.4, 18)[1:-1], WC)
+        for x in (l*.2, l*.5, l*.78): w = box(x-.42, 15.3, x+.42, 17.0); H.append(w); g.edges(M, w, -.25, 0, WC, inward=True); g.face('peel2', w, -.25, '#cbb8a4'); g.prism(M, box(x-.62, 15.1, x+.62, 17.2).difference(w), 0, .06, WC)
+        for x in (l*.3, l*.7): w = box(x-.5, 11.4, x+.5, 13.0); H.append(w); g.edges(M, w, -.25, 0, WC, inward=True); g.face('peel2', w, -.25, '#cbb8a4'); g.prism(M, box(x-.72, 11.2, x+.72, 13.2).difference(w), 0, .06, WC)
+        g.wall(W, box(0, -1.2, l, ez), WC, H, step=.8); belt(g, l, 13.6, o=.18, mat=M); belt(g, l, 14.3, o=.14, h=.2, mat=M); belt(g, l, 19.3, o=.2, mat=M); [g.prism(M, box(x-.33, 18.3, x+.33, 18.95).difference(box(x-.2, 18.42, x+.2, 18.83)), 0, .08, WC) for x in np.arange(.55, l-.2, .95)]; belt(g, l, ez-.5, o=.4, h=.45, mat=M)
+        [g.tube('iron', [(l*.42-1.7+q*.2, 20.65, -.2), (l*.42-1.7+q*.2, 21.6, -.2)], .012, '#2c2f33', 4) for q in range(18)] if l > 10 else None; g.tube('iron', [(l*.42-1.8, 21.6, -.2), (l*.42+1.8, 21.6, -.2)], .025, '#2c2f33', 5) if l > 10 else None
+        j == 0 and g.box('zinc', l*.68, l*.68+.13, 9.5, 21.5, .1, .22, '#6b3a2e')
+        v = [np.array([*(p+(p-zv)/np.hypot(*(p-zv))*.75), G+ez+.05]) for p in (a, b)]; mid = [np.array([*(zv+(p[:2]-zv)*.45), G+31.0]) for p in v]; top = [np.array([*(zv+(p[:2]-zv)*.05), G+32.6]) for p in v]
+        for q in ([v[0], v[1], mid[1], mid[0]], [mid[0], mid[1], top[1], top[0]]): m = np.cross(q[1]-q[0], q[2]-q[0]); m /= np.linalg.norm(m); raw(k, 'metal', q if m[2] > 0 else q[::-1], m if m[2] > 0 else -m, '#565b61', [(0, 0), (11, 0), (8, 6), (3, 6)])
+    drum(k, zv, t, G, .5, 32.2, 33.8, None, W); golden(k, zv, G, 33.8, .6, 2.2, 1.6); fl = Frame(k, zv, t, G); fl.prism('boards', box(-4, 0, 4, .1), -4, 4, '#6a5a4a') if False else None; raw(k, 'boards', [np.array([*p, G+20.55]) for p in ((z1, z2, z3, z4) if Polygon([z1, z2, z3, z4]).exterior.is_ccw else (z4, z3, z2, z1))], np.array([0, 0, 1.]), '#6a5a4a', [(0, 0), (11, 0), (11, 9), (0, 9)])
+
+
+b62.abs = True

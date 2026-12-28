@@ -29,7 +29,7 @@ def pack(k, o):
 def main():
     t0 = time.time(); E = {e['id']: e for e in json.load(open(osm))['elements'] if 'building' in e.get('tags', {}) and e.get('id') in ST.OWN}; G = {i: bc.area_of(e) for i, e in E.items()}; out = {}
     names = {'arcade': 'Аркада и ротонда', 'kiosk': 'Киоск «Мороженое»'}
-    for fn in (Q.build, HS.b72, HS.b74, HS.b70, HS.b107, *H2.ALL, H3.b64):
+    for fn in (Q.build, HS.b72, HS.b74, HS.b70, HS.b107, *H2.ALL, H3.b64, H3.b62):
         k = Kit(); fn(k); P = np.concatenate([b[0] for L in k.m.values() for b in L]); lo, hi = np.percentile(P[:, :2], [2, 98], axis=0); c = (lo+hi)/2; h = float(H(*c)); k.lift({}, h) if not hasattr(fn, 'abs') else None; pt = shapely.Point(*c); i = min(G, key=lambda j: G[j].centroid.distance(pt)) if fn.__name__ not in names else None; i = None if i in out else i; e = E.get(i); o = np.array([*c, h]); key = i or fn.__name__; out[key] = dict(id=i, name=names.get(fn.__name__) or ' '.join(x for x in (e['tags'].get('addr:street'), e['tags'].get('addr:housenumber')) if x) or fn.__name__, o=o, parts=pack(k, o)); print(fn.__name__, key, out[key]['name'], round(h, 2), sum(len(p[5]) for p in out[key]['parts']), flush=True)
     k = Kit(); near = dict(ST.NEAR); ST.NEAR.clear(); ST.build(k, osm, H); o = np.array([*Q.C0, 60.]); out['street'] = dict(id=None, name='Советский проспект, улица', o=o, parts=pack(k, o)); tr, tf = ST.veg(); w = lambda a: Q.C0+np.outer(a[:, 0], Q.T)+np.outer(a[:, 1], Q.NO); out['trees'] = np.column_stack([w(tr), H(*w(tr).T), tr[:, 2:5]]); out['tufts'] = np.column_stack([w(tf), H(*w(tf).T)+tf[:, 2], tf[:, 3:5]]); print('улица', sum(len(p[5]) for p in out['street']['parts']), 'деревьев', len(tr), round(time.time()-t0, 1)); pickle.dump(out, open(d+'/detail.pkl', 'wb'), 4)
 
