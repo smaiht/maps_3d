@@ -1493,8 +1493,75 @@ def b41(k):
     g = Frame(k, Q(51.4, -21.6, 0)[:2], -f.n, Z); g.box('metal', -.12, .12, -.6, 1.05, -.12, .12, '#2b2c2f', back=True); [g.box('sign', .5*i, .5*(i+1), .84, .95, -.03, .03, '#c8343a' if i % 2 else '#eceeee', back=True) for i in range(8)]
 
 
-b76.abs = b78.abs = b17.abs = b70.abs = b73.abs = b75.abs = b71.abs = b69.abs = b68.abs = b67.abs = b64a.abs = b65.abs = b63v.abs = b64m.abs = b61f.abs = b59.abs = b53.abs = b51.abs = b62.abs = b60.abs = b56.abs = b41.abs = True
-ZB = dict(b76=59.95, b78=59.78, b17=60.0, b70=60.7, b73=60.0, b75=59.75, b71=60.6, b69=60.92, b68=60.95, b67=61.1, b64a=61.3, b65=61.3, b63v=61.2, b64m=60.95, b61f=61.0, b59=61.05, b53=60.5, b51=61.1, b62=60.62, b60=60.42, b56=60.2, b41=60.78)                                                         # высота земли у стены
+def b52(k):
+    """Красная 52: дом из белого силикатного кирпича под крутой вишнёвой металлочерепицей, щипцом к улице, с крыльцом под продолжением ската, навесом для машины, баней во дворе и забором с кирпичными столбами и белым кружевом.
+    Решено по четырём кадрам 2025 (46.292350,60.766690 на 230; 46.292600,60.766580 на 260; 46.292250,60.766730 на 170; 46.292700,60.766530 на 265) с остатком 0-4 px и спутнику z=20. Левая половина щипца закрыта сиренью, окно там по зеркалу; двор и баня только со спутника."""
+    Z = ZB['b52']; f, Q, S = wall_frame(k, (-609.04, 689.67), 315.1, Z); L, D, W = 9.3, 8.8, 'brickp'; f, Q, S = wall_frame(k, tuple(Q(.6, 0, 0)[:2]), 315.1, Z); WL, RF, SF, BB, LN = '#bdb6aa', '#742233', '#8d908c', '#5f1826', '#a39a88'
+    def win(g, x0, x1, y0, y1, c=2, dk=5):
+        q = window(g, (x0+x1)/2, y0, x1-x0, y1-y0, 0, c, (), frame='#eceeec', depth=.13, sill='#6f7478', reveal='#b0a898', wallmat='trim', dark=dk); g.box('concrete', x0-.28, x1+.28, y1, y1+.17, 0, .012, LN); return q
+    ap, sl = (4.51, 9.01), 1.031; top = lambda x: ap[1]-abs(x-ap[0])*sl-.12
+    pg = Polygon([(0, -.7), (L, -.7), (L, top(L)), ap[:1]+(top(ap[0]),), (0, top(0))])
+    for g, ws in ((f, [win(f, 6.42, 7.65, 1.5, 2.83, 2, 0), win(f, 1.85, 3.1, 1.5, 2.83), win(f, 4.3, 5.43, 4.4, 5.65)]), ):
+        s_ = box(4.35, 7.08, 5.09, 7.82); g.wall(W, pg, WL, ws+[s_], step=1.0); g.edges(W, s_, -.14, 0, WL, inward=True); g.box('dark', 4.72, 5.09, 7.08, 7.82, -.14, -.1, '#23262a'); [g.box('boards', 4.35, 4.72, 7.1+.09*i, 7.16+.09*i, -.12, -.05, '#8b8a84') for i in range(8)]; g.box('metal', 4.28, 5.16, 7.02, 7.08, 0, .06, '#4c4f52'); g.box('concrete', 4.1, 5.3, 7.82, 7.95, 0, .012, LN)
+        g.box(W, 0, L, 3.62, 3.7, 0, .05, '#b8a88e', step=1.5); [g.box(W, x, x+.13, 3.52, 3.62, 0, .05, WL) for x in np.arange(.05, L-.1, .26)]
+    b = S(L, -D, 'b'); q = [win(b, x, x+1.2, y0, y0+1.3) for x, y0 in ((1.6, 1.5), (6.2, 1.5), (4.0, 4.4))]; b.wall(W, Polygon([(0, -.7), (L, -.7), (L, top(0)), (L-ap[0], top(ap[0])), (0, top(L))]), WL, q, step=1.2); l = S(0, -D, 'l'); l.wall(W, box(0, -.7, D, 4.35), WL, [win(l, 2.2, 3.4, 1.5, 2.8), win(l, 5.6, 6.8, 1.5, 2.8)], step=1.2)
+    # крыльцо под продолжением ската, за ним комната
+    r = S(L, 0, 'r'); r.wall(W, box(0, -.7, 1.9, 4.0), WL, [], step=1.0); h = S(L, -1.9, 'f'); q = [win(h, .28, .72, .95, 2.68, 1, 1), win(h, 1.95, 2.36, 1.55, 2.68, 1, 1)]; d_ = box(1.02, .5, 1.86, 2.68); h.wall(W, box(0, -.7, 2.52, 3.3), WL, q+[d_], step=1.0); h.edges(W, d_, -.1, 0, WL, inward=True); h.box('metal', 1.02, 1.86, .5, 2.68, -.1, -.04, '#27304a'); h.box('metal', 1.12, 1.18, 1.5, 1.66, -.04, .03, '#c9ccce')
+    v = Frame(k, Q(L+2.52, -1.9, 0)[:2], -f.n, Z); v.wall(W, box(0, -.7, D-1.9, 3.2), WL, [win(v, 1.2, 2.4, 1.5, 2.8), win(v, 4.2, 5.4, 1.5, 2.8)], step=1.0); Frame(k, Q(L+2.52, -D, 0)[:2], -f.t, Z).wall(W, box(0, -.7, 2.52, 3.6), WL, [], step=1.2)
+    f.box('concrete', L, 12.3, -.7, .45, -1.9, .25, '#9a958b', back=True); f.box('metal', 12.0, 12.09, .45, 3.05, -.05, .04, '#2a2b2d', back=True); f.box('metal', L, 12.1, 3.0, 3.1, -.05, .04, '#2f3032', back=True); f.wall('prof', Polygon([(L, 3.08), (12.3, 3.08), (9.6, 3.62), (L, 3.95)]), '#c9cccb', [], step=.8)
+    [f.tube('iron', [(12.05, .5+y, -.05), (12.05, .5+y, -1.8)], .015, '#2a2b2d', 4) for y in (.1, .85)]; [f.tube('iron', [(12.05, .55, z), (12.05, 1.35, z)], .011, '#2a2b2d', 4) for z in np.arange(-1.7, 0, .16)]; [f.tube('iron', [(x, .55, 0), (x, 1.3, 0)], .011, '#2a2b2d', 4) for x in np.arange(11.0, 12.0, .16)]; f.tube('iron', [(11.0, 1.3, 0), (12.05, 1.3, 0)], .015, '#2a2b2d', 4)
+    # крыша: два крутых ската, правый с переломом над крыльцом
+    P = lambda x, y, d: Q(x, d, y); d0, d1 = .6, -D-.65; el, bn, en = (-.6, 3.74), (9.6, 3.72), (12.4, 3.18)
+    for a_, b_ in ((el, ap), (ap, bn), (bn, en)): both(k, [P(*a_, d0), P(*b_, d0), P(*b_, d1), P(*a_, d1)], RF, 'prof', SF); [f.prism('metal', Polygon([(a_[0], a_[1]-.17), (a_[0], a_[1]+.04), (b_[0], b_[1]+.04), (b_[0], b_[1]-.17)]), z0, z0+.05, BB) for z0 in (d0-.03, d1-.02)]
+    ridge(k, P(*ap, d0), P(*ap, d1), BB, .1); L_ = math.hypot(ap[0]+.6, ap[1]-3.74); n_ = int(L_/.35)
+    for i in range(1, n_):                                                                               # ступени металлочерепицы
+        w_ = i/n_; k.tube('metal', [np.array(P(ap[0]-(ap[0]+.6)*w_, ap[1]-(ap[1]-3.74)*w_+.02, d_)) for d_ in (d0, d1)], .012, '#5d1826', 4) if hasattr(k, 'tube') else f.tube('metal', [(ap[0]-(ap[0]+.6)*w_, ap[1]-(ap[1]-3.74)*w_+.015, d0), (ap[0]-(ap[0]+.6)*w_, ap[1]-(ap[1]-3.74)*w_+.015, d1)], .013, '#5d1826', 4)
+        f.tube('metal', [(ap[0]+(9.6-ap[0])*w_, ap[1]-(ap[1]-3.72)*w_+.015, d0), (ap[0]+(9.6-ap[0])*w_, ap[1]-(ap[1]-3.72)*w_+.015, d1)], .013, '#5d1826', 4)
+    # пристройка-навес слева
+    both(k, [Q(.0, .1, 3.5), Q(.0, -8.1, 3.5), Q(-7.7, -8.1, 2.25), Q(-7.7, .1, 2.25)], RF, 'prof', SF); f.box('metal', -7.7, 0, 2.2, 2.34, .08, .12, BB) if False else f.prism('metal', Polygon([(-7.7, 2.1), (-7.7, 2.29), (0, 3.54), (0, 3.35)]), .08, .13, BB); f.wall('boards', Polygon([(-7.5, 2.0), (0, 2.0), (0, 3.4), (-7.5, 2.2)]).difference(box(-7.1, 0, -.3, 2.3)), '#6d5a48', [], step=1.0)
+    f.box(W, -7.55, -7.15, -.7, 2.2, -.4, 0, WL, back=True); f.box(W, -.4, 0, -.7, 3.3, -.4, 0, WL, back=True); g = Frame(k, Q(-7.5, -8.0, 0)[:2], f.n, Z); g.wall(W, box(0, -.7, 7.7, 2.25), WL, [], step=1.2); g = Frame(k, Q(0, -8.0, 0)[:2], -f.t, Z); g.wall(W, Polygon([(0, -.7), (7.5, -.7), (7.5, 2.25), (0, 3.45)]), WL, [], step=1.2); f.sub(dz=-7.8).wall('boards', box(-7.5, -.7, 0, 3.0), '#4e4238', [], step=1.5); dish(k, Q(-7.3, .15, 0)[:2], f.n, Z+2.7, .42)
+    # полукруглый навес у ворот
+    xa, xb, za, zb, y0, y1 = -3.1, -.05, 5.45+.6, .2, 2.33, 3.38; xm = (xa+xb)/2; cv = [(xm+(xb-xm+.05)*math.cos(a), y0+(y1-y0)*math.sin(a)) for a in np.linspace(math.pi, 0, 13)]
+    for a_, b_ in zip(cv, cv[1:]): both(k, [P(*a_, za), P(*b_, za), P(*b_, zb), P(*a_, zb)], '#6a3a3c', 'prof', '#7d6a60')
+    f.prism('metal', Polygon(cv+[(cv[-1][0], y0-.14), (cv[0][0], y0-.14)]), za-.06, za-.02, '#9c2f2c'); [f.box('metal', x-.04, x+.04, -.7, y0, z-.04, z+.04, '#8c9094', back=True) for x in (xa+.05, xb-.05) for z in (za-.15, (za+zb)/2, zb+.1)]; [f.box('metal', xa, xb, y0-.14, y0-.04, z-.03, z+.03, '#8c9094', back=True) for z in (za-.1, zb+.1)]
+    # баня во дворе
+    g = Frame(k, Q(-2.6, -8.7, 0)[:2], -f.t, Z) if False else Frame(k, Q(-8.9, -8.6, 0)[:2], f.t, Z); w, dp = 6.4, 10.2; gb = Polygon([(0, -.7), (w, -.7), (w, 2.3), (w/2, 3.45), (0, 2.3)]); g.wall('boards', gb, '#c59a5c', [win(g, 3.8, 5.0, .9, 2.0)], step=.8); g2 = Frame(k, g.W([(w, 0, -dp)])[0][:2], -g.t, Z); g2.wall('boards', gb, '#c59a5c', [], step=1.0)
+    for x, n1, m_ in ((0, g.n, 0), (w, -g.n, 1)): e = Frame(k, g.W([(x, 0, -dp if m_ == 0 else 0)])[0][:2], n1, Z); e.wall('boards', box(0, -.7, dp, 2.3), '#c59a5c', [win(e, 2.4, 3.6, .9, 2.0), win(e, 6.4, 7.6, .9, 2.0)], step=1.0)
+    for s_, c_ in ((-1, RF), (1, '#a9707c')): xe = w/2+s_*(w/2+.45); both(k, [g.W([(w/2, 3.6, .5)])[0], g.W([(xe, 2.2, .5)])[0], g.W([(xe, 2.2, -dp-.4)])[0], g.W([(w/2, 3.6, -dp-.4)])[0]], c_, 'prof', '#c59a5c')
+    g.lathe('zinc', [(.09, 3.2), (.09, 4.4), (.17, 4.42), (.03, 4.6)], w*.62, -4.0, '#b9bdc0', 10)
+    # забор: кирпичные столбы с колпаками, вишнёвый профлист, белое кружево
+    p0, p1 = np.array(Q(-5.58, 6.49, 0)[:2]), np.array(Q(15.35, 4.19, 0)[:2]); t_ = (p1-p0)/np.hypot(*(p1-p0)); z = Frame(k, p0, t_, Z); PS = [.25, 2.56, 5.45, 7.55, 9.89, 12.45, 15.11, 16.82, 21.04]; PT = lambda s: 1.95-.4*s/21.04
+    for s in PS:
+        y = PT(s); z.box(W, s-.21, s+.21, -1.0, y, -.21, .21, '#cfc9bd', back=True, step=.8); c = [(s-.27, -.27), (s+.27, -.27), (s+.27, .27), (s-.27, .27)]
+        for (x0, w0), (x1, w1) in zip(c, c[1:]+c[:1]): both(k, [z.W([(x0, y, w0)])[0], z.W([(x1, y, w1)])[0], z.W([(s, y+.3, 0)])[0]], '#7d3a45', 'metal', '#6d2a35')
+        z.box('trim', s-.28, s+.28, y-.06, y+.01, -.28, .28, '#e3e5e3', back=True)
+    def panel(a, b_, base=True):
+        ya, yb = PT(a)-.03, PT(b_)-.03; y_ = .33 if base else .0; z.prism('prof', Polygon([(a, y_-.05), (b_, y_-.05), (b_, yb), (a, ya)]), -.03, .03, '#5a1a24')
+        if base: z.box(W, a, b_, -1.0, .24, -.12, .12, '#c6c0b4', back=True, step=.8)
+        for yy, hh in ((0, .1),)+(((-1.35, .08),) if base else ()):
+            z.prism('trim', Polygon([(a, ya+yy-.05), (b_, yb+yy-.05), (b_, yb+yy+.04), (a, ya+yy+.04)]), .03, .045, '#e6e8e6'); n1 = int((b_-a)/.14); [z.prism('trim', Polygon([(a+(b_-a)*i/n1, ya+(yb-ya)*i/n1+yy-.05), (a+(b_-a)*(i+1)/n1, ya+(yb-ya)*(i+1)/n1+yy-.05), (a+(b_-a)*(i+.5)/n1, ya+(yb-ya)*(i+.5)/n1+yy-.11)]), .03, .042, '#e6e8e6') for i in range(n1)]
+    [panel(a+.21, b_-.21, i not in (1, 6)) for i, (a, b_) in enumerate(zip(PS, PS[1:]))]; z.text('dark', '52', 15.11, 1.28, .26, .215, '#2b2a28', 'pt'); z.box('metal', 16.7, 16.94, .95, 1.4, .21, .33, '#2a2c2f'); z.prism('metal', ellipse(16.82, 1.4, .12, .1, 12), .21, .33, '#2a2c2f')
+    e = Frame(k, z.W([(.25, 0, 0)])[0][:2], -f.n, Z); e.box('prof', .2, 6.6, -.2, 1.7, -.03, .03, '#6a1c2a', back=True); [e.box('metal', x-.05, x+.05, -.8, 1.75, -.05, .05, '#4a1a22', back=True) for x in (3.4, 6.6)]
+
+
+def b50(k):
+    """Красная 50: новый каркасный домик под светлой доской и оцинковкой, щипцом к улице, три окна, решётка на чердаке, тёмная дверь сбоку. На карте OSM здесь старый контур, номер -18.
+    Решено по двум кадрам 2025 (46.292600,60.766580 на 260; 46.292150,60.766780 на 190) с остатком 0-3 px; на спутнике ещё не построен, задняя стена условная."""
+    Z = ZB['b50']; f, Q, S = wall_frame(k, (-626.39, 705.89), 313.9, Z); L, D, W = 6.23, 5.88, 'boards'; WL, TR, RF = '#dcb27c', '#b98a55', '#b9c4cb'
+    def win(g, x0, x1, y0, y1):
+        q = window(g, (x0+x1)/2, y0, x1-x0, y1-y0, 0, 2, (), frame='#e9ebea', depth=.06, sill='#d5d8d8', reveal='#e9ebea', wallmat='trim', dark=5); [g.box('trim', *sorted((x, x+s*.07)), y0-.03, y1+.1, 0, .03, TR) for x, s in ((x0, -1), (x1, 1))]; return q
+    E, R = 2.42, 4.4; gb = Polygon([(0, -.9), (L, -.9), (L, E), (L/2, R-.05), (0, E)]); a_ = box(L/2-.24, 2.95, L/2+.24, 3.72)
+    q = [win(f, a, b_, .46, 1.65) for a, b_ in ((.58, 1.71), (2.49, 3.59), (4.37, 5.51))]; f.wall(W, gb, WL, q, step=.7); f.box('metal', L/2-.24, L/2+.24, 2.95, 3.72, 0, .04, '#8f9497'); [f.box('metal', L/2-.22, L/2+.22, 2.98+.09*i, 3.01+.09*i, .04, .055, '#c3c8ca') for i in range(8)]; f.box('trim', L/2-.05, L/2+.05, 1.75, 2.95, 0, .025, TR)
+    r, l, b = S(L, 0, 'r'), S(0, -D, 'l'), S(L, -D, 'b'); d_ = box(4.05, -.38, 4.95, 1.62); r.wall(W, box(0, -.9, D, E), WL, [d_], step=.7); r.edges('trim', d_, -.06, 0, TR, inward=True); r.box('metal', 4.05, 4.95, -.38, 1.62, -.06, -.02, '#33271f'); r.box('trim', 2.75, 2.85, -.6, E, 0, .025, TR); l.wall(W, box(0, -.9, D, E), WL, [], step=.7); b.wall(W, gb, WL, [win(b, 2.5, 3.6, .46, 1.65)], step=.7); r.box('concrete', 3.95, 5.05, -.9, -.42, 0, .8, '#a7a298', back=True)
+    for g, w in ((f, L), (r, D), (l, D), (b, L)): [g.box('trim', *sorted((x, x+s*.1)), -.6, E, 0, .03, TR) for x, s in ((0, 1), (w, -1))]; g.box('concrete', 0, w, -1.2, -.6, -.02, .02, '#8d8a82', step=2)
+    o = .45; sl = (4.47-2.15)/(L/2+o); P = lambda x, d: Q(x, d, 4.47-abs(x-L/2)*sl)
+    for x in (-o, L+o): both(k, [P(x, o), P(L/2, o), P(L/2, -D-o), P(x, -D-o)], RF, 'prof', '#b08a5a')
+    for z0 in (o-.02, -D-o-.02): [f.prism('metal', Polygon([(x, 4.47-abs(x-L/2)*sl-.12), (x, 4.47-abs(x-L/2)*sl+.03), (L/2, 4.5), (L/2, 4.35)]), z0, z0+.04, '#5d676c') for x in (-o, L+o)]
+    ridge(k, P(L/2, o), P(L/2, -D-o), '#c5cfd4', .07); [g.box('boards', -.3+.75*i, -.22+.75*i, 2.2, 2.32, 0, o-.05, TR, back=True) for g in (r, l) for i in range(9)]
+
+
+b76.abs = b78.abs = b17.abs = b70.abs = b73.abs = b75.abs = b71.abs = b69.abs = b68.abs = b67.abs = b64a.abs = b65.abs = b63v.abs = b64m.abs = b61f.abs = b59.abs = b53.abs = b51.abs = b62.abs = b60.abs = b56.abs = b41.abs = b52.abs = b50.abs = True
+ZB = dict(b76=59.95, b78=59.78, b17=60.0, b70=60.7, b73=60.0, b75=59.75, b71=60.6, b69=60.92, b68=60.95, b67=61.1, b64a=61.3, b65=61.3, b63v=61.2, b64m=60.95, b61f=61.0, b59=61.05, b53=60.5, b51=61.1, b62=60.62, b60=60.42, b56=60.2, b41=60.78, b52=60.0, b50=60.0)                                                         # высота земли у стены
 WT69 = '#e4e2da'
 PS17 = (30.8, 23.8, 20.6, 14.5, 11.1, 7.8, 4.6, 1.3)                       # столбы ограды 17: метры от угла дома 78 вдоль улицы
-ALL = [b76, b78, b17, b70, b73, b75, b71, b69, b68, b67, b64a, b65, b63v, b64m, b61f, b59, b53, b51, b62, b60, b56, b41]
+ALL = [b76, b78, b17, b70, b73, b75, b71, b69, b68, b67, b64a, b65, b63v, b64m, b61f, b59, b53, b51, b62, b60, b56, b41, b52, b50]
