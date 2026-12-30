@@ -34,7 +34,8 @@ def bare(m):
 
 def main(a):
     import bldg; os.chdir(f'{ROOT}/work/g'); bldg.init('w', f'{ROOT}/work/ustyug.json'); F = json.load(open(f'{ROOT}/game/data/facades.json')); ids = sorted({int(k.split('/')[0]) for k in F}); H = pickle.load(open(f'{D}/houses.pkl', 'rb')); R, air = {}, {}
-    ids_ = [i for i in ids if i in bldg.G_['B']]
+    own = {k for k in pickle.load(open(f'{D}/detail.pkl', 'rb')) if isinstance(k, int)} if os.path.exists(f'{D}/detail.pkl') else set()      # построены кодом: их обмер в модель не идёт
+    ids_ = [i for i in ids if i in bldg.G_['B'] and i not in own]; ids = [i for i in ids if i not in own]
     with ProcessPoolExecutor(4, mp_context=get_context('spawn'), initializer=bldg.init, initargs=('w', f'{ROOT}/work/ustyug.json')) as ex:
         for i, r in ex.map(bldg.one, ids_, chunksize=10):
             if isinstance(r, str): print('ОШИБКА', i, r[-200:]); continue
