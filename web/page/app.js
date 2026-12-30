@@ -6,11 +6,12 @@ let app, idx, houses = [], lock = false, flying = false, painted = false;
 
 // Файл сам по себе (на своём компьютере) или кусок пачки (страница по ссылке, tools/web_pack.py). Пачки держим в памяти, пока их не больше 24
 const bags = new Map(), load = async (f, o) => { const r = await fetch(D + f, o); if (!r.ok) throw Error(`${f}: ${r.status}`); return r.arrayBuffer(); };
+const ungz = async b => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
 const raw = async f => {
   const p = idx?.pack?.[f]; if (!p) return new Uint8Array(await load(f)); let b = bags.get(p[0]); bags.delete(p[0]);
-  b ??= load(p[0], { cache: 'no-cache' }); bags.set(p[0], b); b.catch(() => bags.delete(p[0])); if (bags.size > 24) bags.delete(bags.keys().next().value); return new Uint8Array(await b, p[1], p[2]);
+  b ??= load(p[0], { cache: 'no-cache' }).then(async z => idx.zip ? (await ungz(z)).buffer : z); bags.set(p[0], b); b.catch(() => bags.delete(p[0])); if (bags.size > 24) bags.delete(bags.keys().next().value); return new Uint8Array(await b, p[1], p[2]);
 };
-const get = async f => new Uint8Array(await new Response(new Blob([await raw(f)]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+const get = async f => ungz(await raw(f));
 const tiles = t => Object.keys(t).map(n => [KIND[n[0]], ...n.slice(1).split('_').map(Number)]);
 const name = k => 'gabm'[k >> 16] + (k >> 8 & 255) + '_' + (k & 255);
 

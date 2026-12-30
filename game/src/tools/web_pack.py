@@ -2,7 +2,7 @@
   ./u web выложить            после ./u web строить: out/web_pub и список, что изменилось с прошлой выкладки (web/vylozheno.json в git)
   ./u web выложено            отметить выложенным: после удачной публикации, потом закоммитить web/vylozheno.json
 Имена пачек постоянные, поэтому обновление это замена файлов с тем же путём. Лимиты страницы: 32 МБ на файл, 64 МБ и 256 файлов за вызов: список уже разбит на вызовы."""
-import os, sys, json, glob, hashlib, shutil
+import os, sys, gzip, json, glob, hashlib, shutil
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../..')); W, P, LOG = ROOT+'/out/web', ROOT+'/out/web_pub', ROOT+'/web/vylozheno.json'; CAP = 6_000_000
 sha = lambda p: hashlib.sha256(open(p, 'rb').read()).hexdigest()[:16]
 
@@ -28,10 +28,11 @@ def main():
     G['obshee.bin'] = [idx[k]['f'] for k in ('far', 'trees', 'points', 'height', 'houses')]; pack = {}; pics = sorted({idx['top'], *idx['col'], *idx['nor']})
     for name, files in G.items():
         at = 0
-        with open(f'{P}/data/{name}', 'wb') as h:
-            for f in files: b = open(f'{W}/data/{f}', 'rb').read(); h.write(b); pack[f] = [name, at, len(b)]; at += len(b)
+        z = []
+        for f in files: b = open(f'{W}/data/{f}', 'rb').read(); z.append(b); pack[f] = [name, at, len(b)]; at += len(b)
+        open(f'{P}/data/{name}', 'wb').write(gzip.compress(b''.join(z), 9, mtime=0))      # второй раз поверх сжатых плиток: ещё минус 11 %, одна версия страницы держит не больше 256 МиБ
     for f in pics: os.makedirs(os.path.dirname(f'{P}/data/{f}'), exist_ok=True); shutil.copy(f'{W}/data/{f}', f'{P}/data/{f}')   # картинки только своими файлами .jpg: в пачке .bin страница их не принимает
-    idx['pack'] = pack; json.dump(idx, open(P+'/data/index.json', 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
+    idx['pack'] = pack; idx['zip'] = 1; json.dump(idx, open(P+'/data/index.json', 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
     for f in ('index.html', 'app.js', 'style.css'): shutil.copy(f'{ROOT}/web/page/{f}', P)
     shutil.copytree(W+'/pkg', P+'/pkg'); old = json.load(open(LOG)) if os.path.exists(LOG) else {}; now = {os.path.relpath(p, P): p for p in sorted(glob.glob(P+'/**', recursive=True)) if os.path.isfile(p)}
     ch = [f for f, p in now.items() if old.get(f) != sha(p)]; calls, size = [[]], 0                # index.html и index.json последними: страница переключится, когда пачки уже на месте
