@@ -2833,7 +2833,7 @@
 "329350739": {
 "fl": 2,
 "mat": "brick",
-"wall": "#8a3420",
+"wall": "#744c3f",
 "roof": "#6a6460",
 "case": "none",
 "n": "0",
@@ -2844,7 +2844,7 @@
 "pitch": ".5",
 "frame": "#e8e8e4",
 "ph": ".2",
-"pl": "#80382a"
+"pl": "#684337"
 },
 "678845173": {
 "fl": 1,
@@ -10466,13 +10466,13 @@
 "329350731": {
 "fl": 1,
 "mat": "brick",
-"wall": "#8a3420",
+"wall": "#744c3f",
 "roof": "#8f9aa0",
 "kind": "town",
 "shape": "hip",
 "case": "none",
 "ph": ".2",
-"pl": "#80382a"
+"pl": "#684337"
 },
 "329350714": {
 "fl": 2,
@@ -10548,7 +10548,7 @@
 "-24": {
 "fl": 2,
 "mat": "brick",
-"wall": "#8f3c22",
+"wall": "#744c3f",
 "roof": "#b8d0e4",
 "kind": "ind",
 "shape": "gable",
@@ -10568,7 +10568,7 @@
 "-26": {
 "fl": 1,
 "mat": "brick",
-"wall": "#8c3c26",
+"wall": "#744c3f",
 "roof": "#7a2f38",
 "kind": "ind",
 "shape": "gable",
@@ -10578,7 +10578,7 @@
 "-27": {
 "fl": 2,
 "mat": "brick",
-"wall": "#8c3c26",
+"wall": "#744c3f",
 "roof": "#a4b2bc",
 "kind": "ind",
 "shape": "flat",
@@ -10588,7 +10588,7 @@
 "-28": {
 "fl": 2,
 "mat": "brick",
-"wall": "#8f3c22",
+"wall": "#744c3f",
 "roof": "#d0dce4",
 "kind": "ind",
 "shape": "gable",

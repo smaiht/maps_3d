@@ -1,7 +1,7 @@
 """Посадка домов и земля по всему городу: числа и худшие места.  ./u zemcheck [сколько мест печатать=12]   Считает по work/g/w (после build), 1-2 минуты.
 а) дом на дороге: площадь дома внутри проезжей части; б) посадка: пол минус готовая земля в 0,8 м от стен; в) земля у дорог: канавы и стенки за кромкой, бугры на ровном месте.
 Код 1, если хуже порогов LIM: тогда не коммитить правку рельефа, контуров и дорог. Полный список мест: work/zemcheck.json"""
-import json, os, sys
+import json, os, pickle, sys
 import numpy as np, shapely, cv2
 from shapely.geometry import LineString, Polygon
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../..')); D = ROOT+'/work/g/w/'; sys.path[:0] = [ROOT+'/game/src', ROOT+'/src']
@@ -32,6 +32,17 @@ def main(n=12):
         r = g.buffer(.8, join_style='mitre'); r = max(shapely.get_parts(r), key=lambda q: q.area).exterior; p = shapely.get_coordinates(shapely.line_interpolate_point(r, np.arange(0, r.length, 1.))); d = b['z']-bil(Z, p[:, 0], p[:, 1]); lo.append(np.percentile(d, 5)); md.append(np.median(d)); hi.append(np.percentile(d, 95)); fr.append((d < .05).mean())
     pit = []; road = shapely.STRtree(RP)
     for g, b in zip(G, B): r = max(shapely.get_parts(g.buffer(5.)), key=lambda q: q.area).exterior; p = shapely.get_coordinates(shapely.line_interpolate_point(r, np.arange(0, r.length, 2.))); d = bil(Z, p[:, 0], p[:, 1])-b['z']; pit.append(np.percentile(d, 30))
+    # дома, построенные кодом (detail.pkl): пол из рельефа к ним не относится, смотрим сами стены: низ стен в 1,5 м от точки контура против земли там же
+    DP = ROOT+'/work/g/w/detail.pkl'; cod = {k: v for k, v in pickle.load(open(DP, 'rb')).items() if isinstance(v, dict) and 'parts' in v} if os.path.exists(DP) else {}; gap = {}
+    for a, (g, b) in enumerate(zip(G, B)):
+        if b['id'] not in cod: continue
+        v = cod[b['id']]; x0, y0, x1, y1 = g.buffer(4).bounds; M = np.full((int((y1-y0)*2)+1, int((x1-x0)*2)+1), 1e3); r = max(shapely.get_parts(g.buffer(-.1)), key=lambda q: q.area).exterior; p = shapely.get_coordinates(shapely.line_interpolate_point(r, np.arange(0, r.length, 1.5)))
+        for q in v['parts']:                                                                                                                        # рёбра треугольников точками через 0,4 м, самая низкая в клетке полметра
+            T3 = (q[1]+v['o'])[q[5]]
+            for i_, j_ in ((0, 1), (1, 2), (2, 0)):
+                A_, B_ = T3[:, i_], T3[:, j_]; n_ = np.clip(np.linalg.norm(B_-A_, axis=1)/.4, 1, 200).astype(int); e_ = np.repeat(np.arange(len(n_)), n_+1); f_ = (np.arange(len(e_))-np.repeat(np.cumsum(n_+1)-(n_+1), n_+1))/n_[e_]; P_ = A_[e_]+(B_-A_)[e_]*f_[:, None]; c_, r_ = ((P_[:, 0]-x0)*2).astype(int), ((P_[:, 1]-y0)*2).astype(int); ok = (c_ >= 0) & (r_ >= 0) & (c_ < M.shape[1]) & (r_ < M.shape[0]); np.minimum.at(M, (r_[ok], c_[ok]), P_[ok, 2])
+        M = cv2.erode(M, np.ones((7, 7))); z = M[((p[:, 1]-y0)*2).astype(int), ((p[:, 0]-x0)*2).astype(int)]; z = np.where(z > 900, np.inf, z); gap[a] = z-bil(Z, p[:, 0], p[:, 1]); lo[a], md[a], hi[a], fr[a], pit[a] = .3, .3, .3, 0., 0.
+    fl = {a: float((np.isfinite(q) & (q > .03)).mean()) for a, q in gap.items()}; R['построены кодом'] = len(gap); R['построенный кодом висит: низ стен выше земли'] = sum(q > .12 for q in fl.values()); bad['код висит'] = [(round(q, 2), B[a]['id'], geo(*G[a].centroid.coords[0]), '') for a, q in sorted(fl.items(), key=lambda t: -t[1]) if q > .02]
     pit = np.array(pit); lo, md, hi, fr = map(np.array, (lo, md, hi, fr)); obs_ = {i for i, o in json.load(open(ROOT+'/game/data/outlines.json')).items() if 'p' in o}; mv = np.array([str(b['id']) in obs_ for b in B])
     R['утоплено: земля выше пола у четверти стен'] = int((fr > .25).sum()); R['из них с новым контуром'] = int((fr[mv] > .25).sum()); R['домов с новым контуром'] = int(mv.sum()); R['висит: цоколь выше 1,6 м'] = int((hi > 1.6).sum()); R['висит, из них с новым контуром'] = int((hi[mv] > 1.6).sum()); R['висит кругом: середина выше 1,1 м'] = int((md > 1.1).sum())
     R['в яме: земля в 5 м от стен выше пола на 0,3 м'] = int((pit > .3).sum()); bad['в яме'] = [(round(float(pit[a]), 2), B[a]['id'], geo(*G[a].centroid.coords[0]), '') for a in np.argsort(-pit) if pit[a] > .3]
