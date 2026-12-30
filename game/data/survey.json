@@ -21243,5 +21243,22 @@
 "ov": ".35",
 "case": "none",
 "dr": "0"
+},
+"95935810": {
+"fl": 1,
+"mat": "boards",
+"wall": "#b09a3c",
+"roof": "#b8c4c8",
+"kind": "town",
+"shape": "gable",
+"gd": "1",
+"pitch": ".6",
+"case": "wood",
+"cc": "#e8e8e0",
+"cw": ".1",
+"frame": "#f0f0ec",
+"ph": ".4",
+"pl": "#8a8478",
+"kar": "0"
 }
 }

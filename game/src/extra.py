@@ -6,6 +6,20 @@ def GZ(x, y):
     x, y = np.asarray(x, float)+3584, np.asarray(y, float)+3072; i, j = np.clip(y.astype(int), 0, REL.shape[0]-2), np.clip(x.astype(int), 0, REL.shape[1]-2); u, v = np.clip(x-j, 0, 1), np.clip(y-i, 0, 1); return (REL[i, j]*(1-u)+REL[i, j+1]*u)*(1-v)+(REL[i+1, j]*(1-u)+REL[i+1, j+1]*u)*v
 
 
+_MZ = {}
+def MZ(x, y):
+    """Высота самой сетки земли (не рельефа): разметка ложится на асфальт, у перекрёстков рельеф и дорога расходятся на 10-15 см."""
+    import shapely; x, y = np.asarray(x, float).ravel(), np.asarray(y, float).ravel(); out = np.array(GZ(x, y), float); T = np.column_stack([(y+3072)//256, (x+3584)//256]).astype(int)
+    for ti, tj in np.unique(T, axis=0):
+        f = f'{D}/ground/{ti:02d}_{tj:02d}.npz'; m = np.flatnonzero((T == (ti, tj)).all(1))
+        if not _os.path.exists(f): continue
+        if f not in _MZ: g = np.load(f); v, F = g['v'], g['f']; _MZ[f] = v, F, shapely.STRtree(shapely.polygons(v[F][:, :, :2]))
+        v, F, tr = _MZ[f]; i, j = tr.query(shapely.points(x[m], y[m]), predicate='intersects')
+        if not len(i): continue
+        P = v[F[j]]; a, b, c = P[:, 0], P[:, 1], P[:, 2]; k = m[i]; d = (b[:, 1]-c[:, 1])*(a[:, 0]-c[:, 0])+(c[:, 0]-b[:, 0])*(a[:, 1]-c[:, 1]); u = ((b[:, 1]-c[:, 1])*(x[k]-c[:, 0])+(c[:, 0]-b[:, 0])*(y[k]-c[:, 1]))/d; w = ((c[:, 1]-a[:, 1])*(x[k]-c[:, 0])+(a[:, 0]-c[:, 0])*(y[k]-c[:, 1]))/d; out[k] = a[:, 2]*u+b[:, 2]*w+c[:, 2]*(1-u-w)
+    return out
+
+
 class Q4:
     """Накопитель четырёхугольников: угол (4,3), uv (4,2), цвет, материал."""
     def __init__(s): s.p, s.u, s.c, s.m = [], [], [], []
@@ -72,7 +86,7 @@ def poles(Y):
             p, r_ = X_[:, :-1].reshape(-1, 3), X_[:, 1:].reshape(-1, 3); w = .017; off = [np.array((0, 0, w)), None]; t = (r_-p)[:, :2]; t /= np.maximum(np.hypot(*t.T), 1e-6)[:, None]; n = np.column_stack([-t[:, 1], t[:, 0], np.zeros(len(t))])*w; up = np.array((0, 0, w*1.2)); V3_ = [(n-up/2), (-n-up/2), np.broadcast_to(up, n.shape)]
             for i0, i1 in ((0, 1), (1, 2), (2, 0)): q.add(np.stack([p+V3_[i0], r_+V3_[i0], r_+V3_[i1], p+V3_[i1]], 1), None, (.05, .05, .055), 'metal')
         if len(Y['DR']):
-            Q_ = np.array([d for d in Y['DR'] if k[int(d[0])]]); pk = PO[Q_[:, 0].astype(int)]; A3, B3 = np.column_stack([pk[:, :2], pk[:, 2]+np.where(pk[:, 4] > 0, 7.9, 9.)]), Q_[:, 1:4]; f = np.linspace(0, 1, 6); X_ = A3[:, None]*(1-f)[None, :, None]+B3[:, None]*f[None, :, None]; X_[..., 2] -= .5*4*f*(1-f); p, r_ = X_[:, :-1].reshape(-1, 3), X_[:, 1:].reshape(-1, 3); w = .013; t = (r_-p)[:, :2]; t /= np.maximum(np.hypot(*t.T), 1e-6)[:, None]; n = np.column_stack([-t[:, 1], t[:, 0], np.zeros(len(t))])*w; up = np.array((0, 0, w*1.2)); V3_ = [(n-up/2), (-n-up/2), np.broadcast_to(up, n.shape)]
+            Q_ = np.array([d for d in Y['DR'] if k[int(d[0])]]).reshape(-1, np.shape(Y['DR'])[1]); pk = PO[Q_[:, 0].astype(int)]; A3, B3 = np.column_stack([pk[:, :2], pk[:, 2]+np.where(pk[:, 4] > 0, 7.9, 9.)]), Q_[:, 1:4]; f = np.linspace(0, 1, 6); X_ = A3[:, None]*(1-f)[None, :, None]+B3[:, None]*f[None, :, None]; X_[..., 2] -= .5*4*f*(1-f); p, r_ = X_[:, :-1].reshape(-1, 3), X_[:, 1:].reshape(-1, 3); w = .013; t = (r_-p)[:, :2]; t /= np.maximum(np.hypot(*t.T), 1e-6)[:, None]; n = np.column_stack([-t[:, 1], t[:, 0], np.zeros(len(t))])*w; up = np.array((0, 0, w*1.2)); V3_ = [(n-up/2), (-n-up/2), np.broadcast_to(up, n.shape)]
             for i0, i1 in ((0, 1), (1, 2), (2, 0)): q.add(np.stack([p+V3_[i0], r_+V3_[i0], r_+V3_[i1], p+V3_[i1]], 1), None, (.04, .04, .045), 'metal')
         q.out('Провода', c, dict(metal=material('wire')))
     GH = Y['GH']; GH = GH[[inr(x, y) for x, y in GH[:, :2]]]
@@ -286,7 +300,7 @@ def street_things(N):
         p = X[w['i']]; z = h[w['i']]; l = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(p, axis=0).T))]); at = lambda s: np.column_stack([np.interp(s, l, p[:, 0]), np.interp(s, l, p[:, 1]), np.interp(s, l, z)]); s = np.arange(2., l[-1]-3.2, 6.)
         if len(s) and w['k'] in ('secondary', 'tertiary', 'trunk', 'primary'):
             a, b = at(s), at(s+2.2); k = np.array([inr(*e[:2]) and not shapely.contains_xy(hole, *e[:2]) for e in a]) & (np.min(np.hypot(a[:, None, 0]-ip[None, :, 0], a[:, None, 1]-ip[None, :, 1]), 1) > 11 if len(ip) else True) & (np.random.default_rng(abs(w['id']) % 9999).random(len(a)) < .86); a, b = a[k], b[k]
-            if len(a): t = b[:, :2]-a[:, :2]; t /= np.hypot(*t.T)[:, None]; n = np.column_stack([-t[:, 1], t[:, 0], 0*t[:, 0]])*.06; u = np.array((0, 0, .009)); q.add(np.stack([a-n+u, b-n+u, b+n+u, a+n+u], 1), None, wh, 'mark'); nd += len(a)
+            if len(a): t = b[:, :2]-a[:, :2]; t /= np.hypot(*t.T)[:, None]; n = np.column_stack([-t[:, 1], t[:, 0], 0*t[:, 0]])*.06; u = np.array((0, 0, .009)); c4 = np.stack([a-n, b-n, b+n, a+n], 1); c4[..., 2] = MZ(c4[..., 0], c4[..., 1]).reshape(c4.shape[:2])+.012; q.add(c4, None, wh, 'mark'); nd += len(a)
         if w['name'] in RD.MAIN:
             for i in cross:
                 if i not in w['i']: continue
@@ -297,7 +311,9 @@ def street_things(N):
                     a, b = at([min(s1, s2)])[0], at([max(s1, s2)])[0]
                     if not inr(*a[:2]) or shapely.contains_xy(hole, *a[:2]): continue
                     t = (b-a)[:2]; t /= np.hypot(*t); n = np.array([-t[1], t[0], 0])
-                    for d in np.arange(-w['w']/2+.5, w['w']/2-.2, .95): e = n*d; f = n*.2; u = np.array((0, 0, .010-.02*abs(d))); q.add([[a+e-f+u, b+e-f+u, b+e+f+u, a+e+f+u]], None, wh, 'mark')
+                    for d in np.arange(-w['w']/2+.5, w['w']/2-.2, .95):                     # полоса лежит на самой земле: по высоте дороги она у перекрёстков повисала
+                        e = (n*d)[:2]; f = (n*.2)[:2]
+                        for v in range(4): A_, B_ = a[:2]+(b-a)[:2]*v/4, a[:2]+(b-a)[:2]*(v+1)/4; Y_ = np.array([A_+e-f, B_+e-f, B_+e+f, A_+e+f]); q.add([np.column_stack([Y_, MZ(Y_[:, 0], Y_[:, 1])+.02])], None, wh, 'mark')
                     nz += 1
     if q.p: q.out('Разметка', c, dict(mark=material('paint')))
     q = Q4(); nr = 0; bk, orr = (.03, .03, .035), (.62, .20, .05)
