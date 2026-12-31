@@ -18,7 +18,8 @@ fn leaf_c(m: Mat, t: vec3f, rnd: f32) -> vec3f { return t*0.55*m.tint*mix(.82, 1
 @fragment fn fs(v: Tv) -> @location(0) vec4f {
   let m = mats[v.m]; let uv = vec2f(v.uv.x, -v.uv.y); let t = textureSample(col_t, samp, uv, i32(max(m.col, 0.))); var a = 1.; var c = t.rgb*m.dim*m.tint; var n = normalize(v.n);
   if m.flag == 5. {
-    a = sat((t.a-.42)/max(fwidth(t.a), .02)+.5); if a < .05 { discard; }
+    let fn_ = cross(dpdx(v.rel), dpdy(v.rel)); let edge = abs(dot(fn_, v.rel))/max(length(fn_)*length(v.rel), 1e-9);                              // веточка ребром к глазу тает, а не тянется полосой
+    a = sat((t.a-.42)/max(fwidth(t.a), .02)+.5)*sst(edge, .07, .26); if a < .05 { discard; }
     c = leaf_c(m, t.rgb, v.s.x); let l = max(dot(n, f.sun.xyz)*.55+.45, 0.); let sh = shadow(v.rel, n*2., v.pos.xy); let ao = mix(.35, 1., sat(v.s.z*.85+.15))*mix(.75, 1., v.s.y); let back = pow(max(dot(normalize(v.rel), f.sun.xyz), 0.), 3.)*.8;
     c = c*(mix(f.gnd_c.rgb, skc(), n.z*.35+.65)*ao+f.sun_c.rgb*sh*(l*.85*ao+back*vec3f(1.1, 1.15, .5)));
   } else { if m.flag == 6. { c *= mix(vec3f(.78, .72, .68), vec3f(1.75, .95, .52), sst(v.s.y, .16, .42)); } else { c *= .78; } if dot(n, v.rel) > 0. { n = -n; } c = light(Surf(c, n, .95, 0., .3, .8), v.rel, n, v.pos.xy); }

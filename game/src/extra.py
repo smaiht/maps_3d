@@ -36,15 +36,19 @@ class Q4:
 def alpha_mat(name, kind, tint=1):
     """Штакетник и сетка: рисунок с прозрачностью 1 x 1 м."""
     n = 256; y, x = np.mgrid[0:n, 0:n]/n; A = np.zeros((n, n), 'f4'); C = np.ones((n, n, 3), 'f4')
-    if kind == 'picket': k = (x*8) % 1; A = ((k > .14) & (k < .80) & (y < .97-.05*np.abs(k-.47)*2)).astype('f4'); g = cv2.GaussianBlur(np.random.default_rng(3).standard_normal((n, n)).astype('f4'), (0, 0), sigmaX=1, sigmaY=22); C *= (.86+g[..., None]*1.6+((np.floor(x*8)*37 % 11)/11*.22-.1)[..., None])
+    if kind == 'picket': k = (x*8) % 1; A = ((k > .10) & (k < .88) & (y < .97-.05*np.abs(k-.49)*2)).astype('f4'); g = cv2.GaussianBlur(np.random.default_rng(3).standard_normal((n, n)).astype('f4'), (0, 0), sigmaX=1, sigmaY=22); C *= (.86+g[..., None]*1.6+((np.floor(x*8)*37 % 11)/11*.22-.1)[..., None])
     elif kind == 'bars': A = ((np.abs((x*7) % 1-.5) < .075) & (y < .98) | (np.abs(y-.9) < .018) | (np.abs(y-.12) < .018)).astype('f4')
     else: a, b = ((x+y)*16) % 1, ((x-y)*16) % 1; A = ((np.minimum(a, 1-a) < .075) | (np.minimum(b, 1-b) < .075)).astype('f4')
     im = bpy.data.images.new(name, n, n, alpha=True); im.pixels.foreach_set(np.dstack([np.clip(C, 0, 1), A]).astype('f4').ravel()); im.pack(); s = NT(name); t = s.n('ShaderNodeTexImage', image=im); s.l(s.n('ShaderNodeUVMap', uv_map='UV').outputs[0], t.inputs[0]); s.set(s.mix(t.outputs[0], s.attr('Color').outputs[0], 1., 'MULTIPLY'), .85 if kind == 'picket' else .5, metal=0. if kind == 'picket' else .6); s.l(t.outputs['Alpha'], s.p.inputs['Alpha']); return s.m
 
 
+ROADS = [None]
+
+
 def fences(Y):
     c = coll('Заборы'); mats = dict(picket=alpha_mat('Штакетник', 'picket'), mesh=alpha_mat('Сетка', 'mesh'), iron=alpha_mat('Прутья', 'bars'), wall=material('plaster'), brick=material('brick'), concrete=material('concrete'), prof=material('prof'), boards=material('boards'), metal=material('metal'), wood=material('soffit')); pal = np.array([(.06, .20, .13), (.05, .17, .11), (.07, .22, .15), (.10, .20, .42), (.30, .045, .05), (.30, .045, .05), (.115, .075, .06), (.115, .075, .06), (.46, .46, .45), (.50, .44, .32), (.12, .30, .28)]); wood = np.array([(.42, .38, .33), (.36, .32, .28), (.33, .29, .25), (.40, .35, .29), (.16, .28, .26), (.45, .27, .13), (.17, .09, .06), (.18, .30, .42)]); pk_ = np.array([(.78, .78, .75), (.80, .80, .77), (.42, .40, .36), (.25, .42, .52), (.30, .50, .42), (.36, .32, .28), (.52, .60, .38)]); T = {}
     import obs
+    from scipy.spatial import cKDTree; N_ = pickle.load(open(D+'/net.pkl', 'rb')); S_ = N_['S']; dr_ = np.array([bool(w.get('drive')) for w in N_['W']]); ROADS[0] = cKDTree(S_[dr_[S_[:, 8].astype(int)], :2])
     for pts, sd, kind, *own in obs.fences(Y['F']):
         if not inr(*pts[0], 40): continue
         if own and own[0][0] == 'beton':                                                               # заводской забор: бетонные плиты на цоколе из светлого кирпича, между красными столбами с шатровыми крышками
@@ -60,7 +64,10 @@ def fences(Y):
             for v in (.12, ph-.28, ph): q.box(a, b, .035, np.column_stack([za+v, zb+v]), np.column_stack([za+v+.035, zb+v+.035]), blk, 'metal')
             continue
         l = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(pts, axis=0).T))]); n = max(1, int(round(l[-1]/2.5))); s = np.linspace(0, l[-1], n+1); P = np.column_stack([np.interp(s, l, pts[:, 0]), np.interp(s, l, pts[:, 1])]); z = GZ(P[:, 0], P[:, 1]); a, b, za, zb = P[:-1], P[1:], z[:-1], z[1:]; r = np.random.default_rng(sd*7+int(l[-1]*10)); u = r.random(); ty = 'picket' if kind in (2, 4) else 'prof' if kind == 3 else ('picket' if u < .22 else 'prof' if u < .72 else 'boards' if u < .92 else 'mesh') if kind == 0 else ('picket' if u < .25 else 'boards' if u < .5 else 'prof' if u < .62 else 'mesh'); h = dict(picket=1.15, prof=1.8, boards=1.7, mesh=1.4)[ty]+r.uniform(-.1, .2)-(.2 if kind == 4 else 0); col = pal[r.integers(len(pal))] if ty == 'prof' else (pk_[r.integers(len(pk_))] if ty == 'picket' else wood[r.integers(len(wood))] if ty != 'mesh' else np.array((.42, .43, .43))); col = np.array([(.20, .22, .055), (.17, .20, .06), (.22, .22, .08), (.30, .26, .16)][int(u*3.6)]) if kind == 2 else col; ty, col, h = (own[0][0], np.array(own[0][1]), own[0][2]) if own else (ty, col, h); q = T.setdefault((int((pts[0, 0]+3584)//256), int((pts[0, 1]+3072)//256)), Q4()); g = .06; U = np.zeros((n, 4, 2)); U[:, 0, 0] = U[:, 3, 0] = s[:-1]; U[:, 1, 0] = U[:, 2, 0] = s[1:]; U[:, 2:, 1] = 1. if ty in ('picket', 'iron') else h; U = U[..., ::-1].copy() if ty == 'boards' else U
-        q.add(np.stack([np.column_stack([a, za+g]), np.column_stack([b, zb+g]), np.column_stack([b, zb+h]), np.column_stack([a, za+h])], 1), U, col, ty); lean = P; q.box(lean-[.04, 0], lean+[.04, 0], .08, np.column_stack([z-.3, z-.3]), np.column_stack([z+h-.04, z+h-.04]), col*.7 if ty in ('picket', 'boards') else (.3, .3, .31), 'wood' if ty in ('picket', 'boards') else 'metal')
+        q.add(np.stack([np.column_stack([a, za+g]), np.column_stack([b, zb+g]), np.column_stack([b, zb+h]), np.column_stack([a, za+h])], 1), U, col, ty); off = np.zeros(2)
+        if ty in ('prof', 'picket', 'boards') and ROADS[0] is not None: c_ = P.mean(0); t_ = (P[-1]-P[0])/max(np.hypot(*(P[-1]-P[0])), 1e-6); m_ = np.array([-t_[1], t_[0]]); d_, i_ = ROADS[0].query(c_); off = m_*(-1 if (ROADS[0].data[i_]-c_) @ m_ > 0 else 1)*.065 if d_ < 45 else off   # столбы и лаги со стороны двора, к улице гладкое полотно
+        lean = P+off; a, b = a+off*.75, b+off*.75; q.box(lean-[.04, 0], lean+[.04, 0], .08, np.column_stack([z-.3, z-.3]), np.column_stack([z+h-.04, z+h-.04]), col*.7 if ty in ('picket', 'boards') else col if own and ty == 'mesh' else (.3, .3, .31), 'wood' if ty in ('picket', 'boards') else 'metal')
+        if own and ty == 'mesh' and h > 1.25: [q.box(a, b, .04, np.column_stack([za+w, zb+w]), np.column_stack([za+w+.04, zb+w+.04]), col, 'metal') for w in (.3, h-.32, h-.04)]
         if ty not in ('mesh', 'iron', 'wall'): k = np.array([.35, h-.3]); [q.box(a, b, .05, np.column_stack([za+w, zb+w]), np.column_stack([za+w+.07, zb+w+.07]), col*.75, 'wood' if ty != 'prof' else 'metal') for w in k]
     for (j, i), q in T.items(): q.out(f'Заборы_{j:02d}_{i:02d}', c, mats, (-3584+j*256, -3072+i*256, 0))
     say('заборы', len(T))

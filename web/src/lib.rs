@@ -330,6 +330,8 @@ impl App {
     pub async fn headless(w: u32, h: u32, mats: Vec<f32>, ncol: u32, nnor: u32, tiles: Vec<u32>) -> Result<App, String> { Ok(App::build(Gpu::headless(w, h).await?, mats, ncol, nnor, tiles)) }
     pub fn pixels(&mut self, kind: u32, layer: u32, rgba: &[u8]) { let t = match kind { 0 => &self.col, 1 => &self.nor, _ => &self.top }.clone(); self.g.pixels(&t, layer, rgba); self.imaged += 1; }
     pub fn bare(&mut self) { self.forest = None; self.city.stamp += 1; }
+    /// завал камеры: куда смотрит её верх
+    pub fn lean(&mut self, x: f32, y: f32, z: f32) { self.cam.up = glam::vec3(x, y, z); }
     pub fn ground(&self, x: f64, y: f64) -> f64 { use camera::Solid; self.city.ground(x, y) }
     pub fn loaded(&mut self, key: u32, b: &[u8]) -> Result<(), String> { self.city.loaded(&self.g.dev, &self.g.q, key, b) }
     /// Кадр в память, точки RGBA подряд. Три прохода: за проход рисуется одна карта теней.

@@ -2,6 +2,21 @@
 import json, os, numpy as np, shapely
 from shapely.geometry import Polygon
 _F = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'ground.json'); J = [o for v in json.load(open(_F, encoding='utf8')).values() for o in v] if os.path.exists(_F) else []
+def _again(V):
+    """K!: место обмерено заново, прежние записи других точек внутри него не действуют (в файлах остаются)."""
+    from shapely.geometry import LineString, Point
+    W = [(k, Polygon(o['p']).buffer(0)) for k, L in V.items() for o in L if o['k'] == 'clear' and o.get('all')]; out = []
+    for k, L in V.items():
+        g = shapely.union_all([p for q, p in W if q != k]) if any(q != k for q, _ in W) else None
+        for o in L:
+            if g is None or o['k'] not in ('tree', 'pole', 'shed', 'fence', 'area'): out.append(o); continue
+            if o['k'] == 'fence': l = LineString(o['p']); out += [o] if not l.intersects(g) else [{**o, 'p': [list(c) for c in q.coords]} for q in shapely.get_parts(l.difference(g)) if q.geom_type == 'LineString' and q.length > .6]
+            elif o['k'] == 'area': a = Polygon(o['p']).buffer(0); out += [o] if a.intersection(g).area < .3*a.area else [{**o, 'p': [list(c) for c in q.exterior.coords]} for q in shapely.get_parts(a.difference(g)) if q.geom_type == 'Polygon' and q.area > 1]
+            elif not g.contains(Point(*((o['x'], o['y']) if 'x' in o else o['p']))): out.append(o)
+    return out
+
+
+J = _again(json.load(open(_F, encoding='utf8'))) if J else J
 KIND = dict(linden=0, birch=1, spruce=2, shrub=3, poplar=4, pine=5, willow=6, rowan=7)
 CLR = shapely.union_all([Polygon(o['p']).buffer(.3) for o in J if o['k'] == 'clear']) if any(o['k'] == 'clear' for o in J) else Polygon(); shapely.prepare(CLR)
 free = lambda P: ~shapely.contains_xy(CLR, P[:, 0], P[:, 1])
@@ -59,6 +74,8 @@ def yard(Y, gz):
 
 
 AREA = [(o['t'], Polygon(o['p']).buffer(0)) for o in J if o['k'] == 'area']
+_O = os.path.join(os.path.dirname(_F), 'osi.json')                                      # трава со спутника не закрывает проезд с обмеренной осью
+if os.path.exists(_O): _R = shapely.union_all([shapely.LineString(q['p']).buffer(3.4) for v in json.load(open(_O, encoding='utf8')).values() for q in v]); AREA = [(t, p) for t, g in AREA for p in ([g] if t != 'grass' or not g.intersects(_R) else shapely.get_parts(g.difference(_R)).tolist()) if p.area > 1]
 def hard():
     """Твёрдые площадки без травяных: что записано позже, лежит сверху."""
     out = []; done = Polygon()

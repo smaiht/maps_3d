@@ -55,7 +55,7 @@ case "$C" in
     "$PY" "$G/bldg.py" "$O" w --near "$XY,$R"; scene kadr --around "$XY,$R" > scene.log 2>&1 || { tail -5 scene.log; exit 1; }
     "$PY" "$G/shot.py" "$OUT/kadr.blend" "$OUT/vid" 1200 423 12 "$SHOT" --gpu $([ -n "$FINE" ] || echo --draft) 2>&1 | grep -E ' с$|rror' ;;
   vids) "$PY" "$G/tools/vids.py" "$@" ;;   # несколько точек, сами делятся на группы; out/vid_ИМЯ1.jpg ... и лист out/sheet_ИМЯ.jpg
-  web) # город в браузер: выгрузка, сборка Rust при изменениях, сервер. ./u web [x,y,радиус] обновить только место; ./u web строить  без сервера
+  web) # город в браузер: выгрузка, сборка Rust при изменениях, сервер. ./u web [x,y,радиус] обновить только место; ./u web строить  без сервера; TIHO=1 ./u web x,y,радиус  обновить место и выйти, если сервер не запущен
     [[ "$1" == выложить || "$1" == выложено ]] && { a=(); [ "$1" = выложено ] && a=(выложено); exec "$PY" "$G/tools/web_pack.py" "${a[@]}"; }
     W="$OUT/web"; mkdir -p "$W/pkg"; A=(); S="$OUT/gorod.blend"
     [ -f "$S" ] || { echo "Сначала: ./u build gorod"; exit 1; }
@@ -71,7 +71,7 @@ case "$C" in
       wasm-bindgen --target web --no-typescript --out-dir "$W/pkg" "$ROOT/work/web-target/wasm32-unknown-unknown/release/ustyug_web.wasm"
       command -v wasm-opt >/dev/null && wasm-opt -O2 --enable-simd --enable-bulk-memory --enable-nontrapping-float-to-int --enable-sign-ext --enable-mutable-globals --enable-reference-types --enable-multivalue "$W/pkg/ustyug_web_bg.wasm" -o "$W/pkg/ustyug_web_bg.wasm"
     fi
-    [ "$1" = строить ] || curl -fs -o /dev/null http://127.0.0.1:5180/ && { echo "Страница: http://127.0.0.1:5180"; exit 0; }
+    [ "$1" = строить ] || [ -n "$TIHO" ] || curl -fs -o /dev/null http://127.0.0.1:5180/ && { echo "Страница: http://127.0.0.1:5180"; exit 0; }
     echo "Страница: http://127.0.0.1:5180  (Ctrl+C остановить)"; exec "$PY" -m http.server 5180 --bind 127.0.0.1 -d "$W" 2>/dev/null ;;
   seen) "$PY" "$G/tools/views.py" "$@" ;;
   progress) "$PY" "$G/tools/progress.py" ;;

@@ -9,6 +9,7 @@ pub struct Camera {
     pub pitch: f32,
     pub fov: f32,
     pub fly: bool,
+    pub up: Vec3, // завал: у камеры панорамы вертикаль бывает наклонена на 1-2 градуса
     pub speed: f32, // множитель, колёсико
     vel: Vec3,
     fall: f32,
@@ -26,7 +27,7 @@ pub trait Solid {
 
 impl Camera {
     pub fn new() -> Self {
-        Self { pos: DVec3::new(0., -20., 65.), yaw: 0.6, pitch: 0., fov: 62f32.to_radians(), fly: false, speed: 1., vel: Vec3::ZERO, fall: 0., keys: Keys::default() }
+        Self { pos: DVec3::new(0., -20., 65.), yaw: 0.6, pitch: 0., fov: 62f32.to_radians(), fly: false, up: Vec3::Z, speed: 1., vel: Vec3::ZERO, fall: 0., keys: Keys::default() }
     }
     pub fn forward(&self) -> Vec3 { vec3(self.yaw.sin() * self.pitch.cos(), self.yaw.cos() * self.pitch.cos(), self.pitch.sin()) }
     pub fn right(&self) -> Vec3 { vec3(self.yaw.cos(), -self.yaw.sin(), 0.) }
@@ -57,7 +58,7 @@ impl Camera {
 
     /// Проекция с камерой в начале координат (точность не зависит от места в городе) и обратной глубиной.
     pub fn matrix(&self, aspect: f32) -> Mat4 {
-        Mat4::perspective_infinite_reverse_rh(self.fov, aspect, 0.08) * Mat4::look_to_rh(Vec3::ZERO, self.forward(), Vec3::Z)
+        Mat4::perspective_infinite_reverse_rh(self.fov, aspect, 0.08) * Mat4::look_to_rh(Vec3::ZERO, self.forward(), self.up)
     }
 }
 

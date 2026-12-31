@@ -14,7 +14,7 @@ def coll(name, parent=None, hide=False):
 
 
 # ------------------------------------------------------------------ материалы
-IM = {}
+IM = {}; import texextra; texextra.ensure(TX, TR)
 def img(n, data=False):
     if n not in IM:
         p = next((q for q in (f'{TX}/{n}.jpg', f'{TX}/{n}.webp', f'{TX}/{n}.png') if os.path.exists(q)), None); i = bpy.data.images.load(p); i.colorspace_settings.name = 'Non-Color' if data else 'sRGB'; i.pack(); IM[n] = i
@@ -46,6 +46,8 @@ class NT:
 #          цвет, рельеф, размер м, сила, металл, оттенок
 MT = dict(plaster=('plaster_c', 'plaster_n', 3, .9, 0, 1), paint=(None, 'plaster_n', 1.4, .25, 0, 1), boards=('boards_c', 'boards_n', 2.4, 1, 0, 1), siding=('boards_c', 'boards_n', 3.4, .8, 0, 1), logs=('logs_c', 'logs_n', 2.4, 1, 0, 1), brick=('paint_c', 'brick_n', 3, 1.1, 0, 1), panel=('concrete_c', 'concrete_n', 3, .6, 0, 1.5), slate=('slate_c', 'slate_n', 2.4, 1, 0, 1), prof=('prof_c', 'prof_n', 2.3, .9, .1, 1), seam=('metal_c', 'metal_n', 4.8, .8, .25, 1), metal=(None, 'metal_n', 3, .4, .35, 1), bitumen=('bitumen_c', 'bitumen_n', 4, 1, 0, 0), concrete=('concrete_c', 'concrete_n', 2, 1, 0, 1.55), wood=(None, 'wood_n', 1.5, 1, 0, 1), soffit=(None, 'wood_n', 1.5, .6, 0, 1), frame=(None, None, 1, 0, 0, 1), zinc=(None, 'metal_n', 1.7, .35, .55, 1), iron=(None, None, 1, 0, .3, 1),
           paintw=('paint_c', 'paint_n', 3, .55, 0, 1), plasterw=('plasterw_c', 'plaster_n', 3.4, 1, 0, 1), peel=('peel_c', 'peel_n', 4, 1, 0, 1), peel2=('paint_c', 'plaster_n', 3.6, 1, 0, 1), brickr=('brick_c', 'brick_n', 3, 1.1, 0, 1), brickp=('paint_c', 'brick_n', 3, 1.2, 0, 1), brickw=('paint_c', 'brick_n', 3, 1, 0, 1), metalrust=('metalrust_c', 'metalrust_n', 4.8, .8, .2, 1), metalred=('metalred_c', 'metalred_n', 4.8, .8, .05, 1), pavers=('pavers_c', 'pavers_n', 2, 1, 0, 1), soil=('soil_c', 'soil_n', 1.5, 1, 0, 1), boardp=('boardp_c', 'boardp_n', 2.4, 1, 0, 1), woodd=('wood_c', 'wood_n', 1.5, 1, 0, 1), tile=('tile_c', 'tile_n', 2.2, 1, 0, 1), trim=(None, 'plaster_n', 1.4, .22, 0, 1), sign=(None, None, 1, 0, 0, 1), cloth=(None, None, 1, 0, 0, 1), dark=(None, None, 1, 0, 0, 1), decal=(None, None, 1, 0, 0, 1), wire=(None, None, 1, 0, 0, 1))
+MT['bricky'] = ('brickg_c', 'brick_n', 3, 1.1, 0, 1)                                                 # облицовочный кирпич любого цвета с тёмным швом
+MT['sandp'] = ('sand_c', 'sand_n', 3, 1, 0, 1)                                                      # цветная куча песка у ворот: отдельной строкой, чтобы номера прежних материалов в web.py не сдвинулись
 DIM = dict(slate=.55, seam=.60, prof=.72, metal=.75, bitumen=.8, plaster=.80, siding=.82, boards=.88, logs=.9, paint=.85, brick=.85, panel=.8, concrete=.85)
 ROUGH = dict(frame=.35, iron=.5, sign=.38, cloth=.85, dark=.9, decal=.9, wire=.7)
 RU = dict(plaster='Штукатурка', paint='Краска', boards='Доска', siding='Сайдинг', logs='Сруб', brick='Кирпич', panel='Панель', slate='Шифер', prof='Профлист', seam='Фальц', metal='Металл', bitumen='Битум', concrete='Бетон', wood='Дверь', soffit='Подшивка', frame='Рама', zinc='Оцинковка', iron='Железо', glass='Стекло', glassd='Стекло церквей', gold='Позолота')

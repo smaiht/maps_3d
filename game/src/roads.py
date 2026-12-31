@@ -48,6 +48,29 @@ def walks(els, W):
     return out
 
 
+def osi(W):
+    """Ось улицы, снятая со спутника и панорам точнее OSM (data/osi.json): узлы в 9 м от неё садятся на ломаную, между ними добавлены её вершины."""
+    f = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'osi.json')
+    if not os.path.exists(f): return W
+    nid = -2*10**9; mv = {}
+    for name, L in json.load(open(f, encoding='utf8')).items():
+        for o in L:
+            l = LineString(o['p']); V = np.array(o['p'], float); vs = np.array([l.project(shapely.Point(v)) for v in V])
+            for w in W:
+                if w['name'] != name or not w['drive'] or w['side']: continue
+                n, p, prev = [], [], None
+                for a, q in zip(w['n'], w['p']):
+                    pt = shapely.Point(q); s = l.project(pt); on = l.distance(pt) < o.get('r', 9) and .5 < s < l.length-.5; z = np.array(l.interpolate(s).coords[0]) if on else q
+                    if on: mv[a] = z
+                    if p and abs(s-prev) > 1:                                                 # вершины ломаной, лежащие вдоль этого отрезка улицы
+                        g = LineString([p[-1], z]); k = [j for j in range(len(V)) if min(prev, s)-.01 <= vs[j] <= max(prev, s)+.01 and g.distance(shapely.Point(V[j])) < o.get('r', 9) and min(np.hypot(*(V[j]-p[-1])), np.hypot(*(V[j]-z))) > .8]
+                        for j in (k if s > prev else k[::-1]): n.append(nid); p.append(V[j]); nid -= 1
+                    n.append(a); p.append(z); prev = s
+                w['n'], w['p'] = n, np.array(p)
+    for w in W: w['p'] = np.array([mv.get(a, q) for a, q in zip(w['n'], w['p'])])
+    return W
+
+
 def load(osm):
     els = json.load(open(osm))['elements']; W = []
     for e in els:
@@ -82,7 +105,7 @@ def load(osm):
         for w in W: w['p'] = np.array([done.get(a_, q) for a_, q in zip(w['n'], w['p'])])
     for q in levees():                                                                   # колея по гребню дамбы
         if q['track']: p = q['E'][4:-4:4]; W.append(dict(id=q['id'], k='path', s='dirt', w=q['track'], name='', n=[q['id']*1000-j for j in range(len(p))], p=p, bridge=False, tunnel=False, side=False, drive=False))
-    W += walks(els, W); return els, W
+    W = osi(W); W += walks(els, W); return els, W
 
 
 def shore():

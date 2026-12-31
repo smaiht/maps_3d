@@ -64,7 +64,8 @@ fn main() {
             for k in k { let n = format!("{}{}_{}", ["g", "a", "b", "m"][(k >> 16) as usize], k >> 8 & 255, k & 255); app.loaded(k, &get(&s(&idx["tiles"][&n]["f"]))).unwrap(); }
         }
         let g = app.ground(x, y);
-        app.place(x, y, g + p.get(5).copied().unwrap_or(2.5), p[2] as f32, p[3] as f32);
+        if p.len() > 8 { app.lean(p[6] as f32, p[7] as f32, p[8] as f32); app.place(x, y, p[5], p[2] as f32, p[3] as f32); } // место решено pan.py: высота над морем и завал
+        else { app.lean(0., 0., 1.); app.place(x, y, g + p.get(5).copied().unwrap_or(2.5), p[2] as f32, p[3] as f32); }
         let im = app.shot();
         let rgb: Vec<u8> = im.chunks_exact(4).flat_map(|c| [c[0], c[1], c[2]]).collect();
         let f = format!("{out}/{name}.jpg");

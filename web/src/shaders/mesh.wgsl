@@ -47,7 +47,7 @@ fn surface(v: V, m: Mat, t: vec4f, nt: vec4f, geo: vec3f) -> Surf {
 }
 
 // ------------------------------------------------------------------ земля
-fn tx(l: i32, p: vec2f) -> vec3f { let c = textureSample(col_t, samp, vec2f(p.x, -p.y), l).rgb; return select(c, c*vec3f(0.66, 0.6, 0.36), l == GRASS); }
+fn tx(l: i32, p: vec2f) -> vec3f { let c = textureSample(col_t, samp, vec2f(p.x, -p.y), l).rgb; return select(c, c*vec3f(0.60, 0.60, 0.26), l == GRASS); }
 const GRASS = 0; const SOIL = 1; const GRAVEL = 2; const SAND = 3; const ASPHALT = 4; const CONCRETE = 5; const PAVERS = 6; const BOARDS = 7;
 
 @fragment fn ground(v: V) -> @location(0) vec4f {
@@ -71,14 +71,15 @@ const GRASS = 0; const SOIL = 1; const GRAVEL = 2; const SAND = 3; const ASPHALT
   if k == 2u || k == 10u {                                           // асфальт: трещины, заплаты, пыль с обочины
     c = mix(as1, as2, mxr)*vec3f(.30, .30, .305)*mix(.78, 1.18, sst(n1, .3, .7)); let ck = sst(abs(crk.x-.5), .008, .0015)*sst(cm, .5, .62); c = mix(c, vec3f(.03), ck*.75); c = mix(c, c*.63, sst(pt, .60, .605));
     let du = sst(e+(n1*.6+n2*.4-.5)*3.4, -1.35, .15)*select(sst(e, .30, .12), 0., k == 10u); c = mix(c, so*vec3f(1.25, 1.28, 1.15), du*.78); rough = .86;
+    let old = sst(d-e, 3.6, 2.7)*sst(e, 1.2, .2); c = mix(c, c*vec3f(1.42, 1.20, .84)+so*vec3f(.16, .15, .11)*(.4+n2), old);   // узкие жилые улицы: старый асфальт выцвел и в песке
   } else if k == 6u || k == 8u {                                     // щебёнка и грунтовка: колеи, сырые места, лужи, трава по краю
-    let d2 = d+(n1-.5)*1.7; let b1 = sst(abs(d2-.85), .52, .18); let b2 = sst(abs(d2-2.25), .5, .175)*.65; let rut = max(b1, b2)*on; let st = gv*mix(vec3f(.42, .41, .385), vec3f(.56, .585, .61), sst(g5, .50, .57));
-    c = mix(so*vec3f(1.18, 1.22, 1.12), st, sat(mix(.30, .85, sst(g5, .50, .57))+(n2-.5)*1.6-rut*.28)); c *= mix(.86, 1.12, sst(n1, .3, .7))*mix(1.08, .74, rut);
-    let wet = sst(g4, .50, .62)*on; c = mix(c, c*vec3f(.52, .47, .42), wet*.85); let inn = sst(e, -.30, -.75)*on; let lv = g3*.62+n1*.22+rut*.085+wet*.085; c = mix(c, vec3f(.040, .032, .024), sst(lv, .565, .594)*inn*.94); pud = sst(lv, .5955, .5985)*inn;
+    let d2 = d+(n1-.5)*1.7; let b1 = sst(abs(d2-.85), .52, .18); let b2 = sst(abs(d2-2.25), .5, .175)*.65; let rut = max(b1, b2)*on; let st = gv*mix(vec3f(.62, .55, .44), vec3f(.68, .64, .56), sst(g5, .50, .57));
+    c = mix(so*vec3f(2.10, 2.10, 1.85), st, sat(mix(.30, .85, sst(g5, .50, .57))+(n2-.5)*1.6-rut*.28)); c *= mix(.86, 1.12, sst(n1, .3, .7))*mix(1.08, .74, rut);
+    let wet = sst(g4, .50, .62)*on; c = mix(c, c*vec3f(.52, .47, .42), wet*.85); let inn = sst(e, -.30, -.75)*on; let lv = g3*.62+n1*.22+rut*.085+wet*.085; c = mix(c, c*vec3f(.42, .38, .34), sst(lv, .60, .68)*inn*.7); pud = sst(lv, .702, .705)*inn;
     if k == 8u { c = mix(c, gr*vec3f(1., 1., .75), sst(n2*.5+n1*.5, .56, .64)*.8); c = mix(c, gr*vec3f(.58, .72, .42), sst(d, .62, .30)*on*sst(n2, .36, .5)); }
     c = mix(c, gr*vec3f(.38, .50, .27), sst(e+(n2*.5+g3*.5-.5)*2.6, -.38, .02)*on);
-  } else if k == 14u || k == 17u { c = gv*select(vec3f(.54, .49, .43), vec3f(.9, .92, .95)*.6, k == 17u)*mix(.75, 1.2, sst(n1, .3, .7)); }
-  else if k == 16u { c = so*vec3f(1.18, 1.08, .93)*mix(.75, 1.2, sst(n1, .3, .7)); }
+  } else if k == 14u || k == 17u { c = gv*select(vec3f(.74, .66, .54), vec3f(.9, .92, .95)*.6, k == 17u)*mix(.75, 1.2, sst(n1, .3, .7)); }
+  else if k == 16u { c = so*vec3f(2.0, 1.95, 1.70)*mix(.75, 1.2, sst(n1, .3, .7)); }
   else if k == 3u || k == 9u || k == 11u { c = co*vec3f(.94, .93, .90)*mix(.85, 1.12, sst(n1, .3, .7)); }
   else if k == 4u || k == 12u { c = pv*vec3f(.60, .57, .54)*mix(.85, 1.12, sst(n1, .3, .7)); }
   else if k == 5u || k == 13u { c = bo*vec3f(.42, .36, .28); }

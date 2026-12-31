@@ -23,10 +23,11 @@
        Qasphalt,9          полоса покрытия шириной 9 м по оси ближайшей улицы
        Bshed#7a7a78,2.2:x,y;x,y;x,y   постройка во дворе по трём углам подряд, цвет крыши, высота; + ещё такая же. Виды: shed (двускатная железная) slate (шифер) flat (плоская)
                            box (контейнер, гараж, киоск: стены цвета крыши) wood (поленница) bed (грядки) glass (теплица) stop (автобусная остановка: первые две точки вдоль задней стенки, цвет крыши)
-       K                   в пределах видимости стереть условные деревья, заборы, сараи и поленницы (до 35 м, K50 до 50 м); K:x,y;x,y;x,y то же внутри многоугольника, для вида с воздуха
+       K                   в пределах видимости стереть условные деревья, заборы, сараи и поленницы (до 35 м, K50 до 50 м); K:x,y;x,y;x,y то же внутри многоугольника, для вида с воздуха; K!:x,y;... внутри не действуют и записи всех прежних точек (деревья, заборы, столбы, сараи): место обмерено заново точнее
 Сверху: 'точка сверху:lon,lat,20,dx,dy' это снимок Яндекса l=sat, z=20, панель свёрнута, картинка 2000 x 991, dx,dy сдвиг снимка от карты в метрах. Работают T Z S O K: X и
           С кадр=1536x768 (виджет без панели поиска) dx = 210 точек снимка: 15.355 при z=20 и 7.678 при z=21.
        Y.45:x,y;x,y;x,y    новый контур дома любой формы, обведён по краю крыши, стена на 0,45 м внутри (свес); Y: без отступа; Y!.5: не выпрямлять в прямоугольник (скруглённый угол);  @ID N  дома больше нет, на карте остался;  @ID F.9 пол на 0,9 м выше, чем вышло по рельефу (писать раньше окон);  C:x,y;x,y  разрез по двум точкам.  Высота дерева без числа берётся со спутниковой съёмки высот. Наложить модель на снимок: ./u over
+          Масштаб 0 ('точка сверху:lon,lat,0'): вместо пикселей сразу метры модели, как их печатает tools/pan.py. Так записан obmer/tochki.txt
 Google: 'точка google:lon,lat,аз,накл,угол' это Просмотр улиц Google, картинка 2000 x 991 (./u google пишет строку сам). Остальное как у обычной точки
 Камера   сдвиг=авто в строке 'точка': панорама записана не там, где стояла машина (обычно до 3 м); место находится само по краям фасадов E, если контуры верны (взяты сверху).
          сдвиг=-2.4,-1.1 то же руками, метры на восток и на север. Кадр vid тоже сдвинется
@@ -111,6 +112,7 @@ def main(a=None, collect=False):
     C = np.array([(lon-46.3034)*54514.63+cam[0], (lat-60.7603)*111425.064+cam[1]]); Cz = gz(*C)+hc; f = W_/2/math.tan(math.radians(span/2)); A, P = math.radians(az), math.radians(pt); F = np.array([math.sin(A)*math.cos(P), math.cos(A)*math.cos(P), math.sin(P)]); R = np.array([math.cos(A), -math.sin(A), 0]); U = np.cross(R, F); key = key_of(('сверху:' if top else 'google:' if gg else '')+a[0].split(':')[-1])
     ray = lambda x, y: F+R*(x-W_/2)/f+U*(H_/2-y)/f
     def ground(x, y):
+        if top and not zm: return np.array([float(x), float(y)])                              # масштаб 0: числа в файле уже метры модели
         if top: s = 54514.63*360/(256*2**zm)*(1 if fr else 1677/W_); return C+np.array([dx+(x-(W_+420)/2 if fr else x-W_/2)*s, dy-(y-(H_/2 if fr else 495.5))*s])      # экран 1677 x 831, картинка 2000 x 991; с кадр= середина снимка не посередине окна: слева панель поиска 420
         d = ray(x, y); z = gz(*C); q = C
         for _ in range(8):
@@ -174,6 +176,7 @@ def main(a=None, collect=False):
         if it[:2] == 'C:': PJ.setdefault(cur, []).append([[round(float(c), 2) for c in ground(*map(float, q.split(',')))] for q in it[2:].split(';')]); say.append(f'  {cur} разрез, части: '+', '.join(f'{p.area:.0f} м2' for p in BG.split(b['g'], PJ[cur]))); dry or save(PJ, PF); continue
         if it[0] == 'C':                                                                    # разрез контура поперёк стены в этом месте
             w, u, _ = wall(float(it[1:]), 300); q = w.o+w.t*u; PJ.setdefault(cur, []).append([[round(float(c), 2) for c in q], [round(float(c), 2) for c in q-w.n*10]]); say.append(f'  {cur} разрез на {u:.1f} м стены, части: '+', '.join(f'{cur}/{k+1} {p.area:.0f} м2' for k, p in enumerate(BG.split(b['g'], PJ[cur])))); dry or save(PJ, PF); continue
+        if it[:3] == 'K!:': gnew.append(dict(k='clear', all=1, p=[[round(float(c), 1) for c in ground(*map(float, q.split(',')))] for q in it[3:].split(';')])); continue
         if it[:2] == 'K:': gnew.append(dict(k='clear', p=[[round(float(c), 1) for c in ground(*map(float, q.split(',')))] for q in it[2:].split(';')])); continue
         if it[0] == 'K': cap = float(it[1:] or 35); gnew.append(dict(k='clear', p=[[round(float(q), 1) for q in p] for p in sector(C, az, span, cap, N)])); continue
         m = re.match(r'^([A-Za-z]+)(#[0-9a-fA-F]{6})?(?:=([^:^]+))?(?:\^([\d.]+))?(?:,([\d.]+))?:?(.*)$', it); k, col, txt, dep, hh, rest = m.groups()

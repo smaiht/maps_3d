@@ -29,6 +29,8 @@ EXTRA = dict(glass=('glass_c', None, 1, 0, 0, 0, 1, .06, 'glass'), glassd=(None,
              barko=('barko_c', None, 1, 0, 0, 0, .75, .95, ''), barkb=('barkb_c', None, 1, 0, 0, 0, 1, .95, ''), barkp=('barko_c', None, 1, 0, 0, 0, .9, .95, 'pine'))
 LEAF = dict(linden=(.355, .385, .32), birch=(.47, .50, .36), spruce=(.80, .84, .80), shrub=(.46, .48, .43), pine=(.74, .77, .65), willow=(.50, .51, .48), rowan=(.46, .48, .42))
 for k_, t_ in LEAF.items(): EXTRA['tw_'+k_] = ('tw_'+k_+'_a', None, 1, 0, 0, t_, 1, .8, 'leaf')
+EXTRA['sandp'] = ('sand_c', 'sand_n', 3, 1, 0, 1, .85, .97, '')                                     # новые материалы только в конец: номера записаны в готовых плитках
+EXTRA['bricky'] = ('brickg_c', 'brick_n', 3, 1.1, 0, 1, 1., .9, '')
 GROUND_TEX = ('grass_c', 'soil_c', 'gravel_c', 'sand_c', 'asphalt_c', 'concrete_c', 'pavers_c', 'boards_c')
 FLAG = {'': 0, 'glass': 1, 'lattice': 2, 'glow': 3, 'alpha': 4, 'leaf': 5, 'pine': 6, 'garden': 7}
 MATS = [*MT, *EXTRA]; MI = {k: i for i, k in enumerate(MATS)}
@@ -217,7 +219,7 @@ def scene(path, tx):
 def tree_meshes(TR):
     """Восемь пород по три уровня, высота единица. Ствол и крона одним куском: различает их материал."""
     import struct
-    IDX = json.load(open(TR+'/index.json')); f = File(); names = []
+    import texextra; texextra.ryabina(TR, os.path.join(TR, "..", "tx")); IDX = json.load(open(TR+'/index.json')); f = File(); names = []
     for q in IDX:
         for lod in range(3):
             P, N, U, M, F, o = [], [], [], [], [], 0
@@ -237,7 +239,7 @@ def tree_points(D, DT, wood):
 # ------------------------------------------------------------------ всё вместе
 def textures(tx_dir, out, col, nor, made):
     """Слои массивов картинками: браузер раскладывает их сам. Цветным с прозрачностью нужен WebP без потерь."""
-    from PIL import Image
+    from PIL import Image; sys.path[:0] = [HERE]; import texextra; texextra.ensure(tx_dir)
     os.makedirs(out+'/tx', exist_ok=True); r = {}
     for n in dict.fromkeys(col+nor):
         src = next((p for p in (f'{tx_dir}/{n}.jpg', f'{tx_dir}/{n}.webp', f'{tx_dir}/{n}.png') if os.path.exists(p)), None); raw = open(src, 'rb').read() if src else made[n].tobytes() if n in made else None
