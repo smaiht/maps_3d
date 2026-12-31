@@ -116,7 +116,7 @@ def twig_rowan(seed, S=1536):
 
 def rowan(seed=41, H=7.5):
     """Рябина: несколько тонких стволов от земли, раскидистая крона почти до низа."""
-    G = list(willow(seed, H)); r = G[0]; P = G[1]; k = r.choice(np.flatnonzero((G[3] < .03) & (P[:, 1] > .9)), 2300); pos = P[k]+r.normal(0, .10, (2300, 3)); out = pos-[0, H*.45, 0]; out /= np.maximum(np.linalg.norm(out, axis=1), 1e-6)[:, None]; dr = out*.9+r.normal(0, .55, (2300, 3))+[0, .1, 0]; dr /= np.linalg.norm(dr, axis=1)[:, None]; G[4:8] = pos, dr, .80*r.uniform(.75, 1.2, 2300), r.uniform(.25, .7, 2300); return tuple(G)
+    G = list(willow(seed, H)); r = G[0]; P = G[1]; k = r.choice(np.flatnonzero((G[3] < .03) & (P[:, 1] > .9)), 1650); pos = P[k]+r.normal(0, .10, (1650, 3)); out = pos-[0, H*.45, 0]; out /= np.maximum(np.linalg.norm(out, axis=1), 1e-6)[:, None]; dr = out*.9+r.normal(0, .55, (1650, 3))+[0, .1, 0]; dr /= np.linalg.norm(dr, axis=1)[:, None]; G[4:8] = pos, dr, .80*r.uniform(.75, 1.2, 1650), r.uniform(.25, .7, 1650); return tuple(G)
 
 
 def leafy(nm):

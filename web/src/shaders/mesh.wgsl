@@ -77,7 +77,7 @@ const GRASS = 0; const SOIL = 1; const GRAVEL = 2; const SAND = 3; const ASPHALT
     c = mix(so*vec3f(2.10, 2.10, 1.85), st, sat(mix(.30, .85, sst(g5, .50, .57))+(n2-.5)*1.6-rut*.28)); c *= mix(.86, 1.12, sst(n1, .3, .7))*mix(1.08, .74, rut);
     let wet = sst(g4, .50, .62)*on; c = mix(c, c*vec3f(.52, .47, .42), wet*.85); let inn = sst(e, -.30, -.75)*on; let lv = g3*.62+n1*.22+rut*.085+wet*.085; c = mix(c, c*vec3f(.42, .38, .34), sst(lv, .62, .71)*inn*.6); pud = sst(lv, .745, .748)*inn;
     if k == 8u { c = mix(c, gr*vec3f(1., 1., .75), sst(n2*.5+n1*.5, .56, .64)*.8); c = mix(c, gr*vec3f(.58, .72, .42), sst(d, .62, .30)*on*sst(n2, .36, .5)); }
-    c = mix(c, gr*vec3f(.38, .50, .27), sst(e+(n2*.5+g3*.5-.5)*2.6, -.38, .02)*on);
+    let n6 = nz(p, 4.3).x; c = mix(c, gr*vec3f(.47, .63, .34), sst(e+(n2*.35+g3*.35+n6*.3-.5)*1.9, -.34, .04)*on*.92);
   } else if k == 14u || k == 17u { c = gv*select(vec3f(.74, .66, .54), vec3f(.9, .92, .95)*.6, k == 17u)*mix(.75, 1.2, sst(n1, .3, .7)); }
   else if k == 16u { c = so*vec3f(2.0, 1.95, 1.70)*mix(.75, 1.2, sst(n1, .3, .7)); }
   else if k == 3u || k == 9u || k == 11u { c = co*vec3f(.94, .93, .90)*mix(.85, 1.12, sst(n1, .3, .7)); }
