@@ -75,7 +75,7 @@ const GRASS = 0; const SOIL = 1; const GRAVEL = 2; const SAND = 3; const ASPHALT
   } else if k == 6u || k == 8u {                                     // щебёнка и грунтовка: колеи, сырые места, лужи, трава по краю
     let d2 = d+(n1-.5)*1.7; let b1 = sst(abs(d2-.85), .52, .18); let b2 = sst(abs(d2-2.25), .5, .175)*.65; let rut = max(b1, b2)*on; let st = gv*mix(vec3f(.62, .55, .44), vec3f(.68, .64, .56), sst(g5, .50, .57));
     c = mix(so*vec3f(2.10, 2.10, 1.85), st, sat(mix(.30, .85, sst(g5, .50, .57))+(n2-.5)*1.6-rut*.28)); c *= mix(.86, 1.12, sst(n1, .3, .7))*mix(1.08, .74, rut);
-    let wet = sst(g4, .50, .62)*on; c = mix(c, c*vec3f(.52, .47, .42), wet*.85); let inn = sst(e, -.30, -.75)*on; let lv = g3*.62+n1*.22+rut*.085+wet*.085; c = mix(c, c*vec3f(.42, .38, .34), sst(lv, .60, .68)*inn*.7); pud = sst(lv, .702, .705)*inn;
+    let wet = sst(g4, .50, .62)*on; c = mix(c, c*vec3f(.52, .47, .42), wet*.85); let inn = sst(e, -.30, -.75)*on; let lv = g3*.62+n1*.22+rut*.085+wet*.085; c = mix(c, c*vec3f(.42, .38, .34), sst(lv, .62, .71)*inn*.6); pud = sst(lv, .745, .748)*inn;
     if k == 8u { c = mix(c, gr*vec3f(1., 1., .75), sst(n2*.5+n1*.5, .56, .64)*.8); c = mix(c, gr*vec3f(.58, .72, .42), sst(d, .62, .30)*on*sst(n2, .36, .5)); }
     c = mix(c, gr*vec3f(.38, .50, .27), sst(e+(n2*.5+g3*.5-.5)*2.6, -.38, .02)*on);
   } else if k == 14u || k == 17u { c = gv*select(vec3f(.74, .66, .54), vec3f(.9, .92, .95)*.6, k == 17u)*mix(.75, 1.2, sst(n1, .3, .7)); }
