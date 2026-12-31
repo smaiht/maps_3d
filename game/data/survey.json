@@ -21263,8 +21263,8 @@
 },
 "95071932": {
 "fl": 3,
-"mat": "brick",
-"wall": "#b9ad98",
+"mat": "plaster",
+"wall": "#a89f8e",
 "roof": "#8f989c",
 "shape": "hip",
 "frame": "#eef0ee",
