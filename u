@@ -20,6 +20,8 @@
 #   mesto УЛИЦА.txt ИМЯ "точка1" ...   одно место за раз: fas, замечания этих точек, кадры с них -> out/sheet_ИМЯ.jpg
 #   doma улица|рядом|стороны|стена ...   справка о домах карты: где, какой номер OSM, азимуты стен
 #   web выложить|выложено   город для страницы по ссылке: out/web_pub пачками; отметить, что выложено
+#   krug "lon,lat" ИМЯ [азимуты]   весь круг с точки панорамы в настоящей веб-версии, без браузера -> out/krug_ИМЯ.jpg
+#   tochka "lon,lat" закрыта|открыта "что вокруг" "чего не хватает"   журнал точек, сверенных полным кругом: TOCHKI.md
 #   poteri [КОММИТ]       не пропало ли что из обмера: запускать перед каждым коммитом
 #   zemcheck [СКОЛЬКО]    посадка домов и земля у дорог по всему городу, числа и худшие места: после build и перед коммитом правок рельефа
 #   sveren ID "точка" "чего не хватает"   дом сравнён с панорамой своим кадром с той же точки: только такой дом готов
@@ -75,6 +77,6 @@ case "$C" in
   progress) "$PY" "$G/tools/progress.py" ;;
   hm) "$PY" "$G/tools/hm.py" w/relief.npy "$OUT/heightmap_1m_16bit.png" ;;
   fas) a="$1"; [ -f "$ROOT/$a" ] && a="$ROOT/$a"; "$PY" "$G/tools/fas.py" "$a" "${@:2}" ;;
-  who|num|prof|sv|aero|over|pano|google|plan|rec|plan_st|relmap|pz|kadry|strange|vidno|poteri|zemcheck|okna|sveren|doma|mesto) "$PY" "$G/tools/$C.py" "$@" ;;
+  who|num|prof|sv|aero|over|pano|google|plan|rec|plan_st|relmap|pz|kadry|strange|vidno|poteri|zemcheck|okna|sveren|doma|mesto|krug|tochka) "$PY" "$G/tools/$C.py" "$@" ;;
   *) echo "Нет такой команды: $C"; sed -n '2,/^set -e/{/^#/p}' "$ROOT/u"; exit 1 ;;
 esac

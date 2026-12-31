@@ -62,12 +62,8 @@ fn noise() -> Vec<u8> {
     out
 }
 
-#[wasm_bindgen]
 impl App {
-    /// mats: таблица материалов по 12 чисел, tiles: вид, столбец, строка.
-    pub async fn create(canvas: web_sys::HtmlCanvasElement, mats: Vec<f32>, ncol: u32, nnor: u32, tiles: Vec<u32>) -> Result<App, JsValue> {
-        console_error_panic_hook::set_once();
-        let mut g = Gpu::new(canvas).await?;
+    fn build(mut g: Gpu, mats: Vec<f32>, ncol: u32, nnor: u32, tiles: Vec<u32>) -> App {
         let dev = g.dev.clone();
         let u = BufferUsages::STORAGE;
         let chunks = sbuf(&dev, "куски", SLOTS as u64 * 32, u);
@@ -132,11 +128,21 @@ impl App {
         let samps = (samp, clamp);
         let blank = tex(&dev, "пусто", 1, 1, 1, 1, 1, TextureFormat::R32Float, tu & !TextureUsages::RENDER_ATTACHMENT);
         let bg = common_bg(&dev, &l0, &frame, &chunks, &mbuf, &col, &nor, &nv, &samps, &status, &top, &view(&blank, D2));
-        Ok(App { cam: Camera::new(), city, p, lay: Lay { tree: lt, imp: li, shot: lb, comp: lc }, frame, mats: mbuf, status, col, nor, top, bg, main_bg, sun_buf, sun_bg, sh_views, cas: [Cascade { c: DVec3::ZERO, stamp: 0 }; 3], forest: None, hour: 15.5, time: 0., mode: 0., sel: 0, imaged: 0, stat: [0.; 6], trees_k: 1., layouts: l0, noise: nv, hgt: None, samps, g })
+        App { cam: Camera::new(), city, p, lay: Lay { tree: lt, imp: li, shot: lb, comp: lc }, frame, mats: mbuf, status, col, nor, top, bg, main_bg, sun_buf, sun_bg, sh_views, cas: [Cascade { c: DVec3::ZERO, stamp: 0 }; 3], forest: None, hour: 15.5, time: 0., mode: 0., sel: 0, imaged: 0, stat: [0.; 6], trees_k: 1., layouts: l0, noise: nv, hgt: None, samps, g }
     }
+}
 
+#[wasm_bindgen]
+impl App {
+    /// mats: таблица материалов по 12 чисел, tiles: вид, столбец, строка.
+    #[cfg(target_arch = "wasm32")]
+    pub async fn create(canvas: web_sys::HtmlCanvasElement, mats: Vec<f32>, ncol: u32, nnor: u32, tiles: Vec<u32>) -> Result<App, JsValue> {
+        console_error_panic_hook::set_once();
+        Ok(App::build(Gpu::new(canvas).await?, mats, ncol, nnor, tiles))
+    }
     pub fn resize(&mut self, w: u32, h: u32) { self.g.resize(w, h); }
     /// Картинка: 0 цвет, 1 рельеф, 2 вид сверху.
+    #[cfg(target_arch = "wasm32")]
     pub fn image(&mut self, kind: u32, layer: u32, b: web_sys::ImageBitmap) { let t = match kind { 0 => &self.col, 1 => &self.nor, _ => &self.top }.clone(); self.g.image(&t, layer, b); self.imaged += 1; }
 
     pub fn height(&mut self, lo: f32, sc: f32, w: u32, h: u32, b: &[u8]) {
@@ -234,10 +240,19 @@ impl App {
     /// вызовов, тысяч треугольников, плиток готово, грузится, МБ геометрии, карт теней за кадр
     pub fn stats(&self) -> Vec<f32> { self.stat.to_vec() }
 
+    #[cfg(target_arch = "wasm32")]
     pub fn frame(&mut self, dt: f32) {
         self.time += dt;
         self.cam.step(dt.min(0.1), &self.city);
         let out = match self.g.surf.get_current_texture() { CurrentSurfaceTexture::Success(t) | CurrentSurfaceTexture::Suboptimal(t) => t, CurrentSurfaceTexture::Outdated => { self.g.surf.configure(&self.g.dev, &self.g.cfg); return } _ => return };
+        self.draw(&out.texture.create_view(&Default::default()));
+        self.g.q.present(out);
+    }
+}
+
+impl App {
+    /// Весь кадр в готовую картинку: одинаково для страницы и для кадров без браузера.
+    fn draw(&mut self, v: &TextureView) {
         let (w, h) = (self.g.cfg.width as f32, self.g.cfg.height as f32);
         let (eye, s) = (self.cam.pos, Sun::at(self.hour));
         let vp = self.cam.matrix(w / h);
@@ -271,8 +286,7 @@ impl App {
         let fr = Frame { vp, inv: vp.inverse(), eye: eye.as_vec3().extend(self.time), sun: s.dir.extend(1.), sun_c: s.color.extend(0.), sky_c: s.sky.extend(0.), gnd_c: s.ground.extend(0.), hor: s.hor.extend(0.), zen: s.zen.extend(0.), sx: s.x.extend(0.), sy: s.y.extend(0.), sh, opt: vec4(self.mode, self.sel as f32, 0.00021, 1.), scr: vec4(w, h, 0., 0.) };
         self.g.q.write_buffer(&self.frame, 0, bytemuck::bytes_of(&fr));
         {
-            let v = out.texture.create_view(&Default::default());
-            let mut rp = enc.begin_render_pass(&RenderPassDescriptor { label: Some("город"), color_attachments: &[Some(RenderPassColorAttachment { view: &self.g.color, depth_slice: None, resolve_target: Some(&v), ops: Operations { load: LoadOp::Clear(Color::BLACK), store: StoreOp::Discard } })], depth_stencil_attachment: Some(RenderPassDepthStencilAttachment { view: &self.g.depth, depth_ops: Some(Operations { load: LoadOp::Clear(0.), store: StoreOp::Discard }), stencil_ops: None }), ..Default::default() });
+            let mut rp = enc.begin_render_pass(&RenderPassDescriptor { label: Some("город"), color_attachments: &[Some(RenderPassColorAttachment { view: &self.g.color, depth_slice: None, resolve_target: Some(v), ops: Operations { load: LoadOp::Clear(Color::BLACK), store: StoreOp::Discard } })], depth_stencil_attachment: Some(RenderPassDepthStencilAttachment { view: &self.g.depth, depth_ops: Some(Operations { load: LoadOp::Clear(0.), store: StoreOp::Discard }), stencil_ops: None }), ..Default::default() });
             rp.set_bind_group(0, &self.bg, &[]); rp.set_bind_group(1, &self.main_bg, &[]);
             let mut v = vec![];
             self.city.visit(eye, &pl, &rd, 1e9, |m, p, d| v.push((p.kind, m, p, d)));
@@ -297,10 +311,36 @@ impl App {
             if let Some(t) = &self.forest { t.draw(&mut rp, &t.main, &self.p.tree, &self.p.imp); calls += BUCKETS; }
         }
         self.g.q.submit([enc.finish()]);
-        self.g.q.present(out);
         let (a, b) = self.city.progress();
         self.stat = [calls as f32, tris as f32 / 1000., a as f32, b as f32, self.city.bytes as f32 / 1e6, fresh.is_some() as i32 as f32];
         let _ = (GROUND, Piece::clone);
+    }
+}
+
+/// Тот же движок без браузера: кадры для сверки с панорамой, examples/kadr.rs.
+#[cfg(not(target_arch = "wasm32"))]
+impl App {
+    pub async fn headless(w: u32, h: u32, mats: Vec<f32>, ncol: u32, nnor: u32, tiles: Vec<u32>) -> Result<App, String> { Ok(App::build(Gpu::headless(w, h).await?, mats, ncol, nnor, tiles)) }
+    pub fn pixels(&mut self, kind: u32, layer: u32, rgba: &[u8]) { let t = match kind { 0 => &self.col, 1 => &self.nor, _ => &self.top }.clone(); self.g.pixels(&t, layer, rgba); self.imaged += 1; }
+    pub fn bare(&mut self) { self.forest = None; self.city.stamp += 1; }
+    pub fn ground(&self, x: f64, y: f64) -> f64 { use camera::Solid; self.city.ground(x, y) }
+    pub fn loaded(&mut self, key: u32, b: &[u8]) -> Result<(), String> { self.city.loaded(&self.g.dev, &self.g.q, key, b) }
+    /// Кадр в память, точки RGBA подряд. Три прохода: за проход рисуется одна карта теней.
+    pub fn shot(&mut self) -> Vec<u8> {
+        let (w, h) = (self.g.cfg.width, self.g.cfg.height);
+        let t = tex(&self.g.dev, "кадр в память", w, h, 1, 1, 1, self.g.cfg.format, TextureUsages::RENDER_ATTACHMENT | TextureUsages::COPY_SRC);
+        let v = t.create_view(&Default::default());
+        self.draw(&v);
+        while self.stat[5] > 0. { self.draw(&v); }
+        let row = (w * 4).div_ceil(256) * 256;
+        let b = self.g.dev.create_buffer(&BufferDescriptor { label: Some("кадр наружу"), size: (row * h) as u64, usage: BufferUsages::COPY_DST | BufferUsages::MAP_READ, mapped_at_creation: false });
+        let mut enc = self.g.dev.create_command_encoder(&Default::default());
+        enc.copy_texture_to_buffer(t.as_image_copy(), TexelCopyBufferInfo { buffer: &b, layout: TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(row), rows_per_image: None } }, t.size());
+        self.g.q.submit([enc.finish()]);
+        b.slice(..).map_async(MapMode::Read, |r| r.expect("кадр не прочитан"));
+        self.g.dev.poll(PollType::wait_indefinitely()).expect("видеокарта молчит");
+        let m = b.slice(..).get_mapped_range().expect("кадр не отображён");
+        m.chunks_exact(row as usize).flat_map(|r| r[..w as usize * 4].to_vec()).collect()
     }
 }
 

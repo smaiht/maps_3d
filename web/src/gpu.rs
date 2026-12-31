@@ -9,6 +9,7 @@ pub const NOR: u32 = 512;
 pub struct Gpu {
     pub dev: Device,
     pub q: Queue,
+    #[cfg(target_arch = "wasm32")]
     pub surf: Surface<'static>,
     pub cfg: SurfaceConfiguration,
     pub color: TextureView,
@@ -25,6 +26,7 @@ pub fn tex(dev: &Device, label: &str, w: u32, h: u32, layers: u32, mips: u32, sa
 pub fn view(t: &Texture, dim: TextureViewDimension) -> TextureView { t.create_view(&TextureViewDescriptor { dimension: Some(dim), ..Default::default() }) }
 
 impl Gpu {
+    #[cfg(target_arch = "wasm32")]
     pub async fn new(canvas: web_sys::HtmlCanvasElement) -> Result<Self, String> {
         let (w, h) = (canvas.width().max(1), canvas.height().max(1));
         let mut d = InstanceDescriptor::new_without_display_handle();
@@ -47,9 +49,25 @@ impl Gpu {
         let (color, depth) = targets(&dev, &cfg);
         Ok(Self { dev, q, surf, cfg, color, depth, mip: None })
     }
+    /// Без окна и браузера: тот же движок рисует кадр в память (examples/kadr.rs).
+    #[cfg(not(target_arch = "wasm32"))]
+    pub async fn headless(w: u32, h: u32) -> Result<Self, String> {
+        let mut d = InstanceDescriptor::new_without_display_handle();
+        d.backends = Backends::VULKAN;
+        let ad = Instance::new(d).request_adapter(&RequestAdapterOptions { power_preference: PowerPreference::HighPerformance, ..Default::default() }).await.map_err(|e| format!("видеокарта: {e}"))?;
+        let al = ad.limits();
+        let mut lim = Limits::default();
+        lim.max_buffer_size = al.max_buffer_size.min(1 << 30);
+        lim.max_storage_buffer_binding_size = al.max_storage_buffer_binding_size.min(1 << 30);
+        let (dev, q) = ad.request_device(&DeviceDescriptor { label: Some("Устюг"), required_limits: lim, ..Default::default() }).await.map_err(|e| format!("устройство: {e}"))?;
+        let cfg = SurfaceConfiguration { usage: TextureUsages::RENDER_ATTACHMENT, format: TextureFormat::Rgba8Unorm, width: w, height: h, present_mode: PresentMode::Fifo, desired_maximum_frame_latency: 2, alpha_mode: CompositeAlphaMode::Opaque, view_formats: vec![], color_space: Default::default() };
+        let (color, depth) = targets(&dev, &cfg);
+        Ok(Self { dev, q, cfg, color, depth, mip: None })
+    }
     pub fn resize(&mut self, w: u32, h: u32) {
         if w == 0 || h == 0 || (w == self.cfg.width && h == self.cfg.height) { return; }
         self.cfg.width = w; self.cfg.height = h;
+        #[cfg(target_arch = "wasm32")]
         self.surf.configure(&self.dev, &self.cfg);
         (self.color, self.depth) = targets(&self.dev, &self.cfg);
     }
@@ -75,7 +93,18 @@ impl Gpu {
         }
     }
 
+    /// Готовые точки RGBA в слой массива: то же, что `image`, но без браузера.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn pixels(&mut self, t: &Texture, layer: u32, rgba: &[u8]) {
+        self.q.write_texture(TexelCopyTextureInfo { texture: t, mip_level: 0, origin: Origin3d { x: 0, y: 0, z: layer }, aspect: TextureAspect::All }, rgba,
+            TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(t.width() * 4), rows_per_image: None }, Extent3d { width: t.width(), height: t.height(), depth_or_array_layers: 1 });
+        let mut enc = self.dev.create_command_encoder(&Default::default());
+        self.mips(&mut enc, t, layer);
+        self.q.submit([enc.finish()]);
+    }
+
     /// Картинка браузера в слой массива, вместе с уменьшенными копиями.
+    #[cfg(target_arch = "wasm32")]
     pub fn image(&mut self, t: &Texture, layer: u32, b: web_sys::ImageBitmap) {
         let size = Extent3d { width: t.width(), height: t.height(), depth_or_array_layers: 1 };
         self.q.copy_external_image_to_texture(
