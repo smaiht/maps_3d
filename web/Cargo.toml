@@ -36,3 +36,10 @@ lto = "fat"
 codegen-units = 1
 panic = "abort"
 opt-level = 3
+
+# Кадры без браузера: собирается за полминуты, скорость та же
+[profile.kadr]
+inherits = "release"
+lto = "off"
+codegen-units = 16
+incremental = true

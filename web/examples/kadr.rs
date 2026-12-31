@@ -47,7 +47,7 @@ fn main() {
     app.houses(&hs, &poly, &st);
     app.trees(&get(&s(&idx["trees"]["f"])), &get(&s(&idx["points"]["f"]))).unwrap();
     println!("{:.1} загружено", t0.elapsed().as_secs_f32());
-    if let Ok(v) = std::env::var("ЧАС") { app.hour(v.parse().unwrap()); }
+    if let Ok(v) = std::env::var("HOUR") { app.hour(v.parse().unwrap()); }
     if std::env::var("BEZ").is_ok_and(|v| v == "деревья") { app.bare(); }
     fs::create_dir_all(out).unwrap();
     for v in &a[4..] {

@@ -14,13 +14,13 @@ fn leafy(i: u32) -> bool { return mats[i].flag == 5.; }
   let t = tree(v.i); var q = unbox(v.p); let up = max(q.z, 0.); var w = turn(q, t.c)*t.h; let ph = f.eye.w*1.1+t.p.x*.13+t.p.y*.17; w += vec3f(sin(ph), cos(ph*.8), 0.)*up*up*t.h*.0045; if leafy(v.p.w) { w += sin(vec3f(ph*3.1+q.x*40., ph*2.7+q.y*40., ph*3.7+q.z*30.))*.012; }
   var o: Tv; o.rel = t.p-f.eye.xyz+w; o.pos = f.vp*vec4f(o.rel, 1.); o.n = turn(unoct(v.n), t.c); o.uv = v.uv; o.m = v.p.w; o.s = vec3f(t.rnd, up, length(q.xy)/max(kinds[t.kind].x, .01)); return o;
 }
-fn leaf_c(m: Mat, t: vec3f, rnd: f32) -> vec3f { return t*m.tint*mix(.82, 1.12, rnd)*mix(vec3f(1.), vec3f(1.12, 1.02, .8), fract(rnd*7.3)*.6); }
+fn leaf_c(m: Mat, t: vec3f, rnd: f32) -> vec3f { return t*0.55*m.tint*mix(.82, 1.12, rnd)*mix(vec3f(1.), vec3f(1.12, 1.02, .8), fract(rnd*7.3)*.6); }
 @fragment fn fs(v: Tv) -> @location(0) vec4f {
   let m = mats[v.m]; let uv = vec2f(v.uv.x, -v.uv.y); let t = textureSample(col_t, samp, uv, i32(max(m.col, 0.))); var a = 1.; var c = t.rgb*m.dim*m.tint; var n = normalize(v.n);
   if m.flag == 5. {
     a = sat((t.a-.42)/max(fwidth(t.a), .02)+.5); if a < .05 { discard; }
     c = leaf_c(m, t.rgb, v.s.x); let l = max(dot(n, f.sun.xyz)*.55+.45, 0.); let sh = shadow(v.rel, n*2., v.pos.xy); let ao = mix(.35, 1., sat(v.s.z*.85+.15))*mix(.75, 1., v.s.y); let back = pow(max(dot(normalize(v.rel), f.sun.xyz), 0.), 3.)*.8;
-    c = c*(mix(f.gnd_c.rgb, f.sky_c.rgb, n.z*.35+.65)*ao+f.sun_c.rgb*sh*(l*.85*ao+back*vec3f(1.1, 1.15, .5)));
+    c = c*(mix(f.gnd_c.rgb, skc(), n.z*.35+.65)*ao+f.sun_c.rgb*sh*(l*.85*ao+back*vec3f(1.1, 1.15, .5)));
   } else { if m.flag == 6. { c *= mix(vec3f(.78, .72, .68), vec3f(1.75, .95, .52), sst(v.s.y, .16, .42)); } else { c *= .78; } if dot(n, v.rel) > 0. { n = -n; } c = light(Surf(c, n, .95, 0., .3, .8), v.rel, n, v.pos.xy); }
   if f.opt.x > .5 { c = mix(c, vec3f(dot(c, vec3f(.3, .5, .2))), .8); }
   return vec4f(show(haze(c, v.rel)).rgb, a);
@@ -40,8 +40,8 @@ fn card(t: Tree, d: vec2f, vi: u32) -> array<vec3f, 2> {              // d: го
 }
 @fragment fn imp_fs(v: Iv) -> @location(0) vec4f {
   let t = textureSample(imp_c, clamp_s, v.uv); let q = textureSample(imp_n, clamp_s, v.uv); let a = sat((t.a-.34)/max(fwidth(t.a), .08)+.5); if a < .06 { discard; }
-  let n = normalize(turn(q.xyz*2.-1., v.rot)+vec3f(0., 0., .15)); var c = t.rgb/max(t.a, .2)*mix(.82, 1.12, v.rnd)*mix(vec3f(1.), vec3f(1.12, 1.02, .8), fract(v.rnd*7.3)*.6); let ao = mix(.55, 1., v.z);
-  c = c*(mix(f.gnd_c.rgb, f.sky_c.rgb, n.z*.35+.65)*ao+f.sun_c.rgb*shadow(v.rel, n*3., v.pos.xy)*(max(dot(n, f.sun.xyz)*.55+.45, 0.)*.85*ao+pow(max(dot(normalize(v.rel), f.sun.xyz), 0.), 3.)*.5*vec3f(1.1, 1.15, .5)));
+  let n = normalize(turn(q.xyz*2.-1., v.rot)+vec3f(0., 0., .15)); var c = t.rgb*0.55/max(t.a, .2)*mix(.82, 1.12, v.rnd)*mix(vec3f(1.), vec3f(1.12, 1.02, .8), fract(v.rnd*7.3)*.6); let ao = mix(.55, 1., v.z);
+  c = c*(mix(f.gnd_c.rgb, skc(), n.z*.35+.65)*ao+f.sun_c.rgb*shadow(v.rel, n*3., v.pos.xy)*(max(dot(n, f.sun.xyz)*.55+.45, 0.)*.85*ao+pow(max(dot(normalize(v.rel), f.sun.xyz), 0.), 3.)*.5*vec3f(1.1, 1.15, .5)));
   if f.opt.x > .5 { c = mix(c, vec3f(dot(c, vec3f(.3, .5, .2))), .8); } return vec4f(show(haze(c, v.rel)).rgb, a);
 }
 

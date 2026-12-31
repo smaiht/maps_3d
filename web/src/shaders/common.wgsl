@@ -29,6 +29,8 @@ struct Mat { tint: vec3f, dim: f32, col: f32, nor: f32, inv: f32, ns: f32, metal
 @group(1) @binding(1) var sh_s: sampler_comparison;
 
 const PI = 3.14159265;
+// Небо в тени: у съёмки баланс белого, тень серая, а не синяя.
+fn skc() -> vec3f { return mix(vec3f(dot(f.sky_c.rgb, vec3f(.3, .5, .2))), f.sky_c.rgb, 0.35)*1.2; }
 fn sat(x: f32) -> f32 { return clamp(x, 0., 1.); }
 fn sst(v: f32, a: f32, b: f32) -> f32 { let t = clamp((v-a)/(b-a), 0., 1.); return t*t*(3.-2.*t); }   // MapRange SMOOTHSTEP, a может быть больше b
 fn lin(c: vec3f) -> vec3f { return select(pow((c+.055)/1.055, vec3f(2.4)), c/12.92, c <= vec3f(.04045)); }
@@ -43,7 +45,7 @@ fn sky(d: vec3f, clouds: bool) -> vec3f {
   if clouds && d.z > .015 {
     let q = d.xy/(d.z+.12)*1.15+f.eye.w*vec2f(.0016, .0007); let a = textureSampleLevel(noise_t, samp, q*.11, 0.); let b = textureSampleLevel(noise_t, samp, q*.43, 0.);
     let n = a.x*.68+b.y*.32; let k = sst(n, .50, .66)*sst(d.z, .015, .14)*f.opt.w; let lit = sst(n-textureSampleLevel(noise_t, samp, q*.11+f.sun.xy*.02, 0.).x*.68-b.y*.32, -.05, .06);
-    c = mix(c, mix(f.sky_c.rgb*1.05, f.sun_c.rgb*.30+f.sky_c.rgb*.9, lit), k*.88);
+    c = mix(c, mix(skc()*1.05, f.sun_c.rgb*.30+skc()*.9, lit), k*.88);
   }
   return c;
 }
@@ -65,7 +67,7 @@ fn shadow(rel: vec3f, n: vec3f, px: vec2f) -> f32 {
 struct Surf { alb: vec3f, n: vec3f, rough: f32, metal: f32, spec: f32, ao: f32 }
 fn light(s: Surf, rel: vec3f, geo: vec3f, px: vec2f) -> vec3f {
   let v = -normalize(rel); let nl = dot(s.n, f.sun.xyz); let sh = select(0., shadow(rel, geo, px), nl > 0. && dot(geo, f.sun.xyz) > -.05); let up = s.n.z*.5+.5;
-  let amb = mix(f.gnd_c.rgb, f.sky_c.rgb, up)*s.ao; let f0 = mix(vec3f(.04*s.spec), s.alb, s.metal); var c = s.alb*(1.-s.metal)*(amb+f.sun_c.rgb*max(nl, 0.)*sh);
+  let amb = mix(f.gnd_c.rgb, skc(), up)*s.ao; let f0 = mix(vec3f(.04*s.spec), s.alb, s.metal); var c = s.alb*(1.-s.metal)*(amb+f.sun_c.rgb*0.82*max(nl, 0.)*sh);
   let h = normalize(v+f.sun.xyz); let nh = max(dot(s.n, h), 0.); let nv = max(dot(s.n, v), .02); let a = max(s.rough*s.rough, .003); let a2 = a*a; let dd = nh*nh*(a2-1.)+1.; let k = a*.5+.01;
   let fr = f0+(1.-f0)*pow(1.-max(dot(v, h), 0.), 5.); c += fr*f.sun_c.rgb*(a2/(PI*dd*dd))*max(nl, 0.)/(4.*(nv*(1.-k)+k)*(max(nl, .02)*(1.-k)+k))*sh;
   let r = reflect(-v, s.n); let env = mix(sky(normalize(vec3f(r.xy, max(r.z, .02))), false), amb, s.rough*s.rough); let fe = f0+(max(vec3f(1.-s.rough), f0)-f0)*pow(1.-nv, 5.);
@@ -84,5 +86,5 @@ fn show(x: vec3f) -> vec4f {
   var v = clamp((log2(max(m*x, vec3f(1e-10)))+12.47393)/16.5, vec3f(0.), vec3f(1.)); let a = v*v; let b = a*a;
   v = 15.5*b*a-40.14*b*v+31.96*b-6.868*a*v+.4298*a+.1191*v-.00232;
   let l = dot(v, vec3f(.2126, .7152, .0722)); v = l+(pow(max(v, vec3f(0.)), vec3f(1.22))*1.05-l)*.94;
-  return vec4f(clamp(w*v, vec3f(0.), vec3f(1.)), 1.);
+  v = clamp(w*v, vec3f(0.), vec3f(1.)); v = mix(v, v*v*(3.-2.*v), 0.45); let y = dot(v, vec3f(.3, .59, .11)); return vec4f(clamp(mix(vec3f(y), v, 1.0), vec3f(0.), vec3f(1.)), 1.);
 }

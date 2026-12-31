@@ -33,7 +33,7 @@ fn surface(v: V, m: Mat, t: vec4f, nt: vec4f, geo: vec3f) -> Surf {
   var geo = normalize(v.n); if dot(geo, v.rel) > 0. { geo = -geo; }
   var s = surface(v, m, t, nt, geo); var c: vec3f;
   if m.flag == 1. {                                                 // стекло: за ним занавески из атласа, спереди отражение неба
-    let d = normalize(v.rel); let r = reflect(d, geo); let fr = .05+.95*pow(1.-max(dot(-d, geo), 0.), 5.); let sh = shadow(v.rel, geo, v.pos.xy); let am = mix(f.gnd_c.rgb, f.sky_c.rgb, .6);
+    let d = normalize(v.rel); let r = reflect(d, geo); let fr = .05+.95*pow(1.-max(dot(-d, geo), 0.), 5.); let sh = shadow(v.rel, geo, v.pos.xy); let am = mix(f.gnd_c.rgb, skc(), .6);
     let up = sky(normalize(vec3f(r.xy, abs(r.z)+.02)), true)*select(.35, 1., r.z > -.05); c = paint(t.rgb, v.h)*(am*.75+f.sun_c.rgb*max(dot(geo, f.sun.xyz), 0.)*sh*.35)+up*max(fr, .14)+f.sun_c.rgb*pow(max(dot(r, f.sun.xyz), 0.), 900.)*sh*6.;
   } else { c = light(s, v.rel, geo, v.pos.xy); if m.flag == 3. { c += s.alb*.6; } }
   if v.h != 0u && f32(v.h) == f.opt.y { c = c*1.12+vec3f(.05, .09, .14)*(.6+.4*sin(f.eye.w*4.)); }
@@ -47,7 +47,7 @@ fn surface(v: V, m: Mat, t: vec4f, nt: vec4f, geo: vec3f) -> Surf {
 }
 
 // ------------------------------------------------------------------ земля
-fn tx(l: i32, p: vec2f) -> vec3f { return textureSample(col_t, samp, vec2f(p.x, -p.y), l).rgb; }
+fn tx(l: i32, p: vec2f) -> vec3f { let c = textureSample(col_t, samp, vec2f(p.x, -p.y), l).rgb; return select(c, c*vec3f(0.66, 0.6, 0.36), l == GRASS); }
 const GRASS = 0; const SOIL = 1; const GRAVEL = 2; const SAND = 3; const ASPHALT = 4; const CONCRETE = 5; const PAVERS = 6; const BOARDS = 7;
 
 @fragment fn ground(v: V) -> @location(0) vec4f {
@@ -56,8 +56,8 @@ const GRASS = 0; const SOIL = 1; const GRAVEL = 2; const SAND = 3; const ASPHALT
   let dry = gr*vec3f(.80, .82, .50); let tall = gr*vec3f(.52, .66, .36); let soil = so*vec3f(1.65, 1.42, 1.18);
   var c = mix(gr*vec3f(.50, .68, .36), mix(tall, dry, sst(n1*.6+n2*.4, .50, .68)), w.w);
   c = mix(c, soil, w.x*sst(n2*.55+n3*.45, .46, .60)*.85); c = mix(c, mix(gr*vec3f(.55, .50, .36), so*vec3f(1.3, 1.1, .9), sst(n3, .45, .62)), w.y);
-  let sd = mix(tx(SAND, p/3.), tx(GRAVEL, p/3.), sst(n2, .42, .6))*vec3f(.62, .60, .55); c = mix(c, sd, w.z*sst(n2+w.z*.5, .55, .8));
-  let verge = mix(so*vec3f(1.2, 1.24, 1.12), tx(GRAVEL, p/2.2)*vec3f(.44, .42, .39), sst(n3, .4, .65)); c = mix(c, verge, sst(sat(v.uv.x)*.8+(n3*.5+n2*.5-.5)*1.3, .50, .78)*.9);
+  let sd = mix(tx(SAND, p/3.), tx(GRAVEL, p/3.), sst(n2, .42, .6))*vec3f(.62, .60, .55); c = mix(c, sd*vec3f(.72, .62, .50), w.z*sst(n2+w.z*.5+(nz(p, 3.7).x-.5)*.6, .62, .84));
+  let verge = mix(so*vec3f(1.2, 1.24, 1.12), tx(GRAVEL, p/2.2)*vec3f(.44, .42, .39), sst(n3, .4, .65)); let n4 = nz(p, 3.7).x; c = mix(c, verge*vec3f(0.5, 0.41, 0.32), sst(sat(v.uv.x)*.8+(n3*.35+n2*.3+n4*.35-.5)*1.7, .67, .90)*.9);
   c = mix(c, mix(soil, sd, .4), sst(geo.z+(n3-.5)*.18, .60, .46)); c *= mix(.84, 1.12, sst(n1, .3, .7));
   if f.opt.x > .5 { c = vec3f(dot(c, vec3f(.3, .5, .2)))*.9; }
   let g = nz(p, 2.3); let n = normalize(geo+vec3f(g.xy-.5, 0.)*.55*sst(length(v.rel), 60., 5.)); return show(haze(light(Surf(c, n, .95, 0., .35, 1.), v.rel, geo, v.pos.xy), v.rel));
@@ -85,13 +85,13 @@ const GRASS = 0; const SOIL = 1; const GRAVEL = 2; const SAND = 3; const ASPHALT
   else if k == 7u || k == 15u { c = sa*mix(.9, 1.08, sst(n1, .3, .7)); }
   else { let z = (v.rel+f.eye.xyz).z; c = mix(sa*vec3f(.42, .42, .36), sa*vec3f(.55, .50, .42), sst(z+(n2-.5)*.25, 50.92, 51.30)); }
   if f.opt.x > .5 { c = vec3f(dot(c, vec3f(.3, .5, .2)))*.9; }
-  let g = nz(p, 3.1); let n = normalize(geo+vec3f(g.xy-.5, 0.)*mix(.45, 0., pud)*sst(length(v.rel), 45., 4.)); let s = Surf(c, n, mix(rough, .05, pud), 0., mix(.5, 1., pud), 1.); return show(haze(light(s, v.rel, geo, v.pos.xy), v.rel));
+  let g = nz(p, 3.1); let n = normalize(geo+vec3f(g.xy-.5, 0.)*mix(.45, 0., pud)*sst(length(v.rel), 45., 4.)); let s = Surf(c*0.64, n, mix(rough, .05, pud), 0., mix(.5, 1., pud), 1.); return show(haze(light(s, v.rel, geo, v.pos.xy), v.rel));
 }
 
 @fragment fn water(v: V) -> @location(0) vec4f {
   let p = (v.rel+f.eye.xyz).xy; let t = f.eye.w; let d = length(v.rel); let a = nz(p+vec2f(t*.35, t*.12), .55); let b = nz(p-vec2f(t*.1, t*.3), .13); let fade = 1./(1.+d*.012);
   let n = normalize(vec3f((a.xy-.5)*.16*fade+(b.zw-.5)*.10, 1.)); let q = v.rel/d; let r = reflect(q, n); let fr = .02+.98*pow(1.-max(dot(-q, n), 0.), 5.); let sh = shadow(v.rel, vec3f(0., 0., 1.), v.pos.xy);
-  var c = vec3f(.030, .036, .026)*(f.sky_c.rgb+f.sun_c.rgb*max(f.sun.z, 0.)*sh*.6); c = mix(c, sky(normalize(vec3f(r.xy, max(r.z, .03))), true), fr); c += f.sun_c.rgb*pow(max(dot(r, f.sun.xyz), 0.), 260.)*1.6*sh; return show(haze(c, v.rel));
+  var c = vec3f(.030, .036, .026)*(skc()+f.sun_c.rgb*max(f.sun.z, 0.)*sh*.6); c = mix(c, sky(normalize(vec3f(r.xy, max(r.z, .03))), true), fr); c += f.sun_c.rgb*pow(max(dot(r, f.sun.xyz), 0.), 260.)*1.6*sh; return show(haze(c, v.rel));
 }
 
 // ------------------------------------------------------------------ карта теней

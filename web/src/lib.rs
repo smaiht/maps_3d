@@ -42,6 +42,13 @@ fn bind(dev: &Device, l: &BindGroupLayout, r: &[BindingResource]) -> BindGroup {
     dev.create_bind_group(&BindGroupDescriptor { label: None, layout: l, entries: &e })
 }
 
+/// Шейдер из модуля; у кадров без браузера можно подменить папкой USTYUG_SHADERS, чтобы подбирать свет без пересборки.
+fn wgsl(name: &str, inside: &'static str) -> String {
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Ok(d) = std::env::var("USTYUG_SHADERS") { return std::fs::read_to_string(format!("{d}/{name}")).expect("нет шейдера"); }
+    let _ = name; inside.to_string()
+}
+
 /// Бесшовный шум четырьмя каналами: клетка 1/8 картинки, как шум Blender с масштабом 1.
 fn noise() -> Vec<u8> {
     let n = 256usize;
@@ -90,11 +97,11 @@ impl App {
         let c = ShaderStages::COMPUTE;
         let lc = dev.create_bind_group_layout(&BindGroupLayoutDescriptor { label: Some("отбор"), entries: &[buf(0, c, BufferBindingType::Uniform, false), buf(1, c, BufferBindingType::Storage { read_only: true }, false), buf(2, c, BufferBindingType::Storage { read_only: false }, false), buf(3, c, BufferBindingType::Storage { read_only: false }, false)] });
         let sm = |n: &str, s: String| dev.create_shader_module(ShaderModuleDescriptor { label: Some(n), source: ShaderSource::Wgsl(s.into()) });
-        let common = include_str!("shaders/common.wgsl");
-        let mesh = sm("поверхности", format!("{common}\n{}", include_str!("shaders/mesh.wgsl")));
-        let scene = sm("небо и даль", format!("{common}\n{}", include_str!("shaders/scene.wgsl")));
-        let trees = sm("деревья", format!("{common}\n{}", include_str!("shaders/trees.wgsl")));
-        let tsh = sm("тени деревьев", format!("{common}\n{}\n{}", include_str!("shaders/trees.wgsl"), include_str!("shaders/trees_shadow.wgsl")));
+        let common = wgsl("common.wgsl", include_str!("shaders/common.wgsl"));
+        let mesh = sm("поверхности", format!("{common}\n{}", wgsl("mesh.wgsl", include_str!("shaders/mesh.wgsl"))));
+        let scene = sm("небо и даль", format!("{common}\n{}", wgsl("scene.wgsl", include_str!("shaders/scene.wgsl"))));
+        let trees = sm("деревья", format!("{common}\n{}", wgsl("trees.wgsl", include_str!("shaders/trees.wgsl"))));
+        let tsh = sm("тени деревьев", format!("{common}\n{}\n{}", wgsl("trees.wgsl", include_str!("shaders/trees.wgsl")), wgsl("trees_shadow.wgsl", include_str!("shaders/trees_shadow.wgsl"))));
         let main = [Some(&l0), Some(&l1)];
         let tg = [Some(ColorTargetState { format: g.cfg.format, blend: None, write_mask: ColorWrites::ALL })];
         let no = DepthBiasState::default();
@@ -128,7 +135,7 @@ impl App {
         let samps = (samp, clamp);
         let blank = tex(&dev, "пусто", 1, 1, 1, 1, 1, TextureFormat::R32Float, tu & !TextureUsages::RENDER_ATTACHMENT);
         let bg = common_bg(&dev, &l0, &frame, &chunks, &mbuf, &col, &nor, &nv, &samps, &status, &top, &view(&blank, D2));
-        App { cam: Camera::new(), city, p, lay: Lay { tree: lt, imp: li, shot: lb, comp: lc }, frame, mats: mbuf, status, col, nor, top, bg, main_bg, sun_buf, sun_bg, sh_views, cas: [Cascade { c: DVec3::ZERO, stamp: 0 }; 3], forest: None, hour: 15.5, time: 0., mode: 0., sel: 0, imaged: 0, stat: [0.; 6], trees_k: 1., layouts: l0, noise: nv, hgt: None, samps, g }
+        App { cam: Camera::new(), city, p, lay: Lay { tree: lt, imp: li, shot: lb, comp: lc }, frame, mats: mbuf, status, col, nor, top, bg, main_bg, sun_buf, sun_bg, sh_views, cas: [Cascade { c: DVec3::ZERO, stamp: 0 }; 3], forest: None, hour: 11., time: 0., mode: 0., sel: 0, imaged: 0, stat: [0.; 6], trees_k: 1., layouts: l0, noise: nv, hgt: None, samps, g }
     }
 }
 
