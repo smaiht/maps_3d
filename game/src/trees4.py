@@ -108,7 +108,7 @@ def twig_rowan(seed, S=1536):
                 for sd in (-1, 1): k = k0*r.uniform(.85, 1.2); l2 = L*r.uniform(.30, .38)*(1-.05*abs(u-3)); T3.draw_leaf(rgb, al, q, b+sd*r.uniform(.95, 1.2), l2, l2*.30, tuple(v*k for v in ((180, 150, 52) if yl else (74, 116, 52))), r, .5, 1)
         T3.draw_leaf(rgb, al, q, b, L*.30, L*.09, tuple(v*k0 for v in (74, 116, 52)), r, .5, 1)
     if seed % 4 != 1:
-        for c in range(2):
+        for c in range(1+(seed % 4 == 2)):
             q = P[int(r.integers(7, 13))]+r.normal(0, S*.07, 2)
             for u in range(34): e = q+r.normal(0, S*.026, 2); R0 = int(r.uniform(9, 13)); k = r.uniform(.75, 1.15); cv2.circle(rgb, tuple(int(v) for v in e), R0, tuple(float(v*k) for v in (196, 44, 18)), -1, cv2.LINE_AA); cv2.circle(rgb, (int(e[0]-3), int(e[1]+4)), 3, (236, 130, 92), -1, cv2.LINE_AA); cv2.circle(al, tuple(int(v) for v in e), R0, 255, -1, cv2.LINE_AA)
     return rgb[::-1], al[::-1]
@@ -122,7 +122,7 @@ def rowan(seed=41, H=7.5):
 def leafy(nm):
     """Липа, берёза, тополь, куст: тот же рост ветвей, что в v3, но берёза выше, с голым стволом внизу и свисающими прядями, как в панорамах."""
     s = dict(T3.SPEC[nm]); H = s['H']
-    if nm == 'birch': s.update(H=18, y0=3.7, prof=lambda t: 3.9*max(0, math.sin(math.pi*min(1, (t*.92+.06))**.80))**.62*(1+.16*math.sin(t*15+1)), n=1350, hole=.10, size=.84, nc=4200, trop=(0, .40, 0), inf=2.9, kill=.72); H = 18
+    if nm == 'birch': s.update(H=18, y0=4.4, prof=lambda t: 3.9*max(0, math.sin(math.pi*min(1, (t*.92+.06))**.80))**.62*(1+.16*math.sin(t*15+1)), n=1350, hole=.14, size=.82, nc=3000, trop=(0, .40, 0), inf=2.9, kill=.72); H = 18
     if nm in ('linden', 'poplar'): s.update(size=s['size']*.80, nc=4600)
     r = np.random.default_rng(s['seed']); att = crown(r, s['n'], s['y0'], H, s['prof'], hole=s.get('hole', 0)); m = int(H*s['lead']/s['step']); tr = [np.array([.12*math.sin(i*.17+s['seed'])*min(1, i/8), i*s['step'], .12*math.cos(i*.13)*min(1, i/8)-.12*min(1, i/8)]) for i in range(m)]; tr = tr[:3] if nm == 'shrub' else tr
     P, par = colonize(r, att, tr, s['step'], s['inf'], s['kill'], s['trop']); R, _ = radii(par, s['tip']); thin = np.flatnonzero((R < s['tip']*3.2) & (P[:, 1] > s['y0']*.8)); T = P-P[par]; T[0] = (0, 1, 0); T /= np.maximum(np.linalg.norm(T, axis=1), 1e-9)[:, None]
