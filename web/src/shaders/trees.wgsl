@@ -22,7 +22,7 @@ fn leaf_c(m: Mat, t: vec3f, rnd: f32) -> vec3f { return berry(t)*0.55*m.tint*mix
     let fn_ = cross(dpdx(v.rel), dpdy(v.rel)); let edge = abs(dot(fn_, v.rel))/max(length(fn_)*length(v.rel), 1e-9);                              // веточка ребром к глазу тает, а не тянется полосой
     a = sat((t.a-.42)/max(fwidth(t.a), .02)+.5)*sst(edge, .14, .42); if a < .05 { discard; }
     c = leaf_c(m, t.rgb, v.s.x); let l = max(dot(n, f.sun.xyz)*.55+.45, 0.); let sh = shadow(v.rel, n*2., v.pos.xy); let ao = mix(.62, 1., sat(v.s.z*.85+.15))*mix(.90, 1., v.s.y); let back = pow(max(dot(normalize(v.rel), f.sun.xyz), 0.), 3.)*.8;
-    c = c*(mix(amb_gnd(), amb_sky(), n.z*.35+.65)*1.35*ao+f.sun_c.rgb*.74*sh*(l*.85*ao+back*vec3f(1.1, 1.15, .5)));
+    c = c*(mix(amb_gnd(), amb_sky(), n.z*.35+.65)*vec3f(1.58, 1.55, 2.05)*ao+f.sun_c.rgb*.74*sh*(l*.85*ao+back*vec3f(1.1, 1.15, .5)));
   } else { if m.flag == 6. { c *= mix(vec3f(.78, .72, .68), vec3f(1.75, .95, .52), sst(v.s.y, .16, .42)); } else if m.flag == 8. { c *= mix(vec3f(.24, .22, .19), vec3f(.80, .79, .76), sst(v.s.y+(nz(vec2f(v.rel.x+f.eye.x+v.rel.y+f.eye.y, v.rel.z+f.eye.z), 1.3).x-.5)*.09, .05, .16)); } else { c *= .78; } if dot(n, v.rel) > 0. { n = -n; } c = light(Surf(c, n, .95, 0., .3, .8), v.rel, n, v.pos.xy); }
   if f.opt.x > .5 { c = mix(c, vec3f(dot(c, vec3f(.3, .5, .2))), .8); }
   return vec4f(show(haze(c, v.rel)).rgb, a);
@@ -43,7 +43,7 @@ fn card(t: Tree, d: vec2f, vi: u32) -> array<vec3f, 2> {              // d: го
 @fragment fn imp_fs(v: Iv) -> @location(0) vec4f {
   let t = textureSample(imp_c, clamp_s, v.uv); let q = textureSample(imp_n, clamp_s, v.uv); let a = sat((t.a-.34)/max(fwidth(t.a), .08)+.5); if a < .06 { discard; }
   let n = normalize(turn(q.xyz*2.-1., v.rot)+vec3f(0., 0., .15)); var c = t.rgb*0.55/max(t.a, .2)*mix(.82, 1.12, v.rnd)*mix(vec3f(1.), vec3f(1.12, 1.02, .8), fract(v.rnd*7.3)*.6); let ao = mix(.55, 1., v.z);
-  c = c*(mix(amb_gnd(), amb_sky(), n.z*.35+.65)*1.35*ao+f.sun_c.rgb*.74*shadow(v.rel, n*3., v.pos.xy)*(max(dot(n, f.sun.xyz)*.55+.45, 0.)*.85*ao+pow(max(dot(normalize(v.rel), f.sun.xyz), 0.), 3.)*.5*vec3f(1.1, 1.15, .5)));
+  c = c*(mix(amb_gnd(), amb_sky(), n.z*.35+.65)*vec3f(1.58, 1.55, 2.05)*ao+f.sun_c.rgb*.74*shadow(v.rel, n*3., v.pos.xy)*(max(dot(n, f.sun.xyz)*.55+.45, 0.)*.85*ao+pow(max(dot(normalize(v.rel), f.sun.xyz), 0.), 3.)*.5*vec3f(1.1, 1.15, .5)));
   if f.opt.x > .5 { c = mix(c, vec3f(dot(c, vec3f(.3, .5, .2))), .8); } return vec4f(show(haze(c, v.rel)).rgb, a);
 }
 

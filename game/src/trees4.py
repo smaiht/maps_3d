@@ -110,7 +110,7 @@ def twig_rowan(seed, S=1536):
     if seed % 4 != 1:
         for c in range(1+(seed % 4 == 2)):
             q = P[int(r.integers(7, 13))]+r.normal(0, S*.07, 2)
-            for u in range(34): e = q+r.normal(0, S*.026, 2); R0 = int(r.uniform(9, 13)); k = r.uniform(.75, 1.15); cv2.circle(rgb, tuple(int(v) for v in e), R0, tuple(float(v*k) for v in (196, 44, 18)), -1, cv2.LINE_AA); cv2.circle(rgb, (int(e[0]-3), int(e[1]+4)), 3, (236, 130, 92), -1, cv2.LINE_AA); cv2.circle(al, tuple(int(v) for v in e), R0, 255, -1, cv2.LINE_AA)
+            for u in range(34): e = q+r.normal(0, S*.026, 2); R0 = int(r.uniform(9, 13)); k = r.uniform(.75, 1.15); cv2.circle(rgb, tuple(int(v) for v in e), R0, tuple(float(v*k) for v in (240, 54, 22)), -1, cv2.LINE_AA); cv2.circle(rgb, (int(e[0]-3), int(e[1]+4)), 3, (236, 130, 92), -1, cv2.LINE_AA); cv2.circle(al, tuple(int(v) for v in e), R0, 255, -1, cv2.LINE_AA)
     return rgb[::-1], al[::-1]
 
 

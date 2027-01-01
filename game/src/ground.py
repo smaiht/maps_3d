@@ -91,12 +91,36 @@ def lay(parts, d):
     return {k: a for k, a in out.items() if len(a)}
 
 
+def opory(Z):
+    """Земля по высотам, снятым с панорамы (data/opory.json: точки x, y, высота над морем): внутри набора по треугольникам, к краю плавно в прежний рельеф. Нужно там, где съёмка дала горб от машины или кроны."""
+    f = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'opory.json')
+    if not os.path.exists(f): return Z
+    from scipy.interpolate import LinearNDInterpolator
+    for o in json.load(open(f, encoding='utf8')):
+        q = np.array(o['p'], float); h = shapely.MultiPoint(q[:, :2]).convex_hull; x0, y0, x1, y1 = (int(c) for c in h.bounds); i, j = np.mgrid[y0-Y0-1:y1-Y0+3, x0-X0-1:x1-X0+3]; P = np.column_stack([j.ravel()+X0, i.ravel()+Y0]).astype(float)
+        z = LinearNDInterpolator(q[:, :2], q[:, 2])(P); k = np.clip(shapely.distance(h.boundary, shapely.points(P))/1.5, 0, 1)*~np.isnan(z); k = (k*k*(3-2*k)).reshape(i.shape); Z[i, j] = Z[i, j]*(1-k)+np.nan_to_num(z).reshape(i.shape)*k
+    return Z
+
+
+def verge(Z, N):
+    """Обочина увиденных мест идёт вровень с дорогой: без ступеньки у края асфальта. Площадки ровняются общим размытием, и земля у дороги выходила на 0,2-0,3 м выше проезжей части."""
+    Z = opory(Z)
+    if not obs.AREA: return Z
+    from relief import around
+    W, X = N['W'], N['X']; kb = np.array([kerbed(w) for w in W]); sf = np.array([w['s'] in ('gravel', 'dirt', 'sand') and w['k'] in ('residential', 'unclassified', 'tertiary', 'secondary') for w in W]); F = RD.Field(N['S'])
+    A = shapely.union_all([g for _, g in obs.AREA]).buffer(1.2); iy, ix = around([X[w['i']] for w in W if drive(w)], 13); x, y = ix+X0, iy+Y0; k = shapely.dwithin(N['hole'], shapely.points(x, y), 17); shapely.prepare(A); k = ~k & shapely.contains_xy(A, x, y); iy, ix, x, y = iy[k], ix[k], x[k], y[k]
+    for a in range(0, len(x), 500000):
+        q = slice(a, a+500000); hr, e, dc, s = F(x[q], y[q], k=8, r=22); wi = s[:, 8].astype(int); z = Z[iy[q], ix[q]]; hr = hr-np.where(sf[wi], .03, .02)*np.clip(dc, 0, 5); up = np.where(kb[wi], .12, 0.); t = np.clip(e, 0, 8); d = .05*t+.022*t*t
+        Z[iy[q], ix[q]] = np.where((dc > 1e5) | (e > 8), z, np.where(e <= 0, hr, np.clip(z, hr+up-.04-.05*t-.15*t*t, hr+up+.05+d)))
+    return Z
+
+
 def flat(d, fresh=False):
     """Рельеф под увиденными площадками ровный: съёмка со спутника даёт там бугры до метра от деревьев и домов. relief0.npy исходный, relief.npy с правкой."""
     a, b = d+'/relief0.npy', d+'/relief.npy'
     if fresh or not os.path.exists(a): Z = np.load(b); np.save(a, Z)
     else: Z = np.load(a)
-    N = pickle.load(open(d+'/net.pkl', 'rb')); old = set(N.get('AREA', ())); np.save(d+'/relief_.npy', level(Z, [g for t, g in obs.AREA if t != 'grass' and g.wkt not in old], [q['g'] for q in N['B']])); os.replace(d+'/relief_.npy', b)
+    N = pickle.load(open(d+'/net.pkl', 'rb')); old = set(N.get('AREA', ())); np.save(d+'/relief_.npy', verge(level(Z, [g for t, g in obs.AREA if t != 'grass' and g.wkt not in old], [q['g'] for q in N['B']]), {'hole': patch(), **N})); os.replace(d+'/relief_.npy', b)
 
 
 def level(Z, P, HB):

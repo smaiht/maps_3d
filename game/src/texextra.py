@@ -1,8 +1,16 @@
 """Картинки, которых нет в textures.tgz: считаются из имеющихся при первой сборке.  ensure(папка work/tx)"""
 import os
 def ensure(tx, tr=None):
+    if tr: bereza(tr, tx)
     kirpich(tx); berries(tx)
     if tr: ryabina(tr, tx); buryan(tr, tx)
+
+
+def bereza(tr, tx):
+    """Берёза реже, с голым низом ствола, и рябина с тонкими гроздьями: пересчитать поверх trees.tgz один раз. Ягоды на рябину потом добавит berries()."""
+    mark = tr+'/.bereza_redkaya1'
+    if os.path.exists(mark) or not os.path.exists(tr+'/rowan0_l.bin') or not os.path.exists(tx+'/tw_rowan_a.webp'): return
+    import subprocess, sys; subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'trees4.py'), tr, tx, 'birch', 'rowan'], check=True); open(mark, 'w').write('1'); open(tr+'/.rowan_big2', 'w').write('1'); m = tx+'/.rowan_berries3'; os.path.exists(m) and os.remove(m)
 
 
 def ryabina(tr, tx):
@@ -28,7 +36,7 @@ def kirpich(tx):
 
 def berries(tx):
     """Рябина в августе вся в красных гроздьях: на веточки дорисованы кисти ягод, жёлтых листьев меньше."""
-    p, mark = tx+'/tw_rowan_a.webp', tx+'/.rowan_berries2'
+    p, mark = tx+'/tw_rowan_a.webp', tx+'/.rowan_berries3'
     if os.path.exists(mark) or not os.path.exists(p): return
     from PIL import Image, ImageDraw; import numpy as np
     a = np.asarray(Image.open(p).convert('RGBA')).copy(); c = a[..., :3].astype('f4'); y = (c[..., 0] > c[..., 1]*.98) & (c[..., 1] > c[..., 2]*1.5) & (c[..., 1] > 70); c[y] = c[y]*np.array([.42, .72, .75]); c = c*np.array([.80, .86, 1.02]); a[..., :3] = c.clip(0, 255).astype('u1'); im = Image.fromarray(a); d = ImageDraw.Draw(im); r = np.random.default_rng(5); n = a.shape[0]; q = n//2
