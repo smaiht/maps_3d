@@ -16,7 +16,7 @@
                            A аттик дугой, V аттик треугольником (b для прямого), I шпиль или флагшток (^отступ от стены), U барабан с куполом (^отступ внутрь; U#барабан=7c2434 цвет купола), s отлив, скатный козырёк под фронтоном: рамка от стены до нижнего края, ^вынос; s#цвет=о^1: козырёк или маркиза четвертью купола; P крыльцо: рамка от верха площадки до земли, ^вынос площадки, ступени сами; P#цвет=п^1.8:... площадка за сплошным парапетом, ступени с обоих концов, рамка по передней плоскости
                            M=3a: окна домика с аркой. В строке 'дом': rust=c8a850 цвет швов руста на низе (нужны w1,h1), karn=1 щит и полка над окнами верхнего этажа (karn=2 полка на кронштейнах над арками), av=.16 обводка арок, kb=3.4 высота пояса между этажами, chk=2c4f9e/eef0f0/6f7f96 крыша ромбами этих цветов, mg=.42 крутизна домиков на крыше
        d#5b3a28:x0,y0,...  цвет; b#ffffff^.2:x0,y0,x1,y1  накладка (вывеска, пилястра, пояс, козырёк), ^вынос в метрах
-Земля: Tbirch,14:240,550   ствол у земли, высота; + так же. Виды: linden birch spruce shrub poplar pine willow rowan
+Земля: Tbirch,14:240,550   ствол у земли, высота; + так же. Виды: linden birch spruce shrub poplar pine willow rowan weed (бурьян, куртина травы 2 м в ширину)
        Ziron#222222,1.1:500,490;700,490    забор по точкам у земли: iron prof boards picket mesh wall pillar (белые каменные столбы с решёткой, цвет столба) post (столбы из красного кирпича, между ними профлист этого цвета; posty из жёлтого, postw белые) beton (заводской: бетонные плиты этого цвета на кирпичном цоколе, красные столбы через 7,8 м)
        Sasphalt:x,y;x,y;x,y   покрытие площадки многоугольником: asphalt gravel dirt concrete paving grass (трава поверх условного тротуара; записывать раньше дорожек)
        Obeton:285,622      столб у земли: beton или wood
@@ -195,8 +195,8 @@ def main(a=None, collect=False):
         if k[0] in 'TZS':
             if k[0] == 'T':
                 p0, *more = rest.split('+'); x, y = map(float, p0.split(',')); pts = [(x, y)]+[tuple(map(float, q.split(','))) if ',' in q else (float(q), y) for q in more]
-                for q in pts: X = ground(*q); gnew.append(dict(k='tree', t=k[1:], h=float(hh or (max(crown(X), dict(birch=16, linden=13, spruce=14, poplar=18, pine=16, willow=9, rowan=6).get(k[1:], 0)) if top else dict(shrub=2.2).get(k[1:], 10))), p=[round(float(c), 1) for c in X], **(dict(top=1) if top else {}))); say.append(f'  дерево {k[1:]} {X[0]:.0f},{X[1]:.0f} в {np.hypot(*(X-C)):.0f} м')
-            elif k[0] == 'S': X = [ground(*map(float, q.split(','))) for q in rest.split(';')]; gnew.append(dict(k='area', t=k[1:], p=[[round(float(c), 1) for c in q] for q in X])); say.append(f'  площадка {k[1:]} {Polygon(X).area:.0f} м2')
+                for q in pts: X = ground(*q); gnew.append(dict(k='tree', t=k[1:], h=float(hh or (max(crown(X), dict(birch=16, linden=13, spruce=14, poplar=18, pine=16, willow=9, rowan=6).get(k[1:], 0)) if top else dict(shrub=2.2, weed=1.).get(k[1:], 10))), p=[round(float(c), 1) for c in X], **(dict(top=1) if top else {}))); say.append(f'  дерево {k[1:]} {X[0]:.0f},{X[1]:.0f} в {np.hypot(*(X-C)):.0f} м')
+            elif k[0] == 'S': X = [ground(*map(float, q.split(','))) for q in rest.split(';')]; gnew.append(dict(k='area', t=k[1:], p=[[round(float(c), 1) for c in q] for q in X], **(dict(m=1) if top and not zm else {}))); say.append(f'  площадка {k[1:]} {Polygon(X).area:.0f} м2')
             else: X = [ground(*map(float, q.split(','))) for q in rest.split(';')]; gnew.append(dict(k='fence', t=k[1:], c=col or '#555555', h=float(hh or 1.2), p=[[round(float(c), 1) for c in q] for q in X])); say.append(f'  забор {k[1:]} длина {sum(np.hypot(*(X[i+1]-X[i])) for i in range(len(X)-1)):.1f} м')
             continue
         if not rest: raise SystemExit(f'не понимаю элемент {it!r} у дома {cur}')

@@ -51,7 +51,7 @@ MT['sandp'] = ('sand_c', 'sand_n', 3, 1, 0, 1)                                  
 DIM = dict(slate=.55, seam=.60, prof=.72, metal=.75, bitumen=.8, plaster=.80, siding=.82, boards=.88, logs=.9, paint=.85, brick=.85, panel=.8, concrete=.85)
 ROUGH = dict(frame=.35, iron=.5, sign=.38, cloth=.85, dark=.9, decal=.9, wire=.7)
 RU = dict(plaster='Штукатурка', paint='Краска', boards='Доска', siding='Сайдинг', logs='Сруб', brick='Кирпич', panel='Панель', slate='Шифер', prof='Профлист', seam='Фальц', metal='Металл', bitumen='Битум', concrete='Бетон', wood='Дверь', soffit='Подшивка', frame='Рама', zinc='Оцинковка', iron='Железо', glass='Стекло', glassd='Стекло церквей', gold='Позолота')
-V3 = dict(paint='paintw', brick='brickr', metal='seam', wood='woodd', wood2='woodd', boardsv='boards')                                       # имена материалов v3 -> здешние
+V3 = dict(paint='paintw', brick='brickr', metal='seam', wood='woodd', wood2='woodd', boardsv='boards', kraska='paintw')                                       # имена материалов v3 -> здешние
 
 
 def material(k):
@@ -224,7 +224,7 @@ def lawn_mat(): s = NT('Газон'); p = s.n('ShaderNodeNewGeometry').outputs['
 def tree_meshes():
     import struct; c = coll('Деревья образцы'); IDX = json.load(open(TR+'/index.json')); out = {}
     def leafm(n, tint): s = NT('Листва_'+n); tx = s.n('ShaderNodeTexImage', image=img(n+'_a')); s.l(s.n('ShaderNodeUVMap', uv_map='UV').outputs[0], tx.inputs[0]); oi = s.n('ShaderNodeObjectInfo').outputs['Random']; h = s.n('ShaderNodeHueSaturation'); s.l(s.mix(tx.outputs[0], tint, 1., 'MULTIPLY'), h.inputs['Color']); s.l(s.f('MULTIPLY_ADD', oi, .3, .82), h.inputs['Value']); h.inputs['Saturation'].default_value = .97 if n in ('tw_spruce', 'tw_pine') else .86; s.l(s.f('MULTIPLY_ADD', oi, .03, .485), h.inputs['Hue']); df = s.n('ShaderNodeBsdfTranslucent'); s.l(h.outputs[0], df.inputs[0]); mx = s.n('ShaderNodeMixShader'); mx.inputs[0].default_value = .30; s.set(h.outputs[0], .75, spec=.08); s.l(s.p.outputs[0], mx.inputs[1]); s.l(df.outputs[0], mx.inputs[2]); tp = s.n('ShaderNodeBsdfTransparent'); m2 = s.n('ShaderNodeMixShader'); s.l(s.f('GREATER_THAN', tx.outputs['Alpha'], .42), m2.inputs[0]); s.l(tp.outputs[0], m2.inputs[1]); s.l(mx.outputs[0], m2.inputs[2]); s.l(m2.outputs[0], s.out.inputs[0]); return s.m
-    LM = {k: leafm(k, t) for k, t in dict(tw_linden=(.355, .385, .32), tw_birch=(.47, .50, .36), tw_spruce=(.80, .84, .80), tw_shrub=(.46, .48, .43), tw_pine=(.74, .77, .65), tw_willow=(.50, .51, .48), tw_rowan=(.46, .48, .42)).items() if os.path.exists(f'{TX}/{k}_a.webp')}; BM = {}
+    LM = {k: leafm(k, t) for k, t in dict(tw_linden=(.355, .385, .32), tw_birch=(.47, .50, .36), tw_spruce=(.80, .84, .80), tw_shrub=(.46, .48, .43), tw_pine=(.74, .77, .65), tw_willow=(.50, .51, .48), tw_rowan=(.46, .48, .42), tw_weed=(.62, .60, .50)).items() if os.path.exists(f'{TX}/{k}_a.webp')}; BM = {}
     for b in ('barko', 'barkb'): s = NT('Кора_'+b); BM[b] = s.set(s.mix(s.tex(b+'_c', s.n('ShaderNodeUVMap', uv_map='UV').outputs[0], 1.), (.8, .78, .74) if b == 'barko' else (1., 1., 1.), 1., 'MULTIPLY'), .95)
     s = NT('Кора_barkp'); z_ = s.n('ShaderNodeSeparateXYZ'); s.l(s.n('ShaderNodeTexCoord').outputs['Object'], z_.inputs[0]); BM['barkp'] = s.set(s.mix(s.tex('barko_c', s.n('ShaderNodeUVMap', uv_map='UV').outputs[0], 1.), s.mix((.78, .72, .68), (1.75, .95, .52), s.ramp(z_.outputs[2], .16, .42)), 1., 'MULTIPLY'), .95)      # сосна: снизу серо-бурая, выше рыжая
     for lod in (0, 1, 2):

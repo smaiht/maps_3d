@@ -2,7 +2,7 @@
 import os
 def ensure(tx, tr=None):
     kirpich(tx); berries(tx)
-    if tr: ryabina(tr, tx)
+    if tr: ryabina(tr, tx); buryan(tr, tx)
 
 
 def ryabina(tr, tx):
@@ -10,6 +10,12 @@ def ryabina(tr, tx):
     mark = tr+'/.rowan_big2'
     if os.path.exists(mark) or not os.path.exists(tr+'/rowan0_l.bin'): return
     import sys; old = sys.argv; sys.argv = ['trees4', tr, tx]; import trees4 as T4; sys.argv = old; T4.write('rowan', T4.rowan(), 7.5, 'tw_rowan', 'barko', 1.); open(mark, 'w').write('1')
+
+
+def buryan(tr, tx):
+    """Бурьян: девятая порода в trees3, куртина высокой травы. Рисуется один раз."""
+    if os.path.exists(tr+'/weed2_l.bin') and os.path.exists(tx+'/tw_weed_a.webp') or not os.path.exists(tr+'/rowan0_l.bin'): return
+    import subprocess, sys; subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'trees4.py'), tr, tx, 'weed'], check=True)
 
 
 def kirpich(tx):

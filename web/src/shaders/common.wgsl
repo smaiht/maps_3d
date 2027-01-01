@@ -31,6 +31,10 @@ struct Mat { tint: vec3f, dim: f32, col: f32, nor: f32, inv: f32, ns: f32, metal
 const PI = 3.14159265;
 // Небо в тени: у съёмки баланс белого, тень серая, а не синяя.
 fn skc() -> vec3f { return mix(vec3f(dot(f.sky_c.rgb, vec3f(.3, .5, .2))), f.sky_c.rgb, 0.35)*1.2; }
+// Свет от всего неба на предметы: в съёмке 2025 солнце за облаками, тени мягкие и почти без синевы.
+fn amb_sky() -> vec3f { return mix(vec3f(dot(f.sky_c.rgb, vec3f(.3, .5, .2))), f.sky_c.rgb, 0.10)*1.30; }
+fn amb_gnd() -> vec3f { return f.gnd_c.rgb*1.12; }
+const SUN = 0.52;
 fn sat(x: f32) -> f32 { return clamp(x, 0., 1.); }
 fn sst(v: f32, a: f32, b: f32) -> f32 { let t = clamp((v-a)/(b-a), 0., 1.); return t*t*(3.-2.*t); }   // MapRange SMOOTHSTEP, a может быть больше b
 fn lin(c: vec3f) -> vec3f { return select(pow((c+.055)/1.055, vec3f(2.4)), c/12.92, c <= vec3f(.04045)); }
@@ -67,11 +71,11 @@ fn shadow(rel: vec3f, n: vec3f, px: vec2f) -> f32 {
 struct Surf { alb: vec3f, n: vec3f, rough: f32, metal: f32, spec: f32, ao: f32 }
 fn light(s: Surf, rel: vec3f, geo: vec3f, px: vec2f) -> vec3f {
   let v = -normalize(rel); let nl = dot(s.n, f.sun.xyz); let sh = select(0., shadow(rel, geo, px), nl > 0. && dot(geo, f.sun.xyz) > -.05); let up = s.n.z*.5+.5;
-  let amb = mix(f.gnd_c.rgb, skc(), up)*s.ao; let f0 = mix(vec3f(.04*s.spec), s.alb, s.metal); var c = s.alb*(1.-s.metal)*(amb+f.sun_c.rgb*0.82*max(nl, 0.)*sh);
+  let amb = mix(amb_gnd(), amb_sky(), up)*s.ao; let f0 = mix(vec3f(.04*s.spec), s.alb, s.metal); var c = s.alb*(1.-s.metal)*(amb+f.sun_c.rgb*SUN*max(nl, 0.)*sh);
   let h = normalize(v+f.sun.xyz); let nh = max(dot(s.n, h), 0.); let nv = max(dot(s.n, v), .02); let a = max(s.rough*s.rough, .003); let a2 = a*a; let dd = nh*nh*(a2-1.)+1.; let k = a*.5+.01;
-  let fr = f0+(1.-f0)*pow(1.-max(dot(v, h), 0.), 5.); c += fr*f.sun_c.rgb*(a2/(PI*dd*dd))*max(nl, 0.)/(4.*(nv*(1.-k)+k)*(max(nl, .02)*(1.-k)+k))*sh;
-  let r = reflect(-v, s.n); let env = mix(sky(normalize(vec3f(r.xy, max(r.z, .02))), false), amb, s.rough*s.rough); let fe = f0+(max(vec3f(1.-s.rough), f0)-f0)*pow(1.-nv, 5.);
-  return c+env*fe*select(.45, 1., r.z > 0.)*s.ao;
+  let fr = f0+(1.-f0)*pow(1.-max(dot(v, h), 0.), 5.); c += fr*f.sun_c.rgb*SUN*.45*(a2/(PI*dd*dd))*max(nl, 0.)/(4.*(nv*(1.-k)+k)*(max(nl, .02)*(1.-k)+k))*sh;
+  let r = reflect(-v, s.n); let env = mix(sky(normalize(vec3f(r.xy, max(r.z, .02))), false), amb, sst(s.rough, .1, .6)); let fe = f0+(max(vec3f(1.-s.rough), f0)-f0)*pow(1.-nv, 5.);
+  return c+env*fe*select(.45, 1., r.z > 0.)*s.ao*mix(1., mix(.35, .75, s.metal), sst(s.rough, .35, .75));
 }
 
 fn haze(c: vec3f, rel: vec3f) -> vec3f {

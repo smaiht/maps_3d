@@ -20,11 +20,15 @@ fn paint(b: vec3f, h: u32) -> vec3f {                               // раск�
 
 fn surface(v: V, m: Mat, t: vec4f, nt: vec4f, geo: vec3f) -> Surf {
   var s: Surf; let vc = lin(v.c.rgb); var c = m.tint*m.dim; if m.col >= 0. { c *= t.rgb; } if m.vcol > .5 { c *= vc; }
-  c *= mix(.88, 1.05, sst(nz((v.rel+f.eye.xyz).xy+v.rel.z*.7, .35).x, .3, .7)); s.n = geo; s.rough = m.rough; s.metal = m.metal*.6; s.spec = 1.; s.ao = 1.;
+  c *= mix(.88, 1.05, sst(nz((v.rel+f.eye.xyz).xy+v.rel.z*.7, .35).x, .3, .7)); s.n = geo; s.rough = m.rough; s.metal = m.metal*.25; s.spec = 1.; s.ao = 1.;
   if m.nor >= 0. { s.n = bump(geo, v.rel, v.uv, (nt.xy*2.-1.)*m.ns); if m.rough < 0. { s.rough = nt.z; } }
-  if m.metal > .1 { s.rough = clamp(s.rough*.3+.62, 0., 1.); }
+  if m.metal > .1 { s.rough = clamp(s.rough*.3+.62, 0., 1.); c *= 1.35; }
   if m.flag == 2. { let g = abs(fract(v.uv/vec2f(.42, .5))-.5); c = mix(vec3f(.022, .026, .032), vec3f(.55, .53, .50), f32(g.x < .06 || g.y < .05)); s.rough = .12; }
   if m.flag == 7. { let r = sst(sin(v.uv.y*1.5*7.4)+(nz(v.uv*1.5, 5.).x-.5)*1.6, -.15, .35); c = mix(c*.75, mix(vec3f(.055, .10, .018), vec3f(.15, .22, .05), nz(v.uv, 1.3).y), r); }
+  if m.flag == 9. {                                                 // каждая доска своего тона: серые некрашеные пёстрые, крашеные почти ровные
+    let b = v.uv.y*16.; let id = floor(b)+.5; let h1 = fract(sin(id*12.9898)*43758.5453); let h2 = fract(sin(id*78.233+3.1)*24634.6345); let hi = max(vc.r, max(vc.g, vc.b)); let st = (hi-min(vc.r, min(vc.g, vc.b)))/max(hi, .001);
+    let k = mix(.62, .16, sst(st, .35, .75))*mix(.14, 1., sst(hi, .42, .26))*sst(fwidth(b), 1.1, .35); c *= 1.+(h1-.5)*k; c *= mix(vec3f(1.), mix(vec3f(1.14, .98, .80), vec3f(.90, .99, 1.08), h2), k);
+  }
   s.alb = paint(c, v.h); return s;
 }
 
@@ -34,7 +38,7 @@ fn surface(v: V, m: Mat, t: vec4f, nt: vec4f, geo: vec3f) -> Surf {
   var s = surface(v, m, t, nt, geo); var c: vec3f;
   if m.flag == 1. {                                                 // стекло: за ним занавески из атласа, спереди отражение неба
     let d = normalize(v.rel); let r = reflect(d, geo); let fr = .05+.95*pow(1.-max(dot(-d, geo), 0.), 5.); let sh = shadow(v.rel, geo, v.pos.xy); let am = mix(f.gnd_c.rgb, skc(), .6);
-    let up = sky(normalize(vec3f(r.xy, abs(r.z)+.02)), true)*select(.35, 1., r.z > -.05); c = paint(t.rgb, v.h)*(am*.75+f.sun_c.rgb*max(dot(geo, f.sun.xyz), 0.)*sh*.35)+up*max(fr, .14)+f.sun_c.rgb*pow(max(dot(r, f.sun.xyz), 0.), 900.)*sh*6.;
+    let up = sky(normalize(vec3f(r.xy, abs(r.z)+.02)), true)*select(.35, 1., r.z > -.05); c = paint(t.rgb, v.h)*(am*.34+f.sun_c.rgb*max(dot(geo, f.sun.xyz), 0.)*sh*.16)+up*max(fr, .14)+f.sun_c.rgb*pow(max(dot(r, f.sun.xyz), 0.), 900.)*sh*6.;
   } else { c = light(s, v.rel, geo, v.pos.xy); if m.flag == 3. { c += s.alb*.6; } }
   if v.h != 0u && f32(v.h) == f.opt.y { c = c*1.12+vec3f(.05, .09, .14)*(.6+.4*sin(f.eye.w*4.)); }
   return show(haze(c, v.rel));
@@ -53,11 +57,11 @@ const GRASS = 0; const SOIL = 1; const GRAVEL = 2; const SAND = 3; const ASPHALT
 @fragment fn ground(v: V) -> @location(0) vec4f {
   let p = (v.rel+f.eye.xyz).xy; let geo = normalize(v.n); let a1 = nz(p, .021); let a2 = nz(p, .11); let a3 = nz(p, .9); let n1 = a1.x; let n2 = a2.y; let n3 = a3.z; let w = v.c;
   let r = vec2f(p.x*.6216-p.y*.7833, p.x*.7833+p.y*.6216); let gr = mix(tx(GRASS, p/2.), tx(GRASS, r/3.7), sst(nz(p, .45).w, .42, .58)); let so = tx(SOIL, p/1.5);
-  let dry = gr*vec3f(.80, .82, .50); let tall = gr*vec3f(.52, .66, .36); let soil = so*vec3f(1.65, 1.42, 1.18);
-  var c = mix(gr*vec3f(.50, .68, .36), mix(tall, dry, sst(n1*.6+n2*.4, .50, .68)), w.w);
+  let dry = gr*vec3f(.76, .75, .43); let tall = gr*vec3f(.50, .59, .30); let soil = so*vec3f(1.65, 1.42, 1.18);
+  var c = mix(gr*vec3f(.48, .60, .29), mix(tall, dry, sst(n1*.6+n2*.4, .50, .68)), w.w);
   c = mix(c, soil, w.x*sst(n2*.55+n3*.45, .46, .60)*.85); c = mix(c, mix(gr*vec3f(.55, .50, .36), so*vec3f(1.3, 1.1, .9), sst(n3, .45, .62)), w.y);
   let sd = mix(tx(SAND, p/3.), tx(GRAVEL, p/3.), sst(n2, .42, .6))*vec3f(.62, .60, .55); c = mix(c, sd*vec3f(.72, .62, .50), w.z*sst(n2+w.z*.5+(nz(p, 3.7).x-.5)*.6, .62, .84));
-  let verge = mix(so*vec3f(1.2, 1.24, 1.12), tx(GRAVEL, p/2.2)*vec3f(.44, .42, .39), sst(n3, .4, .65)); let n4 = nz(p, 3.7).x; c = mix(c, verge*vec3f(0.5, 0.41, 0.32), sst(sat(v.uv.x)*.8+(n3*.35+n2*.3+n4*.35-.5)*1.7, .67, .90)*.9);
+  let verge = mix(so*vec3f(1.2, 1.24, 1.12), tx(GRAVEL, p/2.2)*vec3f(.44, .42, .39), sst(n3, .4, .65)); let n4 = nz(p, 3.7).x; c = mix(c, verge*vec3f(0.54, 0.50, 0.42), sst(v.uv.x-(n3*.35+n2*.3+n4*.35-.5)*1.7, 1.0, .40)*.9);
   c = mix(c, mix(soil, sd, .4), sst(geo.z+(n3-.5)*.18, .60, .46)); c *= mix(.84, 1.12, sst(n1, .3, .7));
   if f.opt.x > .5 { c = vec3f(dot(c, vec3f(.3, .5, .2)))*.9; }
   let g = nz(p, 2.3); let n = normalize(geo+vec3f(g.xy-.5, 0.)*.55*sst(length(v.rel), 60., 5.)); return show(haze(light(Surf(c, n, .95, 0., .35, 1.), v.rel, geo, v.pos.xy), v.rel));
@@ -69,9 +73,9 @@ const GRASS = 0; const SOIL = 1; const GRAVEL = 2; const SAND = 3; const ASPHALT
   let as1 = tx(ASPHALT, p/2.5); let as2 = tx(ASPHALT, r/3.42); let on = sst(e, .30, .12); let cm = nz(p, .06).y; let pt = nz(p, .05).z; let crk = nz(p+(nz(p, .8).xy-.5)*3., .22);
   let co = mix(tx(CONCRETE, p/2.), tx(CONCRETE, r/2.74), mxr); let pv = tx(PAVERS, p/2.); let bo = tx(BOARDS, p/2.4); let sa = tx(SAND, p/3.);
   if k == 2u || k == 10u {                                           // асфальт: трещины, заплаты, пыль с обочины
-    c = mix(as1, as2, mxr)*vec3f(.30, .30, .305)*mix(.78, 1.18, sst(n1, .3, .7)); let ck = sst(abs(crk.x-.5), .008, .0015)*sst(cm, .5, .62); c = mix(c, vec3f(.03), ck*.75); c = mix(c, c*.63, sst(pt, .60, .605));
-    let du = sst(e+(n1*.6+n2*.4-.5)*3.4, -1.35, .15)*select(sst(e, .30, .12), 0., k == 10u); c = mix(c, so*vec3f(1.25, 1.28, 1.15), du*.78); rough = .86;
-    let old = sst(d-e, 3.6, 2.7)*sst(e, 1.2, .2); c = mix(c, c*vec3f(1.42, 1.20, .84)+so*vec3f(.16, .15, .11)*(.4+n2), old);   // узкие жилые улицы: старый асфальт выцвел и в песке
+    c = mix(as1, as2, mxr)*vec3f(.30, .30, .305)*mix(.78, 1.18, sst(n1, .3, .7)); let ck = sst(abs(crk.x-.5), .008, .0015)*sst(cm, .5, .62); c = mix(c, vec3f(.03), ck*.75); c = mix(c, c*.84, sst(pt, .60, .605));
+    let du = sst(e+(n1*.6+n2*.4-.5)*3.4, -1.35, .15)*select(sst(e, .30, .12), 0., k == 10u); let nar = sst(d-e, 2.0, 1.4)*sst(e, 1.2, .2); c = mix(c, so*vec3f(1.0, 1.0, .92), du*mix(.78, .30, nar)); c *= mix(1., .78, nar); rough = .86;
+    let old = sst(d-e, 3.6, 2.7)*sst(e, 1.2, .2); c = mix(c, c*vec3f(1.20, 1.15, 1.04)*mix(.80, 1.24, nz(p, 9.).x)+so*vec3f(.085, .082, .070)*(.5+n2), max(old, sst(e, .3, 1.2)*.8));   // узкие жилые улицы: старый асфальт выцвел и в песке
   } else if k == 6u || k == 8u {                                     // щебёнка и грунтовка: колеи, сырые места, лужи, трава по краю
     let d2 = d+(n1-.5)*1.7; let b1 = sst(abs(d2-.85), .52, .18); let b2 = sst(abs(d2-2.25), .5, .175)*.65; let rut = max(b1, b2)*on; let st = gv*mix(vec3f(.62, .55, .44), vec3f(.68, .64, .56), sst(g5, .50, .57));
     c = mix(so*vec3f(2.10, 2.10, 1.85), st, sat(mix(.30, .85, sst(g5, .50, .57))+(n2-.5)*1.6-rut*.28)); c *= mix(.86, 1.12, sst(n1, .3, .7))*mix(1.08, .74, rut);

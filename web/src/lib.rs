@@ -16,9 +16,9 @@ use wgpu::*;
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
 struct Frame { vp: Mat4, inv: Mat4, eye: Vec4, sun: Vec4, sun_c: Vec4, sky_c: Vec4, gnd_c: Vec4, hor: Vec4, zen: Vec4, sx: Vec4, sy: Vec4, sh: [Vec4; 3], opt: Vec4, scr: Vec4 }
 
-const KINDS: u32 = 8;
-const BUCKETS: u32 = 25;
-const IMP: u32 = 86016;
+const KINDS: u32 = 9; // пород; те же числа в trees.wgsl и cull.wgsl
+const BUCKETS: u32 = KINDS * 3 + 1;
+const IMP: u32 = KINDS * 10752;
 const CAP: [u32; 3] = [512, 2048, 8192];
 
 /// Набор «кого из деревьев рисовать»: для экрана и для карты теней отдельный.
@@ -175,7 +175,7 @@ impl App {
         q.write_buffer(&pts, 0, points);
         // размеры пород по самому подробному образцу
         let v = u16x4(meshes);
-        let mut kinds = [Vec4::ZERO; 8];
+        let mut kinds = [Vec4::ZERO; KINDS as usize];
         for k in 0..KINDS as usize {
             let (a, b) = (&mesh.pieces[k * 3], mesh.pieces.get(k * 3 + 1));
             let end = b.map_or(v.len(), |b| b.base as usize);
@@ -183,13 +183,13 @@ impl App {
             for p in &v[a.base as usize..end] { let q = Vec3::new(p[0] as f32, p[1] as f32, p[2] as f32) * (2. / 65535.) - Vec3::new(1., 1., 0.25); w = w.max(q.x.hypot(q.y)); lo = lo.min(q.z); hi = hi.max(q.z); }
             kinds[k] = vec4(w, lo.max(-0.02), hi, 0.);
         }
-        let kb = sbuf(&dev, "породы", 128, BufferUsages::UNIFORM);
+        let kb = sbuf(&dev, "породы", KINDS as u64 * 16, BufferUsages::UNIFORM);
         q.write_buffer(&kb, 0, bytemuck::cast_slice(&kinds));
         // атлас: порода по строкам, восемь сторон по столбцам
         let tu = TextureUsages::TEXTURE_BINDING | TextureUsages::RENDER_ATTACHMENT;
-        let (ac, an, ad) = (tex(&dev, "атлас цвет", 2048, 2048, 1, 6, 1, TextureFormat::Rgba8UnormSrgb, tu), tex(&dev, "атлас нормали", 2048, 2048, 1, 6, 1, TextureFormat::Rgba8Unorm, tu), tex(&dev, "атлас глубина", 2048, 2048, 1, 1, 1, DEPTH, tu));
-        let shot = sbuf(&dev, "снимки", 64 * 256, BufferUsages::UNIFORM);
-        for k in 0..64u64 { let a = (k % 8) as f32 / 8. * std::f32::consts::TAU; q.write_buffer(&shot, k * 256, bytemuck::cast_slice(&[vec4(a.cos(), a.sin(), 0., 0.), kinds[(k / 8) as usize]])); }
+        let (ac, an, ad) = (tex(&dev, "атлас цвет", 2048, KINDS * 256, 1, 6, 1, TextureFormat::Rgba8UnormSrgb, tu), tex(&dev, "атлас нормали", 2048, KINDS * 256, 1, 6, 1, TextureFormat::Rgba8Unorm, tu), tex(&dev, "атлас глубина", 2048, KINDS * 256, 1, 1, 1, DEPTH, tu));
+        let shot = sbuf(&dev, "снимки", KINDS as u64 * 8 * 256, BufferUsages::UNIFORM);
+        for k in 0..KINDS as u64 * 8 { let a = (k % 8) as f32 / 8. * std::f32::consts::TAU; q.write_buffer(&shot, k * 256, bytemuck::cast_slice(&[vec4(a.cos(), a.sin(), 0., 0.), kinds[(k / 8) as usize]])); }
         let sg = bind(&dev, &self.lay.shot, &[BindingResource::Buffer(BufferBinding { buffer: &shot, offset: 0, size: BufferSize::new(32) })]);
         let mut enc = dev.create_command_encoder(&Default::default());
         {
@@ -200,7 +200,7 @@ impl App {
             rp.set_pipeline(&self.p.bake); rp.set_bind_group(0, &self.bg, &[]);
             streams(&mut rp, &mesh);
             rp.set_index_buffer(mesh.buf.slice(mesh.off[4]..), IndexFormat::Uint32);
-            for k in 0..64u32 { let m = &mesh.pieces[(k / 8) as usize * 3 + 1]; rp.set_viewport((k % 8) as f32 * 256., (k / 8) as f32 * 256., 256., 256., 0., 1.); rp.set_bind_group(3, &sg, &[k * 256]); rp.draw_indexed(m.first..m.first + m.count, m.base, 0..1); }
+            for k in 0..KINDS * 8 { let m = &mesh.pieces[(k / 8) as usize * 3 + 1]; rp.set_viewport((k % 8) as f32 * 256., (k / 8) as f32 * 256., 256., 256., 0., 1.); rp.set_bind_group(3, &sg, &[k * 256]); rp.draw_indexed(m.first..m.first + m.count, m.base, 0..1); }
         }
         self.g.mips(&mut enc, &ac, 0); self.g.mips(&mut enc, &an, 0);
         q.submit([enc.finish()]);
@@ -219,8 +219,8 @@ impl App {
         let pl = dev.create_pipeline_layout(&PipelineLayoutDescriptor { label: None, bind_group_layouts: &[Some(&self.lay.comp)], immediate_size: 0 });
         let pipe = dev.create_compute_pipeline(&ComputePipelineDescriptor { label: Some("отбор деревьев"), layout: Some(&pl), module: &m, entry_point: Some("main"), compilation_options: Default::default(), cache: None });
         let mut start = vec![0u32; BUCKETS as usize * 5];
-        for b in 0..24 { let m = &mesh.pieces[b]; start[b * 5] = m.count; start[b * 5 + 2] = m.first; start[b * 5 + 3] = m.base as u32; }
-        start[24 * 5] = 6; // draw_indirect: вершин, экземпляров, первая вершина, первый экземпляр
+        for b in 0..KINDS as usize * 3 { let m = &mesh.pieces[b]; start[b * 5] = m.count; start[b * 5 + 2] = m.first; start[b * 5 + 3] = m.base as u32; }
+        start[KINDS as usize * 15] = 6; // draw_indirect: вершин, экземпляров, первая вершина, первый экземпляр
         self.forest = Some(Forest { mesh, n, start, main, shade, imp_bg, pipe });
         self.city.stamp += 1;
         Ok(())
@@ -391,7 +391,7 @@ impl Forest {
     fn draw(&self, rp: &mut RenderPass, p: &Pick, near: &RenderPipeline, far: &RenderPipeline) {
         rp.set_pipeline(near); streams(rp, &self.mesh); rp.set_index_buffer(self.mesh.buf.slice(self.mesh.off[4]..), IndexFormat::Uint32);
         for k in 0..KINDS { let mut at = k * 10752; for (l, c) in CAP.iter().enumerate() { rp.set_bind_group(2, &p.draw, &[at * 4]); rp.draw_indexed_indirect(&p.args, ((k * 3 + l as u32) * 20) as u64); at += c; } }
-        rp.set_pipeline(far); rp.set_bind_group(2, &p.draw, &[IMP * 4]); rp.set_bind_group(3, &self.imp_bg, &[]); rp.draw_indirect(&p.args, 24 * 20);
+        rp.set_pipeline(far); rp.set_bind_group(2, &p.draw, &[IMP * 4]); rp.set_bind_group(3, &self.imp_bg, &[]); rp.draw_indirect(&p.args, KINDS as u64 * 60);
         let _ = &p.vis;
     }
 }

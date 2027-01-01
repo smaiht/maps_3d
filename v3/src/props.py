@@ -73,7 +73,7 @@ class Yard:
             ya, pi, ro = r.uniform(0, 6.283), r.normal(0, .30)+(.35*q if r.random() < .5 else 0), r.uniform(0, 6.283); ax = np.array((math.cos(ya)*math.cos(pi), math.sin(pi), math.sin(ya)*math.cos(pi))); b1 = np.cross(ax, (0, 1, 0)); b1 /= np.linalg.norm(b1); b2 = np.cross(ax, b1); e1, e2 = b1*math.cos(ro)+b2*math.sin(ro), b2*math.cos(ro)-b1*math.sin(ro)
             P = [e1*k*.62+e2*k*.0, -e1*k*.3+e2*k*.48, -e1*k*.3-e2*k*.48]; o = np.array((px, hz+.02, py)); c = hexc(cols[int(r.integers(len(cols)))]); g = r.uniform(.78, 1.08)
             for j in range(3):
-                A, B = P[j], P[(j+1) % 3]; nn = (A+B)/2; nn = nn/np.linalg.norm(nn); z = len(V); V += [o+A-ax*l, o+B-ax*l, o+B+ax*l, o+A+ax*l]; N += [nn]*4; I += [(z, z+1, z+2), (z, z+2, z+3), (z, z+2, z+1), (z, z+3, z+2)]; C += [np.array(bark if j == 1 and r.random() < .75 else c)*g]*4
+                A, B = P[j], P[(j+1) % 3]; nn = (A+B)/2; nn = nn/np.linalg.norm(nn); z = len(V); V += [o+A-ax*l, o+B-ax*l, o+B+ax*l, o+A+ax*l]; N += [nn]*4; I += [(z, z+1, z+2), (z, z+2, z+3)]; C += [np.array(bark if j == 1 and r.random() < .75 else c)*g]*4
             for sg in (-1, 1): z = len(V); V += [o+p_+ax*l*sg for p_ in P]; N += [ax*sg]*3; I += [(z, z+1, z+2), (z, z+2, z+1)]; C += [np.array(end)*g]*3
         f.raw('logs', V, N, I, np.array(C), dirt=0.)
 
@@ -105,6 +105,171 @@ class Yard:
     def bar(s, P, r=.024, c='#3a5f9e', mat='metal', seg=6):
         """Трубы по точкам мира (x, y, высота над землёй первой точки)."""
         x0, y0 = P[0][:2]; f = s.fr(x0, y0, 90); f.tube(mat, [(x-x0, z, -(y-y0)) for x, y, z in P], r, c, seg)
+
+
+    # --- изгородь, забор волной, железные гаражи, баки
+    def hedge(s, P, w=1.7, h=1.25, seed=21, cols=('#46561d', '#3a4b19', '#526425', '#2f3f16', '#5f6d2a'), n=430):
+        """Стриженая живая изгородь по ломаной P: тёмное ядро и плотный слой мелких листьев по бокам и верху."""
+        r = np.random.default_rng(seed); P = np.array(P, float); D_ = np.diff(P, axis=0); l = np.hypot(*D_.T); cu = np.concatenate([[0], np.cumsum(l)]); L_ = cu[-1]; f = s.fr(*P[0], 90.); z0 = float(s.H(*P[0]))
+        at = lambda a: (lambda i: (P[i]+D_[i]/l[i]*(a-cu[i]), D_[i]/l[i]))(int(np.clip(np.searchsorted(cu, a, 'right')-1, 0, len(l)-1))); m = max(3, int(L_/.8)); V, N, I, C = [], [], [], []; prof = [(-.5, 0), (-.5, .72), (-.36, .95), (0, 1.), (.36, .95), (.5, .72), (.5, 0)]
+        for i in range(m+1):
+            p, d = at(L_*i/m); q = np.array((d[1], -d[0])); g = float(s.H(*p))-z0; wob = 1+.07*math.sin(i*1.7)+.05*math.sin(i*2.9+1); e = .55 if i in (0, m) else 1.
+            for a, b in prof: x = p+q*a*(w-.16)*wob*e-P[0]; V.append((x[0], g+b*(h-.08)*(wob*.5+.5)*(.8 if e < 1 else 1), -x[1])); nn = np.array((q[0]*a*2, .15+max(0, b-.5)*2, -q[1]*a*2)); N.append(nn/np.linalg.norm(nn)); C.append(np.array(hexc('#121a06'))*(.45+.55*b))
+        k = len(prof)
+        for i in range(m):
+            for j in range(k-1): a, b, c, e = i*k+j, (i+1)*k+j, (i+1)*k+j+1, i*k+j+1; I += [(a, b, c), (a, c, e), (a, c, b), (a, e, c)]
+        G = [tuple(np.array(hexc(c))*(.76, .92, .44)) for c in cols]; per = h*2+w
+        for sd in (0, 1):                                                                      # торцы
+            p, d = at(0 if sd == 0 else L_); d = -d if sd == 0 else d; q = np.array((d[1], -d[0])); g = float(s.H(*p))-z0
+            for i in range(int(w*h*n*1.2)): a, b = r.uniform(-.46, .46), r.uniform(.03, .97); e = r.uniform(-.02, .1)+.22*(1-abs(a)*1.6)*(1-b*.4); x = p+q*a*w*.9+d*e-P[0]; nn = np.array((d[0], .35, -d[1]))+r.normal(0, .45, 3); nn /= np.linalg.norm(nn); a1 = np.cross(nn, r.normal(size=3)); a1 /= np.linalg.norm(a1); a2 = np.cross(nn, a1); sz = r.uniform(.034, .062); c0 = np.array((x[0], g+b*h, -x[1])); z = len(V); V += [c0-a1*sz, c0+a2*sz*.62, c0+a1*sz, c0-a2*sz*.62]; N += [nn]*4; C += [np.array(G[int(r.integers(len(G)))])*r.uniform(.6, 1.12)*(.55+.45*b)]*4; I += [(z, z+1, z+2), (z, z+2, z+3)]
+        for i in range(int(L_*per*n)):
+            p, d = at(r.uniform(0, L_)); q = np.array((d[1], -d[0])); u = r.uniform(0, per); wob = 1+.07*math.sin(p[0]*2.1)+.05*math.sin(p[1]*3.3)
+            if u < h: a, b, o = -.5, u/h, (-1, .25)
+            elif u > h+w: a, b, o = .5, (u-h-w)/h, (1, .25)
+            else: a, b, o = (u-h)/w-.5, 1., ((u-h)/w-.5, 1.)
+            if abs(a) == .5 and b > .8: a *= .8
+            e = r.uniform(-.05, .09); x = p+q*(a*w*wob+o[0]*e)-P[0]; g = float(s.H(*p))-z0; c0 = np.array((x[0], g+b*h*(wob*.4+.6)+o[1]*e, -x[1])); nn = np.array((q[0]*o[0], o[1]+.3, -q[1]*o[0]))+r.normal(0, .45, 3); nn /= np.linalg.norm(nn); a1 = np.cross(nn, r.normal(size=3)); a1 /= np.linalg.norm(a1); a2 = np.cross(nn, a1); sz = r.uniform(.034, .062); z = len(V); V += [c0-a1*sz, c0+a2*sz*.62, c0+a1*sz, c0-a2*sz*.62]; N += [nn]*4; C += [np.array(G[int(r.integers(len(G)))])*r.uniform(.6, 1.12)*(.55+.45*b)]*4; I += [(z, z+1, z+2), (z, z+2, z+3)]
+        f.raw('cloth', V, N, I, np.array(C), dirt=0.)
+
+    def volna(s, A, B, us, h=1.5, up=.27, post=1.68, cols=('#7d4a2c', '#714226', '#875231', '#764529'), pc='#5e3a2e', edge='#b9b7ae', seed=31, gap=.07, w=.105):
+        """Дощатый забор пролётами с верхом волной между столбами в точках us (метры от A); лицо вправо от направления A-B."""
+        r = np.random.default_rng(seed); A, B = np.array(A, float), np.array(B, float); d = (B-A)/np.hypot(*(B-A)); az = math.degrees(math.atan2(*d))
+        for u in us: p = A+d*u; f = s.fr(*p, az); f.box('boards', -.075, .075, -.3, post-.08, -.09, .06, pc, back=True); [f.quad('boards', a, b, c, c, pc) for a, b, c in (((-.1, post-.08, .085), (.1, post-.08, .085), (0, post+.03, -.015)), ((.1, post-.08, .085), (.1, post-.08, -.115), (0, post+.03, -.015)), ((.1, post-.08, -.115), (-.1, post-.08, -.115), (0, post+.03, -.015)), ((-.1, post-.08, -.115), (-.1, post-.08, .085), (0, post+.03, -.015)))]
+        for a, b in zip(us, us[1:]):
+            l = b-a-.15; n = max(3, int(round(l/w))); p0 = A+d*(a+.075); z0 = float(s.H(*(A+d*(a+b)/2))); f = s.fr(*p0, az, z0-float(s.H(*p0))); y = lambda x: h+up*(.5-.5*math.cos(2*math.pi*np.clip(x/l, 0, 1))); [f.box('boards', .0, l, q, q+.09, -.06, -.02, '#6a3a28', back=True) for q in (.35, 1.2)]
+            for i in range(n): x0, x1 = l*i/n+.003, l*(i+1)/n-.003; g_ = Polygon([(x0, gap), (x1, gap), (x1, y(x1)), (x0, y(x0))]); c = np.array(hexc(cols[int(r.integers(len(cols)))]))*r.uniform(.88, 1.1); f.prism('boardsv', g_, -.02, .005, tuple(c))
+            for i in range(n): x0, x1 = l*i/n+.003, l*(i+1)/n-.003; f.quad('boardsv', (x1, gap, -.02), (x0, gap, -.02), (x0, y(x0), -.02), (x1, y(x1), -.02), '#74452f')
+            f.tube('zinc', [(x, y(x)+.012, -.008) for x in np.linspace(0, l, max(8, int(l/.18)))], .017, edge, 4)
+
+    def garazh(s, A, B, dep, h=2.25, up=.4, wall='#4a2a22', roof='#5a4034', gate=None, seed=41, win=None, rust=None, o=.14, base=True, flat=False):
+        """Железный гараж: A и B углы стены с воротами слева направо, если стоять перед ними; dep в глубину. Стены из листов с рёбрами, ворота в две створки, двускатная крыша."""
+        A, B = np.array(A, float), np.array(B, float); w = float(np.hypot(*(B-A))); az = math.degrees(math.atan2(*(B-A))); c = [A, B]; f0 = s.fr(*A, az); C_ = [A, B, B-f0.n*dep, A-f0.n*dep]; z = min(float(s.H(*p)) for p in C_); f = s.fr(*A, az, max(z, float(s.H(*((A+B)/2)))-.1)-float(s.H(*A))); Zb = f.base; t, n = f.t, f.n; gate = gate or wall; Q = lambda u, d, y: np.array([*(A+t*u+n*d), Zb+y]); m = w/2; hh = lambda u: h+(0 if flat else up*(1-abs(u-m)/m))
+        from houses4 import both; r = np.random.default_rng(seed); rc = np.array(hexc(rust or '#5a3626')); wc = np.array(hexc(wall))
+        def leaf(g, x0, x1, y1f, col, nrib=.85):
+            g.prism('metal', Polygon([(x0, -.4), (x1, -.4), (x1, y1f(x1))]+([(m, y1f(m))] if x0 < m < x1 and not flat else [])+[(x0, y1f(x0))]), -.02, 0, col); k_ = max(1, int(round((x1-x0)/nrib))); [g.box('metal', x0+(x1-x0)*i/k_-.012, x0+(x1-x0)*i/k_+.012, -.1, y1f(min(max(x0+(x1-x0)*i/k_, x0), x1))-.02, 0, .018, tuple(np.array(hexc(col))*.82)) for i in range(k_+1)]
+            for i in range(int((x1-x0)*1.5)): x, y0, l_ = r.uniform(x0+.1, x1-.15), r.uniform(.0, 1.7), r.uniform(.15, .6); g.box('metal', x, x+r.uniform(.03, .12), y0, y0+l_, 0, .003, tuple(rc*r.uniform(.7, 1.1)*.5+np.array(hexc(col))*.5))
+        leaf(f, 0, w, hh, wall); gw = min(w-.5, 2.7); g0 = m-gw/2; gh = min(h-.12, 2.1)
+        for i in (0, 1): x0, x1 = g0+gw*i/2+.012, g0+gw*(i+1)/2-.012; f.box('metal', x0, x1, .04, gh, 0, .03, gate); [f.box('metal', a, b, c_, d_, .03, .05, tuple(np.array(hexc(gate))*.85)) for a, b, c_, d_ in ((x0, x1, .04, .1), (x0, x1, gh-.06, gh), (x0, x0+.06, .04, gh), (x1-.06, x1, .04, gh))]; e = x0 if i == 0 else x1; [f.box('metal', e-.1, e+.1, y, y+.05, .05, .07, tuple(np.array(hexc(gate))*.6)) for y in (.4, gh-.45)]
+        f.box('metal', m-.09, m+.09, .98, 1.14, .05, .09, '#3a3634')
+        for a, b, fc in ((B, B-n*dep, 1), (B-n*dep, A-n*dep, 0), (A-n*dep, A, 2)):
+            g = Frame(s.k, a, (b-a)/np.hypot(*(b-a)), Zb, dirt=False); l_ = float(np.hypot(*(b-a))); leaf(g, 0, l_, (lambda u: h) if fc else hh, wall)
+            if win and fc == win[0]: x0, x1, y0, y1 = win[1:]; g.box('metal', x0-.05, x1+.05, y0-.05, y1+.05, 0, .03, '#3a2620'); g.face('dark', box(x0, y0, x1, y1), .032, '#23201c'); [g.box('trim', x-.012, x+.012, y0, y1, .032, .045, '#b9a98a') for x in np.linspace(x0, x1, 5)[1:-1]]; [g.box('trim', x0, x1, y-.012, y+.012, .032, .045, '#b9a98a') for y in np.linspace(y0, y1, 4)[1:-1]]
+        if base: [Frame(s.k, a, (b-a)/np.hypot(*(b-a)), Zb, dirt=False).box('concrete', 0, float(np.hypot(*(b-a))), -.5, .06, -.02, .04, '#77736a') for a, b in ((B, B-n*dep), (B-n*dep, A-n*dep), (A-n*dep, A))]
+        if flat: both(s.k, [Q(-o, o, h+.02), Q(w+o, o, h+.02+up*.2), Q(w+o, -dep-o, h+.02+up*.2), Q(-o, -dep-o, h+.02)], roof, 'metal', '#4a4640')
+        else: q = up/m; both(s.k, [Q(-o, o, h-o*q+.02), Q(m, o, h+up+.03), Q(m, -dep-o, h+up+.03), Q(-o, -dep-o, h-o*q+.02)], roof, 'metal', '#4a4640'); both(s.k, [Q(w+o, o, h-o*q+.02), Q(w+o, -dep-o, h-o*q+.02), Q(m, -dep-o, h+up+.03), Q(m, o, h+up+.03)], tuple(np.array(hexc(roof))*1.18), 'metal', '#4a4640')
+        return f
+
+    def bak(s, x, y, az, c='#3f7a52', dz=0.):
+        """Мусорный контейнер на 0,8 м3: корыто на колёсах, рёбра, рукоятки."""
+        f = s.fr(x, y, az, dz); D_ = '#2c5a3b'; b0, b1 = (.50, .38), (.68, .52); q = [(sx*b0[0], .18, sz*b0[1]) for sx, sz in ((-1, 1), (1, 1), (1, -1), (-1, -1))]; Q = [(sx*b1[0], 1.12, sz*b1[1]) for sx, sz in ((-1, 1), (1, 1), (1, -1), (-1, -1))]
+        for i in range(4): j = (i+1) % 4; f.quad('metal', q[i], q[j], Q[j], Q[i], c); f.quad('metal', q[j], q[i], Q[i], Q[j], D_)
+        f.quad('metal', q[3], q[2], q[1], q[0], D_); f.quad('metal', *[(a, b+.03, e) for a, b, e in q], '#2a2c28')
+        for i in range(4): j = (i+1) % 4; f.tube('metal', [Q[i], Q[j]], .035, D_, 5); P0, P1 = np.array(q[i]), np.array(Q[i]); f.tube('metal', [q[i], Q[i]], .03, c, 4)
+        for sx in (-1, 1): [f.lathe('dark', [(.0, -.03), (.09, -.03), (.09, .03), (0, .03)], sx*.4, sz*.3, '#1a1a1a', 8, y=.09) for sz in (-1, 1)]; f.tube('metal', [(sx*.72, 1.0, -.2), (sx*.80, 1.0, -.2), (sx*.80, 1.0, .2), (sx*.72, 1.0, .2)], .018, '#2a2c28', 4)
+
+
+    def gorbyl(s, x, y, az, L, W, h, n, seed=61, cols=('#94704a', '#83603c', '#a8835a', '#75553a', '#634a34', '#8f7350')):
+        """Штабель горбыля и реек навалом: длинные тонкие доски вразброс вдоль азимута az, L на W метров, высотой h."""
+        r = np.random.default_rng(seed); f = s.fr(x, y, az); s.heap(x, y, L*.40, W*.36, h*.72, az, 'boards', '#43301f', seed, .2, .8); P = np.array([(-1, -1, -1), (1, -1, -1), (1, 1, -1), (-1, 1, -1), (-1, -1, 1), (1, -1, 1), (1, 1, 1), (-1, 1, 1)], float)*.5; FQ = ((3, 2, 6, 7), (4, 5, 1, 0), (0, 3, 7, 4), (1, 5, 6, 2), (4, 7, 6, 5), (0, 1, 2, 3)); V, N, I, C = [], [], [], []
+        for i in range(n):
+            q = i/n; a, b = r.normal(0, .23)*L*(1.15-.5*q), r.normal(0, .22)*W*(1.2-.6*q); k_ = max(0., 1-(a/(L*.55))**2-(b/(W*.55))**2); hh = h*k_**.55; y0 = .03+hh*(.35+.65*q); l = r.uniform(1.2, 3.1); w, d = r.uniform(.05, .15), r.uniform(.012, .03); yaw = r.normal(0, .42)+(1.3 if r.random() < .16 else 0); pit = r.normal(0, .10)-.25*(a/L)*(1-q)*np.cos(yaw); rol = r.normal(0, .5)
+            ca, sa, cp, sp, cr, sr = math.cos(yaw), math.sin(yaw), math.cos(pit), math.sin(pit), math.cos(rol), math.sin(rol); X = np.array((ca*cp, sp, sa*cp)); Z_ = np.array((-sa, 0, ca)); Y = np.cross(Z_, X); Y, Z_ = Y*cr+Z_*sr, Z_*cr-Y*sr; c0 = np.array((a, max(y0, abs(sp)*l*.5+.03), b)); v = c0+(P*[l, d, w])@np.array([X, Y, Z_]); c = np.array(hexc(cols[int(r.integers(len(cols)))]))*r.uniform(.8, 1.12)
+            for j in FQ:
+                nn = np.cross(v[j[1]]-v[j[0]], v[j[3]]-v[j[0]]); nn /= np.linalg.norm(nn)+1e-9; z = len(V); V += [v[m_] for m_ in j]; N += [nn]*4; C += [c]*4; I += [(z, z+1, z+2), (z, z+2, z+3), (z, z+2, z+1), (z, z+3, z+2)]
+        f.raw('boards', V, N, I, np.array(C), dirt=0.)
+
+    def romb(s, A, B, us, h=1.55, c='#7b7a73', seed=71, handle=None):
+        """Старые дощатые ворота между столбами: стоячие доски, верхняя планка, ромб с сердечником в середине каждого полотна us=((u0, u1), ...)."""
+        r = np.random.default_rng(seed); A, B = np.array(A, float), np.array(B, float); d = (B-A)/np.hypot(*(B-A)); az = math.degrees(math.atan2(*d)); f = s.fr(*A, az); cc = np.array(hexc(c))
+        for a, b in us:
+            n = max(3, int((b-a)/.13)); p = A+d*(a+b)/2; dz = float(s.H(*p)-s.H(*A)); 
+            for i in range(n): x0, x1 = a+(b-a)*i/n+.004, a+(b-a)*(i+1)/n-.004; f.box('boardsv', x0, x1, .08+dz, h+dz+r.uniform(-.015, .015), -.03, .0, tuple(cc*r.uniform(.8, 1.12)), back=True)
+            f.box('boards', a, b, h+dz-.02, h+dz+.05, -.05, .03, tuple(cc*1.05), back=True); m, y, w, e = (a+b)/2, h*.52+dz, min(.36, (b-a)*.4), .035; R = lambda k_: Polygon([(m-w*k_, y), (m, y-w*1.12*k_), (m+w*k_, y), (m, y+w*1.12*k_)]); f.prism('boards', R(1.).difference(R(.86)), .0, e, tuple(cc*1.12)); f.prism('boards', R(.24), .0, e, tuple(cc*.8))
+        if handle: f.box('metal', handle-.05, handle+.05, .85, 1.0, 0, .04, '#6b3a24')
+
+    def arkgar(s, A, B, dep, h=1.42, up=.36, c='#6f7a70', roof='#7c7f76', seed=81):
+        """Низкий железный гараж с выгнутой крышей: ворота в две створки, ржавчина и зелёный потёк."""
+        A, B = np.array(A, float), np.array(B, float); w = float(np.hypot(*(B-A))); az = math.degrees(math.atan2(*(B-A))); f = s.fr(*A, az); r = np.random.default_rng(seed); X = np.linspace(0, w, 11); y = lambda x: h+up*(1-(2*x/w-1)**2)**.8 if 0 < x < w else h; cc = np.array(hexc(c))
+        f.prism('trim', Polygon([(0, -.3), (w, -.3)]+[(x, y(x)) for x in X[::-1]]), -.03, 0, c); f.box('trim', 0, w, h-.03, h+.02, 0, .035, tuple(cc*.82)); [f.box('trim', a, b, .03, h-.05, 0, .025, tuple(cc*q_)) for a, b, q_ in ((.06, w/2-.01, 1.05), (w/2+.01, w-.06, .97))]; f.box('trim', .06, w-.06, .5, .53, .025, .035, tuple(cc*.85)); f.box('trim', w/2-.02, w/2+.1, .72, .86, .03, .07, '#5f4a38')
+        for i in range(26): a, b, l_ = r.uniform(.08, w-.35), r.uniform(.1, h+.05), r.uniform(.08, .4); f.box('trim', a, a+l_, b, b+r.uniform(.03, .1), .025, .028, tuple(np.array(hexc(('#8a6a40', '#5f7a4c', '#9aa39d', '#7a5a3a')[int(r.integers(4))]))*.5+cc*.5))
+        for a, b in zip(X, X[1:]): f.quad('trim', (a, y(a)+.01, .08), (b, y(b)+.01, .08), (b, y(b)+.01, -dep), (a, y(a)+.01, -dep), roof); f.quad('trim', (b, y(b)-.01, .08), (a, y(a)-.01, .08), (a, y(a)-.01, -dep), (b, y(b)-.01, -dep), '#4a4640')
+        for x, sg in ((0, 1), (w, -1)): f.quad('trim', *((x, -.3, -dep), (x, -.3, 0), (x, h, 0), (x, h, -dep))[::sg], c)
+        f.quad('trim', (w, -.3, -dep), (0, -.3, -dep), (0, h, -dep), (w, h, -dep), c); f.tube('trim', [(x, y(x), .085) for x in X], .02, tuple(cc*.8), 5)
+
+
+    # --- улица: ограды у перехода, знаки, разметка
+    def rail(s, P, h=1.07, c='#626a71', flip=False):
+        """Пешеходная ограда у перехода: столбы в точках P, две трубы, посредине пролёта три стойки, по бокам от них короткие перекладины."""
+        P = [np.array(p, float) for p in P]
+        for p in P: f = s.fr(*p); f.box('trim', -.035, .035, -.2, h+.03, -.035, .035, c, back=True); f.box('trim', -.04, .04, h+.03, h+.05, -.04, .04, '#5f666d', back=True)
+        for a, b in zip(P, P[1:]):
+            l = float(np.hypot(*(b-a))); az = math.degrees(math.atan2(*(b-a))); za, zb = float(s.H(*a)), float(s.H(*b)); f = s.fr(*a, az); y = lambda x, v: v+(zb-za)*x/l; T = lambda x0, v0, x1, v1, r=.02: f.tube('trim', [(x0, y(x0, v0), 0), (x1, y(x1, v1), 0)], r, c, 5)
+            T(0, h-.04, l, h-.04, .024); T(0, .2, l, .2, .02); m, d = l/2, min(.28, l*.12); [T(x, .2, x, h-.04, .014) for x in (m-d, m, m+d)]; T(0, .55 if not flip else .5, m-d, .55 if not flip else .5, .013); T(m+d, .5 if not flip else .55, l, .5 if not flip else .55, .013)
+
+    def otboy(s, P, c='#7f868b', step=2.0):
+        """Дорожное барьерное ограждение: волнистая балка на столбиках вдоль ломаной P, у первого конца уходит в землю."""
+        P = np.array(P, float); D_ = np.diff(P, axis=0); l = np.hypot(*D_.T); cu = np.concatenate([[0], np.cumsum(l)]); at = lambda a: (lambda i: (P[i]+D_[i]/l[i]*(a-cu[i]), D_[i]/l[i]))(int(np.clip(np.searchsorted(cu, a, 'right')-1, 0, len(l)-1))); S_ = np.arange(0, cu[-1]-.2, step); S_ = np.append(S_, cu[-1]); hh = lambda a: .72*min(1., .06+a/3.6)
+        for a, b in zip(S_, S_[1:]):
+            p, q = at(a)[0], at(b)[0]; L_ = float(np.hypot(*(q-p))); f = s.fr(*p, math.degrees(math.atan2(*(q-p)))); dz = float(s.H(*q)-s.H(*p)); pr = [(-.155, 0), (-.1, .04), (-.05, .04), (0, 0), (.05, .04), (.1, .04), (.155, 0)]
+            for (v0, z0), (v1, z1) in zip(pr, pr[1:]): f.quad('trim', (0, hh(a)+v0-.1, z0), (L_, hh(b)+v0-.1+dz, z0), (L_, hh(b)+v1-.1+dz, z1), (0, hh(a)+v1-.1, z1), c); f.quad('trim', (L_, hh(b)+v0-.1+dz, z0-.004), (0, hh(a)+v0-.1, z0-.004), (0, hh(a)+v1-.1, z1-.004), (L_, hh(b)+v1-.1+dz, z1-.004), '#6d7479')
+            if a > .5: f.box('trim', -.05, .05, -.3, hh(a)+.03, -.16, -.02, '#6d7479', back=True)
+
+    def zebra(s, P, n, w=.40, lift=.022):
+        """Переход: P четыре угла полосы (у одного края дороги внутренний и дальний, у другого дальний и внутренний), n полос вдоль дороги."""
+        A, B, C_, D_ = (np.array(p, float) for p in P); L_ = float(np.hypot(*(D_-A)))
+        for i in range(n):
+            t0, t1 = (i*(L_-w)/(n-1))/L_, (i*(L_-w)/(n-1)+w)/L_; q = [A+(D_-A)*t0, B+(C_-B)*t0, B+(C_-B)*t1, A+(D_-A)*t1]; s.mark(q, lift)
+    def mark(s, q, lift=.022, c='#c9c8c0', nseg=4):
+        """Полоса краски по земле: q четыре угла, вдоль первой стороны дробится, чтобы лежать на рельефе."""
+        q = [np.array(p, float) for p in q]; f = s.fr(*q[0], 90.); z0 = float(s.H(*q[0])); X = lambda p: (p[0]-q[0][0], float(s.H(*p))-z0+lift, -(p[1]-q[0][1]))
+        for i in range(nseg): a, b = i/nseg, (i+1)/nseg; R_ = [q[0]+(q[1]-q[0])*a, q[0]+(q[1]-q[0])*b, q[3]+(q[2]-q[3])*b, q[3]+(q[2]-q[3])*a]; V = [X(p) for p in R_]; nn = np.cross(np.subtract(V[1], V[0]), np.subtract(V[3], V[0])); V = V if nn[1] > 0 else V[::-1]; f.quad('kraska', *V, c)
+
+    def znak(s, x, y, az, kind, h, size=.7, post=True, c='#8b9196', two=None, dz=.0):
+        """Дорожный знак лицом по азимуту az (куда смотрит), h высота низа щитка: perehod, pesh (5.19 на жёлто-зелёном), glavn, bugor, lim20, truck, nostop, plita (табличка)."""
+        f = s.fr(x, y, az-90.); W, K, R, B, Y = '#e9ebea', '#1c1d1f', '#c2272b', '#1f4fa3', '#c8d62b'; z = .05+dz; S_ = size
+        if post: [f.tube('trim', [(u, -.3, 0), (u, h+S_*(1.0 if kind != 'plita' else .5), 0)], .03, c, 7) for u in ((0,) if not two else (-two/2, two/2))]
+        rr = lambda x0, y0, x1, y1, r: box(x0+r, y0+r, x1-r, y1-r).buffer(r, quad_segs=3); E_ = lambda cx, cy, r, n=28: ellipse(cx, cy, r, r, n); cy = h+S_/2; g = f
+        def pl(G, col, d, back=False): g.prism('sign', G, z if not back else z-.012, z+d, col)
+        def man(cx, cy, k):
+            return shapely.union_all([E_(cx+.02*k, cy+.335*k, .05*k, 12), LineString([(cx, cy+.25*k), (cx-.03*k, cy+.02*k)]).buffer(.052*k), LineString([(cx-.03*k, cy+.02*k), (cx+.10*k, cy-.14*k), (cx+.13*k, cy-.30*k)]).buffer(.032*k), LineString([(cx-.03*k, cy+.02*k), (cx-.07*k, cy-.14*k), (cx-.17*k, cy-.28*k)]).buffer(.032*k), LineString([(cx+.01*k, cy+.22*k), (cx+.13*k, cy+.10*k), (cx+.19*k, cy+.06*k)]).buffer(.022*k), LineString([(cx, cy+.22*k), (cx-.12*k, cy+.10*k), (cx-.13*k, cy+.0*k)]).buffer(.022*k)])
+        if kind in ('perehod', 'pesh'):
+            if kind == 'pesh': pl(rr(-S_*.64, h-S_*.14, S_*.64, h+S_*1.14, .04), Y, .004, True)
+            pl(rr(-S_/2, h, S_/2, h+S_, .04), W, .007); pl(rr(-S_/2+.015, h+.015, S_/2-.015, h+S_-.015, .035), B, .009); T_ = Polygon([(-S_*.40, h+S_*.15), (S_*.40, h+S_*.15), (0, h+S_*.87)]); pl(T_, W, .012); pl(man(0, h+S_*.44, S_*.80), K, .015); [pl(Polygon([(u*S_, h+S_*.16), ((u+.075)*S_, h+S_*.16), ((u+.06)*S_, h+S_*.22), ((u+.015)*S_, h+S_*.22)]), K, .015) for u in (-.30, -.14, .06, .22)]
+        elif kind == 'glavn': q = lambda k: Polygon([(0, cy-S_*.707*k), (S_*.707*k, cy), (0, cy+S_*.707*k), (-S_*.707*k, cy)]); pl(q(1.), W, .004, True); pl(q(.94), K, .006); pl(q(.90), W, .008); pl(q(.62), '#e2b21d', .010)
+        elif kind == 'bugor': q = lambda k: Polygon([(-S_*.58*k, cy-S_*.333*k), (S_*.58*k, cy-S_*.333*k), (0, cy+S_*.667*k)]).buffer(.03); pl(q(1.), R, .004, True); pl(q(.78), W, .007); pl(Polygon([(-.20, cy-S_*.20), *[(.13*math.cos(a), cy-S_*.20+.10*math.sin(a)) for a in np.linspace(math.pi, 0, 9)], (.20, cy-S_*.20)]), K, .010)
+        elif kind == 'ustupi': q = lambda k: Polygon([(-S_*.58*k, cy+S_*.333*k), (0, cy-S_*.667*k), (S_*.58*k, cy+S_*.333*k)]).buffer(.03); pl(q(1.), R, .004, True); pl(q(.74), W, .007)
+        elif kind == 'lim20': pl(E_(0, cy, S_/2), R, .004, True); pl(E_(0, cy, S_*.41), W, .007); g.text('sign', '20', 0, cy-S_*.19, S_*.38, z+.010, K, maxw=S_*.6)
+        elif kind == 'truck': pl(E_(0, cy, S_/2), R, .004, True); pl(E_(0, cy, S_*.41), W, .007); pl(shapely.union_all([box(-.19*S_/.7, cy-.07, .07*S_/.7, cy+.09), box(.08*S_/.7, cy-.07, .19*S_/.7, cy+.04), E_(-.10, cy-.085, .035, 10), E_(.12, cy-.085, .035, 10)]), K, .010)
+        elif kind == 'nostop': pl(E_(0, cy, S_/2), R, .004, True); pl(E_(0, cy, S_*.41), B, .007); [pl(LineString([(-S_*.29, cy-sg*S_*.29), (S_*.29, cy+sg*S_*.29)]).buffer(S_*.045), R, .010) for sg in (1, -1)]
+        elif kind == 'bugorb': pl(rr(-S_/2, h, S_/2, h+S_, .04), W, .007); pl(rr(-S_/2+.015, h+.015, S_/2-.015, h+S_-.015, .035), B, .009); pl(Polygon([(-S_*.36, h+S_*.2), (S_*.36, h+S_*.2), (0, h+S_*.8)]), W, .012); pl(Polygon([(-.13, h+S_*.27), (.13, h+S_*.27), (.06, h+S_*.36), (-.06, h+S_*.36)]), K, .015)
+        elif kind == 'deti': pl(rr(-S_*.64, h-S_*.14, S_*.64, h+S_*1.14, .04), Y, .004, True); q = lambda k: Polygon([(-S_*.52*k, cy-S_*.30*k), (S_*.52*k, cy-S_*.30*k), (0, cy+S_*.60*k)]).buffer(.02); pl(q(1.), R, .007); pl(q(.76), W, .010); pl(affinity.scale(man(-.06, cy-S_*.06, .36), .9, .9), K, .013); pl(affinity.scale(man(.09, cy-S_*.08, .30), .9, .9), K, .013)
+        elif kind == 'plita13': pl(rr(-S_/2, h, S_/2, h+S_, .03), W, .006, True); pl(shapely.union_all([box(-S_*.46, cy-.012, S_*.46, cy+.012), box(-.012, h+S_*.05, .012, h+S_*.95)]), K, .008); pl(LineString([(0, h+S_*.06), (0, cy-.1), (.03, cy-.03), (.1, cy), (S_*.46, cy)]).buffer(.035, cap_style=2), K, .010)
+        elif kind == 'plita': pl(rr(-S_/2, h, S_/2, h+S_*.5, .03), W, .006, True)
+        back = {'perehod': rr(-S_/2, h, S_/2, h+S_, .04), 'pesh': rr(-S_*.64, h-S_*.14, S_*.64, h+S_*1.14, .04), 'plita': rr(-S_/2, h, S_/2, h+S_*.5, .03), 'plita13': rr(-S_/2, h, S_/2, h+S_, .03), 'bugorb': rr(-S_/2, h, S_/2, h+S_, .04), 'deti': rr(-S_*.64, h-S_*.14, S_*.64, h+S_*1.14, .04), 'glavn': Polygon([(0, cy-S_*.707), (S_*.707, cy), (0, cy+S_*.707), (-S_*.707, cy)]), 'ustupi': Polygon([(-S_*.6, cy+S_*.36), (0, cy-S_*.7), (S_*.6, cy+S_*.36)]), 'bugor': Polygon([(-S_*.6, cy-S_*.36), (S_*.6, cy-S_*.36), (0, cy+S_*.7)])}.get(kind, E_(0, cy, S_/2)); s.fr(x, y, az+90.).prism('trim', affinity.scale(back, -1, 1, origin=(0, 0)), -z+.012, -z+.016, '#8d9296')
+
+    def kovka(s, A, B, h=1.5, c='#1d6a42', g='#a8996f', romb=1, panels=1):
+        """Зелёная железная ограда дома 29: столбы, две трубы сверху с кольцами между ними, прутья и кремовые вложенные ромбы."""
+        A, B = np.array(A, float), np.array(B, float)
+        for k_ in range(panels):
+            a, b = A+(B-A)*k_/panels, A+(B-A)*(k_+1)/panels; l = float(np.hypot(*(b-a))); f = s.fr(*a, math.degrees(math.atan2(*(b-a)))); dz = float(s.H(*b)-s.H(*a)); y = lambda x, v: v+dz*x/l; T = lambda x0, v0, x1, v1, r, q=c, z=0.: f.tube('trim', [(x0, y(x0, v0), z), (x1, y(x1, v1), z)], r, q, 4)
+            f.box('trim', -.045, .045, -.3, h+.12, -.045, .045, c, back=True); k_ == panels-1 and s.fr(*b, math.degrees(math.atan2(*(b-a)))).box('trim', -.045, .045, -.3, h+.12, -.045, .045, c, back=True)
+            T(.1, h, l-.1, h, .02); T(.1, h-.22, l-.1, h-.22, .016); T(.1, .15, l-.1, .15, .018); T(.1, .15, .1, h, .018); T(l-.1, .15, l-.1, h, .018); n = max(3, int((l-.3)/.145)); [T(.1+(l-.2)*i/n, .15, .1+(l-.2)*i/n, h-.22, .007) for i in range(1, n)]
+            m_ = max(2, int((l-.3)/.24)); [f.tube('trim', [(.15+(l-.3)*(i+.5)/m_+.095*math.cos(q), y(.15+(l-.3)*(i+.5)/m_, h-.11+.095*math.sin(q)), 0) for q in np.linspace(0, 2*math.pi, 11)], .007, c, 3) for i in range(m_)]
+            cx, cy, hw, hh_ = l/2, .68, l*.42 if romb == 1 else min(.34, l*.4), .46
+            for q in (1., .52): [T(cx+sx*hw*q, cy, cx, cy+sy*hh_*q, .017, g, .03) for sx in (-1, 1) for sy in (-1, 1)]
+
+    def cvety(s, P, n, c='#dcdcd4', h=(.12, .3), sz=.022, seed=31):
+        """Мелкие цветы в траве: n головок внутри многоугольника P, высота от h[0] до h[1]."""
+        r = np.random.default_rng(seed); G = Polygon(P); x0, y0, x1, y1 = G.bounds; cc = np.array(hexc(c)); V, N, I, C = [], [], [], []; o = np.array(P[0], float); f = s.fr(*o, 90.); z0 = float(s.H(*o))
+        while len(V) < n*4:
+            x, y = r.uniform(x0, x1), r.uniform(y0, y1)
+            if not shapely.contains_xy(G, x, y): continue
+            u, v, e = x-o[0], float(s.H(x, y))-z0+r.uniform(*h), -(y-o[1]); q = sz*r.uniform(.7, 1.3); t_ = r.uniform(-.35, .35, 2); k = len(V); V += [(u-q, v-q*t_[0], e-q), (u-q, v-q*t_[1], e+q), (u+q, v+q*t_[0], e+q), (u+q, v+q*t_[1], e-q)]; N += [(0, 1, 0)]*4; C += [cc*r.uniform(.85, 1.1)]*4; I += [(k, k+1, k+2), (k, k+2, k+3), (k, k+2, k+1), (k, k+3, k+2)]
+        f.raw('trim', V, N, I, np.array(C), dirt=0.)
+
+    def urna(s, x, y, c='#1f7a45'):
+        """Круглая зелёная урна на кронштейне."""
+        f = s.fr(x, y); f.lathe('metal', [(.02, .22), (.22, .22), (.27, .30), (.28, .62), (.25, .74), (.22, .74), (.22, .30)], 0, 0, c, 16)
 
 
     # --- целиком
@@ -216,4 +381,105 @@ def p5(y):
     y.fr(*(A+t*3+n*1.4), math.degrees(math.atan2(t[0], t[1]))).box('boards', -3.3, 3.3, 2.74, 2.79, -1.8, 1.8, W, back=True); y.bar([(*(A+n*.0), .4), (*(A+t*1.4), 2.4)], .05, W)
 
 
-PL = {'p0': (p0, (-1000., 1080.)), 'p1': (p1, (-1024., 1106.)), 'p2': (p2, (-1050., 1114.)), 'p3': (p3, (-1068., 1142.)), 'p4': (p4, (-1090., 1158.)), 'p5': (p5, (-1126., 1180.))}
+def p7(y):
+    """Красная 17, 19, 21, 22, 18 и 23, 46.285980,60.769570 и 46.286424,60.769367 (2025-08): железные гаражи вдоль проезда к 18, забор 22 волной с воротами, стриженая изгородь, баки в загородке, шкаф связи у столба, красный ящик, гараж с конторой в конце проезда у 17."""
+    F0, F1 = (-908.29, 978.28), (-935.79, 1002.94); y.volna(F0, F1, (14.15, 16.95, 19.75, 22.86, 25.91, 29.18, 30.45, 34.34, 37.17)); y.volna((-935.98, 1003.1), (-938.99, 1000.1), (.08, 2.1, 4.2)); d = np.array((-.7443, .6678))
+    for u, h_ in ((35.7, 1.5), (36.62, 1.42), (36.95, 1.44)): p = np.array(F0)+d*u; f = y.fr(*p, 312.15); f.box('sign', -.09, .09, h_-.24, h_, .005, .016, '#d9c22a')
+    y.hedge(((-926.5, 1002.7), (-921.0, 996.9), (-914.9, 989.3)), 1.9, 1.28)
+    f = y.fr(-942.6, 995.0, 312.15); f.box('brickp', 0, 1.6, -.3, 1.95, -1.2, 1.2, '#b3ada0', back=True); f.box('boards', -.02, 1.62, 1.95, 2.35, -1.22, 1.22, '#b08a4a', back=True); f.quad('metal', (-.25, 2.36, 1.5), (1.85, 2.36, 1.5), (1.85, 2.62, -1.5), (-.25, 2.62, -1.5), '#6d4a3a'); f.quad('metal', (1.85, 2.34, 1.5), (-.25, 2.34, 1.5), (-.25, 2.6, -1.5), (1.85, 2.6, -1.5), '#6d4a3a')
+    # гаражи: бурый у 22, рыжий у проезда, ряд вдоль проезда к 18 и ряд напротив
+    y.garazh((-939.25, 998.82), (-942.02, 1001.3), 5.3, 2.2, .72, '#70483e', '#7b5b4c', '#6b4238', win=(2, 3.75, 4.35, .95, 1.75))
+    y.garazh((-950.35, 1006.1), (-948.0, 1009.25), 4.75, 2.26, .43, '#8f4a30', '#75594a', '#96502f'); y.slab(-948.0, 1006.9, 36.7, 3.6, 1.7, .05, '#a99f8c')
+    N = np.array((-963.3, 1022.75)); s_ = np.array((-.5636, -.826))
+    for a, w, dep, h, up, wl, rf, gt, fl in ((0, 2.65, 6.0, 2.35, .3, '#6d7476', '#7f8688', '#7a8284', True), (2.85, 2.9, 5.8, 2.3, .35, '#73817f', '#84898a', '#7f8d8b', False)): p = N+s_*a; y.garazh(p, p+s_*w, dep, h, up, wl, rf, gt, seed=int(50+a), flat=fl, rust='#7a5236')
+    y.garazh((-966.61, 1016.29), (-968.37, 1014.46), 5.3, 2.25, .3, '#6e3a2b', '#7b7066', '#74402f', seed=56); y.garazh((-968.45, 1014.1), (-970.13, 1012.36), 5.2, 2.25, .35, '#80513b', '#8a6b5a', '#875640', seed=59); [y.fr(a_, b_, 0).lathe('trim', [(0, .0), (.02, 0), (.02, .3), (.07, .34), (.07, .42), (0, .47)], 0, 0, '#e6e6df', 7) for a_, b_ in ((-970.3, 1011.9), (-969.9, 1011.4), (-969.5, 1011.0), (-969.1, 1010.5), (-968.3, 1009.6), (-967.4, 1008.8))]
+    M = np.array((-969.3, 1027.9)); s_ = np.array((-.60, -.80))
+    for a, w, dep, h, up, wl, rf, gt in ((0, 3.0, 5.6, 2.3, .4, '#4f3b34', '#6f5c50', '#8d9391'), (3.25, 2.7, 5.5, 2.35, .5, '#7d4632', '#7d675a', '#979d9b'), (6.9, 2.75, 5.5, 2.25, .4, '#7a4030', '#8d5f56', '#824633')): p = M+s_*a; y.garazh(p+s_*w, p, dep, h, up, wl, rf, gt, seed=int(70+a), rust='#6a4a34')
+    for A_, B_, dep, h, up, wl, rf, gt, fl in (((-977.3, 1017.07), (-975.4, 1019.39), 6.0, 2.35, .45, '#7a3a26', '#6b4b44', '#6d3322', False), ((-980.1, 1013.55), (-977.37, 1016.12), 6.1, 2.5, .25, '#858b88', '#a9aaa5', '#7d8482', True), ((-982.71, 1010.88), (-980.25, 1013.4), 6.0, 2.4, .25, '#7d4530', '#a5603c', '#77412c', True)): y.garazh(A_, B_, dep, h, up, wl, rf, gt, seed=int(-A_[0]), flat=fl)
+    # баки
+    az = 134.; y.bak(-949.35, 1023.75, az); y.bak(-948.2, 1022.6, az); f = y.fr(-948.77, 1023.17, az); [f.box('prof', -1.75, 1.75, .02, 1.25, zz, zz+.03, c, back=True) for zz, c in ((-.85, '#5f6664'),) if f.n[1] > 0] or f.box('prof', -1.75, 1.75, .02, 1.25, .85, .88, '#5f6664', back=True); [f.box('prof', x-.015, x+.015, .02, 1.25, -.85, .85, '#1f4436', back=True) for x in (-1.75, 1.75)]; [f.box('metal', x-.03, x+.03, -.2, 1.3, zz-.03, zz+.03, '#2b2f2e', back=True) for x in (-1.75, 1.75) for zz in (-.85, .85)]
+    # шкаф связи, красный ящик на стойке, столбик у изгороди
+    f = y.fr(-933.35, 1007.22, 277); f.box('trim', -.42, .42, -.3, .62, -.2, .2, '#8f979b', back=True); f.box('concrete', -.38, .38, .62, .7, -.17, .17, '#8b8c88', back=True); f.box('trim', -.4, .4, .7, 1.52, -.18, .18, '#969da1', back=True); f.box('trim', -.42, .42, 1.52, 1.62, -.2, .2, '#a3a9ac', back=True); f.quad('trim', (-.42, 1.62, .2), (.42, 1.62, .2), (.42, 1.7, 0), (-.42, 1.7, 0), '#aeb4b6'); f.quad('trim', (.42, 1.62, -.2), (-.42, 1.62, -.2), (-.42, 1.7, 0), (.42, 1.7, 0), '#aeb4b6')
+    f = y.fr(-932.86, 1006.68, 35); f.lathe('metal', [(.05, -.1), (.05, .82)], 0, 0, '#7a2a1c', 8); f.box('metal', -.17, .17, .8, .98, -.12, .12, '#7d2b1d', back=True); [f.quad('metal', (-.2, .97, sg*.15), (.2, .97, sg*.15), (.2, 1.1, 0), (-.2, 1.1, 0), '#8a3324') if sg > 0 else f.quad('metal', (.2, .97, -.15), (-.2, .97, -.15), (-.2, 1.1, 0), (.2, 1.1, 0), '#8a3324') for sg in (1, -1)]
+    y.post(-923.9, 1000.4, .62, .05, 'metal', '#6d4a3a')
+    # гараж с конторой в конце проезда: кремовая штукатурка, рыжий верх, стеклянная дверь и бурые ворота
+    A, B = np.array((-922.66, 1063.94)), np.array((-918.64, 1060.47)); w = float(np.hypot(*(B-A))); g = y.fr(*A, math.degrees(math.atan2(*(B-A)))); Zb = g.base; t, n = g.t, g.n; D_ = 11.0; Q = lambda u, d_, h: np.array([*(A+t*u+n*d_), Zb+h]); CR, OR, BN = '#a89c84', '#8f5a34', '#3b2a24'
+    g.wall('plaster', box(0, -.4, w, 3.15), CR, [box(.85, .05, 1.8, 2.75), box(2.0, .05, 4.7, 2.75)], step=.8); g.box('metal', .85, 1.8, .05, 2.75, -.12, -.06, BN); g.face('glassl', box(.97, .25, 1.68, 2.6), -.055, '#4d5a5f'); g.box('metal', .85, 1.8, 1.25, 1.33, -.06, -.04, BN); g.box('metal', 2.0, 4.7, .05, 2.75, -.12, -.06, BN); [g.box('metal', 2.0, 4.7, q, q+.02, -.06, -.05, '#2a1d19') for q in (.6, 1.15, 1.7, 2.25)]; g.wall('boards', box(0, 3.15, w, 4.2), OR, [], step=.8); g.box('trim', 0, w, 3.05, 3.17, 0, .04, '#8d7f68', step=2)
+    for a, b, l_ in ((B, B-n*D_, D_), (B-n*D_, A-n*D_, w), (A-n*D_, A, D_)): h_ = Frame(y.k, a, (b-a)/l_, Zb); h_.wall('plaster', box(0, -.4, l_, 4.2 if l_ == D_ else 3.6), CR, [], step=1.2)
+    from houses4 import both; both(y.k, [Q(-.3, .35, 4.35), Q(w+.3, .35, 4.35), Q(w+.3, -D_-.3, 3.7), Q(-.3, -D_-.3, 3.7)], '#c5c9c9', 'prof', '#8a8478'); y.slab(*(A+t*w/2+n*2.1), math.degrees(math.atan2(*t)), w, 4.1, .05, '#b3a892')
+
+
+def p9(y):
+    """Красная 23, 24, 25 и 27, 46.286814,60.769189 и 46.287240,60.768980 (2025-08): штабель горбыля у дома 25, бетонная плита, ворота 27 с ромбами на красных столбах, низкий железный гараж, гнилой сарай за забором, беседка и столбики вдоль дорожки у 24, куча песка и люки."""
+    y.gorbyl(-887.6, 979.6, 131, 6.6, 4.0, 2.2, 680); y.gorbyl(-887.0, 976.3, 128, 5.6, 2.2, .5, 110, 62); y.slab(-893.7, 987.5, 131, 3.0, 1.75, .2, '#7f7b70')
+    P0, P1 = (-871.7, 970.2), (-868.38, 967.27); d = np.array((.7497, -.6617)); az = 131.4; y.romb(P0, P1, ((.1, 1.6), (1.62, 3.1)), 1.5); y.romb((-869.25, 968.04), P1, ((.12, .98),), 1.48, '#827f76', 72, .2)
+    for a in (0, 3.22, 4.3): q = np.array(P0)+d*a; f = y.fr(*q, az); f.box('metal', -.085, .085, -.2, 1.6, -.1, .07, '#70412f', back=True); [f.quad('metal', *p_, '#7d4a38') for p_ in (((-.11, 1.6, .1), (.11, 1.6, .1), (0, 1.72, -.015), (0, 1.72, -.015)), ((.11, 1.6, .1), (.11, 1.6, -.13), (0, 1.72, -.015), (0, 1.72, -.015)), ((.11, 1.6, -.13), (-.11, 1.6, -.13), (0, 1.72, -.015), (0, 1.72, -.015)), ((-.11, 1.6, -.13), (-.11, 1.6, .1), (0, 1.72, -.015), (0, 1.72, -.015)))]
+    q = np.array(P0)+d*4.4; y.romb(q, q+d*.6, (), 1.5); f = y.fr(*q, az); [f.box('boardsv', .13*i, .13*i+.12, .05, 1.52, -.03, 0, '#77766f', back=True) for i in range(4)]
+    y.arkgar((-874.0, 972.25), (-872.32, 970.77), 2.9)
+    # гнилой сарай за красным забором: провалившаяся драночная кровля, за ним второй пониже
+    f = y.fr(-876.35, 974.4, 129.5); w, D_ = 3.6, 4.9; [f.box('boardsv', a, b, -.2, 1.5, c, d_, '#5a5148', back=True) for a, b, c, d_ in ((0, w, -.3, -.25), (0, .05, -D_, -.3), (w-.05, w, -D_, -.3), (0, w, -D_, -D_+.05))]; r = np.random.default_rng(91); zc = lambda x, d_: 1.72+.42*min(1, -d_/2.6)*(1-.25*(x/w))-.28*math.exp(-((x-2.6)**2+(d_+1.6)**2)/1.1)-(.42*max(0, (-d_-2.6)/2.6))
+    for j in range(13):
+        d0, d1 = .35-j*.43, .35-(j+1)*.43-.12
+        x = -.35
+        while x < w+.3: b_ = min(x+r.uniform(.10, .24), w+.35); c = ('#4f4942', '#5c554d', '#433e38', '#665d53')[int(r.integers(4))]; z0, z1 = zc(x, d0)+r.uniform(-.03, .03), zc(x, d1)+.03+r.uniform(-.02, .05); f.quad('boards', (x, z0, d0), (b_-.012, z0, d0), (b_-.012, z1, d1), (x, z1, d1), c); f.quad('boards', (b_-.012, z0-.015, d0), (x, z0-.015, d0), (x, z1-.015, d1), (b_-.012, z1-.015, d1), '#3f3a34'); x = b_
+    [f.tube('boards', [(a, zc(a, b)+.08, b), (a+c, zc(a+c, b+e)+.16, b+e)], .035, '#8b8073', 4) for a, b, c, e in ((.3, -.2, 1.9, -1.3), (1.4, -.5, 1.6, -1.9), (.8, -1.8, 2.3, .5), (2.1, -2.2, .9, 1.5), (.2, -3.0, 2.6, -.4))]
+    f = y.fr(-871.9, 977.0, 129.5); f.box('boardsv', -1.4, 1.4, -.2, 1.75, -2.4, .3, '#5f564c', back=True); f.quad('slate', (-1.65, 1.8, .6), (1.65, 1.8, .6), (1.65, 2.05, -2.7), (-1.65, 2.05, -2.7), '#77736c'); f.quad('boards', (1.65, 1.78, .6), (-1.65, 1.78, .6), (-1.65, 2.03, -2.7), (1.65, 2.03, -2.7), '#3f3a34'); [f.box('dark', a, a+.35, 1.1, 1.35, .3, .31, '#1f1c19') for a in (-.9, .5)]
+    # беседка в огороде 24: четырёхскатная красная крыша на охристых стенках с решёткой
+    f = y.fr(-909.4, 947.7, 131.); a, h, q = 1.95, 1.68, 2.35; [f.box('boards', x_-.05, x_+.05, -.2, h, z_-.05, z_+.05, '#a8925a', back=True) for x_ in (-a, a) for z_ in (-a, a)]; A_ = [(-q, h, q), (q, h, q), (q, h, -q), (-q, h, -q)]; [f.quad('metal', A_[i], A_[(i+1) % 4], (0, h+1.6, 0), (0, h+1.6, 0), ('#a04a3a', '#8f4032', '#8a3d30', '#99463a')[i]) for i in range(4)]; f.quad('boards', *A_[::-1], '#8a7a50')
+    for g in (y.fr(-909.4, 947.7, 131.), y.fr(-909.4, 947.7, 41.), y.fr(-909.4, 947.7, 221.)): [g.box('boards', u0, u1, -.1, 1.65, a-.03, a, '#b09a5c', back=True) for u0, u1 in ((-a, -.6), (.6, a))]; g.box('boards', -.6, .6, 1.5, 1.65, a-.03, a, '#b09a5c', back=True); g.box('boards', -.5, .5, -.1, .75, a-.03, a, '#b09a5c', back=True); [g.tube('boards', [(-.5+.2*i, .75, a-.015), (min(.5, -.5+.2*i+1.1), .75+min(1.1, 1-.2*i), a-.015)], .014, '#c9b67a', 3) for i in range(5)]; [g.tube('boards', [(.5-.2*i, .75, a-.015), (max(-.5, .5-.2*i-1.1), .75+min(1.1, 1-.2*i), a-.015)], .014, '#c9b67a', 3) for i in range(5)]
+    # столбики у дорожки, люки, куча песка
+    for a, b, h_, l_ in ((-888.75, 968.2, .5, .03),): f = y.fr(a, b, 40); f.tube('concrete', [(0, -.2, 0), (l_, h_*.45, 0)], .045, '#4a4a48', 7); f.tube('concrete', [(l_, h_*.45, 0), (l_*2.2, h_, 0)], .046, '#d9d9d2', 7)
+    for a, b in ((-911.1, 984.9), (-930.2, 1001.9)): y.fr(a, b).lathe('concrete', [(.02, .075), (.36, .075), (.42, .03), (.42, -.05)], 0, 0, '#5f5c55', 16)
+    # рубленый сарай в огороде 24: сруб, правая часть серая с дверным проёмом, бурая железная крыша с оцинкованным коньком, дощатый щипец, сзади низкий белый навес
+    f = y.fr(-922.55, 962.35, 129.6, .0); L_, D_, E_, R_ = 4.1, 4.0, 1.5, 3.2; lg, gl = '#4a4038', '#7f7a6c'; f.box('logs', 0, 2.1, -.5, E_, -.16, 0, lg, back=True); f.box('logs', 2.1, L_, -.5, E_, -.16, 0, gl, back=True); f.box('dark', 2.72, 3.5, -.4, 1.22, 0, .01, '#15161b'); [f.box('boards', a, b, c, d, 0, .03, '#6d695d') for a, b, c, d in ((2.62, 2.72, -.4, 1.32), (3.5, 3.6, -.4, 1.32), (2.62, 3.6, 1.22, 1.32))]
+    f.box('logs', 0, L_, -.5, E_, -D_, -D_+.16, lg, back=True); [f.box('logs', a, b, -.5, E_, -D_, 0, lg, back=True) for a, b in ((0, .16), (L_-.16, L_))]
+    for x_, sg in ((0., -1), (L_, 1)): A_ = [(x_, E_, 0), (x_, E_, -D_), (x_, R_-.1, -D_/2), (x_, R_-.1, -D_/2)]; f.quad('boards', *(A_ if sg > 0 else A_[::-1]), '#5b5347'); f.quad('boards', *(A_[::-1] if sg > 0 else A_), '#3c362e')
+    for zA, zB in ((.35, -D_/2), (-D_-.35, -D_/2)):
+        h0 = E_-.05; q = [(-.35, h0, zA), (L_+.35, h0, zA), (L_+.35, R_, zB), (-.35, R_, zB)]; q = q if zA > zB else q[::-1]; f.quad('trim', *q, '#6e4636' if zA > zB else '#64402f'); f.quad('boards', *[(a, b-.05, c) for a, b, c in q[::-1]], '#4a4136')
+    r = np.random.default_rng(24)
+    for i in range(16): a, v = r.uniform(-.3, L_-.3), r.uniform(.03, .8); w_, k_ = r.uniform(.3, .75), .17; P_ = lambda u, s_: (u, E_-.05+(R_-E_+.05)*s_+.012, .35+(-D_/2-.35)*s_); f.quad('trim', P_(a, v), P_(a+w_, v), P_(a+w_, min(1, v+k_)), P_(a, min(1, v+k_)), ('#7d4b37', '#5a3a30', '#744a3c', '#4c3a33')[int(r.integers(4))])
+    f.box('trim', -.35, L_+.35, R_-.04, R_+.05, -D_/2-.1, -D_/2+.1, '#a9a7a0', back=True); g = y.fr(*(np.array((-922.55, 962.35))+np.array((.7705, -.6374))*L_), 129.6+90); g.box('boards', -.3, D_+.3, E_-.12, E_+.06, .0, .32, '#8b8474'); g.box('glassl', 1.35, 2.25, .2, 1.05, 0, .02, '#6f7a7c'); [g.box('trim', a, b, c, d, 0, .05, '#7a4527') for a, b, c, d in ((1.2, 1.35, .1, 1.1), (2.25, 2.4, .1, 1.1), (1.1, 2.5, 1.05, 1.25))]
+    f.quad('trim', (L_+.3, E_-.1, -D_-.2), (-.3, E_-.1, -D_-.2), (-.3, .95, -D_-1.7), (L_+.3, .95, -D_-1.7), '#b9bcba'); [f.tube('boards', [(a, -.4, .1+c), (a+d, 1.3, .12)], .022, '#a08c6c', 4) for a, c, d in ((L_+.5, .5, .2), (L_+.9, .6, -.3))]
+    # ромашки у ворот 25, бархатцы и зонтичные в огороде 24
+    y.cvety(((-886.8, 980.0), (-882.8, 977.0), (-881.1, 975.4), (-883.7, 973.5), (-887.0, 976.0)), 1100, sz=.013); y.cvety(((-885.0, 974.5), (-880.2, 970.2), (-881.2, 969.4), (-885.8, 973.6)), 90, sz=.013); y.cvety(((-912.2, 956.2), (-909.2, 953.4), (-908.2, 954.5), (-911.3, 957.4)), 260, '#c47a1c', (.25, .5), .035, 32); y.cvety(((-917.6, 959.9), (-915.2, 957.8), (-914.5, 958.7), (-916.9, 960.9)), 160, '#c9841e', (.25, .5), .035, 33)
+    y.cvety(((-917.6, 986.6), (-906.5, 976.4), (-897.9, 969.3), (-888.9, 960.9), (-888.5, 961.3), (-897.5, 969.7), (-906.1, 976.9), (-917.2, 987.0)), 200, '#b9a53a', (.06, .2), .013, 34)
+    y.heap(-915.9, 989.0, 1.35, 1.0, .62, 45, 'sandp', '#a68b66', 92)
+    y.hedge(((-875.2, 954.9), (-871.7, 951.6), (-870.4, 949.4)), 1.6, 1.12, 93)
+
+
+def p12(y):
+    """Перекрёсток Красной и Неводчикова, 46.287700,60.768800 (2025-08) и спутник: пешеходные ограды, отбойник, зелёная ограда 29 с ромбами, сараи за ней, знаки, переходы, осевые, два старых деревянных столба."""
+    y.rail(((-857.6, 935.24), (-855.48, 935.01), (-853.5, 934.3), (-851.78, 932.78), (-850.05, 931.3), (-848.2, 929.55))); y.rail(((-841.13, 955.58), (-842.43, 953.49), (-843.29, 951.11), (-844.12, 948.75))); y.rail(((-844.0, 948.6), (-843.5, 946.45), (-842.7, 944.2), (-841.6, 942.1), (-840.2, 940.0), (-838.5, 937.95), (-836.8, 936.0), (-834.95, 933.6))); y.rail(((-829.72, 928.97), (-828.42, 927.49), (-826.95, 926.0), (-825.37, 924.52), (-823.9, 923.0), (-822.6, 921.7))); y.rail(((-819.36, 918.83), (-817.2, 916.7), (-815.0, 914.5), (-812.8, 912.3), (-810.6, 910.1), (-808.5, 907.9), (-806.35, 905.79)))
+    y.rail(((-840.0, 922.57), (-838.43, 921.15), (-836.8, 919.6), (-835.2, 918.1), (-833.5, 916.5), (-831.9, 915.1), (-830.5, 913.9))); y.otboy(((-840.4, 956.3), (-838.2, 958.9), (-834.2, 963.5), (-828.5, 969.6), (-822.0, 976.2), (-814.0, 984.4)))
+    K_ = ((-840.1, 948.45), (-839.1, 945.25), (-837.7, 942.5), (-836.0, 940.0), (-834.1, 937.65), (-832.3, 935.4)); [y.kovka(a, b, 1.5) for a, b in zip(K_, K_[1:])]; y.kovka(K_[-1], (-831.25, 934.1), 1.42, romb=2); y.kovka((-831.2, 934.05), (-830.15, 932.75), 1.42, romb=2); y.kovka((-830.15, 932.75), (-827.7, 930.2), 1.5); [y.fr(*q, 130.).box('metal', -.08, .08, -.3, 1.72, -.08, .08, '#2f8a55', back=True) for q in (K_[-1], (-830.15, 932.75))]
+    [y.fr(*a, math.degrees(math.atan2(b[0]-a[0], b[1]-a[1]))).box('concrete', 0, math.hypot(b[0]-a[0], b[1]-a[1]), -.2, .13, -.09, .09, '#8f8b81', back=True) for a, b in (((-840.3, 937.3), (-838.1, 935.3)), ((-837.9, 935.1), (-835.5, 933.2)))]                                    # бортовой камень
+    y.urna(-840.3, 956.9)
+    # переходы, шашки неровности, треугольники, осевые
+    W_ = '#bdbcb4'; y.zebra(((-867.12, 943.09), (-870.05, 940.13), (-864.89, 935.27), (-861.38, 937.43)), 9); s2 = np.array((-1.2, 1.5)); y.zebra([np.array(q)+s2 for q in ((-828.62, 913.61), (-825.77, 910.87), (-820.94, 915.92), (-823.80, 918.62))], 8)                # в 2025 году краска на полтора метра ближе к перекрёстку, чем на спутнике 2026
+    for Q_ in (((-829.83, 914.89), (-829.21, 914.24), (-824.82, 918.99), (-825.44, 919.65)), ((-824.89, 910.43), (-824.24, 909.78), (-818.50, 915.62), (-819.12, 916.28))):
+        a, b, c, d = (np.array(q)+s2 for q in Q_); n = 15
+        for i in range(n): k = .5*(i % 2); y.mark([a+(d-a)*i/n+(b-a)*k, a+(d-a)*i/n+(b-a)*(k+.5), a+(d-a)*(i+1)/n+(b-a)*(k+.5), a+(d-a)*(i+1)/n+(b-a)*k], c=W_, nseg=1)
+    for T_ in (((-832.02, 918.92), (-831.00, 919.72), (-829.39, 916.87)), ((-818.93, 913.43), (-816.05, 911.79), (-817.03, 910.58))):
+        T_ = [np.array(q)+s2 for q in T_]; m = sum(T_)/3
+        for i in range(3): a, b = T_[i], T_[(i+1) % 3]; y.mark([a, b, b+(m-b)*.2, a+(m-a)*.2], c=W_, nseg=2)
+        for i in range(3): q = m+np.array(((-.32, .1), (.05, -.08), (.3, .05))[i]); y.mark([q+(-.06, -.28), q+(-.06, .28), q+(.06, .28), q+(.06, -.28)], c=W_, nseg=1)
+    for L_ in (((-867.45, 937.72), (-873.92, 930.85), (-880.69, 923.88)), ((-846.3, 935.7), (-840.0, 929.9), (-834.76, 924.95), (-829.0, 919.45)), ((-822.5, 913.6), (-805.70, 898.00), (-800.54, 893.32)), ((-848.08, 957.30), (-839.74, 965.93), (-829.5, 976.6), (-820.0, 986.4))):
+        for a, b in zip(L_, L_[1:]): a, b = np.array(a), np.array(b); d = (b-a)/np.hypot(*(b-a)); q = np.array((d[1], -d[0]))*.06; y.mark([a-q, b-q, b+q, a+q], c=W_, nseg=max(2, int(np.hypot(*(b-a))/1.5)))
+    # знаки: азимут, куда смотрит лицо
+    y.znak(-864.58, 931.75, 40, 'pesh', 2.77, .72); y.znak(-867.0, 927.3, 222, 'pesh', 2.9, .72); y.znak(-867.0, 927.3, 222, 'plita', 1.95, .7, post=False); y.znak(-867.05, 946.91, 128, 'pesh', 2.63, .72)
+    y.znak(-850.8, 930.2, 306, 'lim20', 2.13, .8); y.znak(-850.8, 930.2, 306, 'bugor', 3.0, .78, post=False); y.znak(-837.4, 936.3, 170, 'glavn', 3.25, .68); y.znak(-837.4, 936.3, 170, 'plita13', 2.5, .66, post=False)
+    y.znak(-868.3, 948.5, 306, 'ustupi', 3.45, .8, post=False, dz=.13); y.znak(-868.3, 948.5, 306, 'plita', 2.85, .62, post=False, dz=.13); y.znak(-868.3, 948.5, 306, 'plita', 2.5, .62, post=False, dz=.13)
+    y.znak(-836.25, 918.3, 306, 'nostop', 2.74, .76, post=False, dz=.14); y.znak(-836.25, 918.3, 306, 'truck', 3.55, .76, post=False, dz=.14); y.znak(-834.7, 917.75, 306, 'bugorb', 2.55, .72); y.znak(-831.3, 914.75, 306, 'pesh', 2.35, .7); y.znak(-831.3, 914.75, 306, 'deti', 3.35, .7, post=False); y.znak(-819.9, 919.3, 306, 'pesh', 2.5, .7)
+    # старые деревянные столбы на железобетонных пасынках
+    for x, z_, az, lx, h_ in ((-840.65, 949.2, 38, .048, 9.2), (-864.5, 930.25, 320, .16, 8.6)):
+        f = y.fr(x, z_, az); f.tube('trim', [(0, .2, 0), (-lx*h_*.5, h_*.5, 0), (-lx*h_, h_, 0)], .125, '#5f564b', 9); f.box('concrete', .09, .27, -.3, 1.4, -.1, .1, '#a19d92', back=True); [f.tube('metal', [(-.16-lx*v, v, -.14), (.3-lx*v, v, -.14), (.3-lx*v, v, .14), (-.16-lx*v, v, .14), (-.16-lx*v, v, -.14)], .012, '#4b4038', 4) for v in (.55, 1.15)]
+    # замшелые сараи за забором 29
+    def sar(x, z_, az, w, d, h0, h1, rc, wc):
+        f = y.fr(x, z_, az); r = np.random.default_rng(int(abs(x)*7)); [f.box('boardsv', a, b, -.3, h_, c_, e, wc, back=True) for a, b, c_, e, h_ in ((0, w, -.04, 0, h0), (0, w, -d, -d+.04, h1))]
+        for x0 in (0, w): f.quad('boardsv', *(((x0, -.3, -d), (x0, -.3, 0), (x0, h0, 0), (x0, h1, -d)) if x0 == 0 else ((x0, -.3, 0), (x0, -.3, -d), (x0, h1, -d), (x0, h0, 0))), wc); 
+        n = int((w+.7)/.3)
+        for i in range(n): a, b = -.35+(w+.7)*i/n, -.35+(w+.7)*(i+1)/n-.01; j = r.uniform(-.02, .02); cc = tuple(np.array(hexc(rc))*r.uniform(.75, 1.2)); q = [(a, h0-.1+j, .45), (b, h0-.1+j, .45), (b, h1+.06+j, -d-.3), (a, h1+.06+j, -d-.3)]; f.quad('boards', *q, cc); f.quad('boards', *[(u, v-.05, e) for u, v, e in q[::-1]], '#3a342d')
+    sar(-837.5, 952.0, 187, 6.8, 3.6, 2.05, 2.5, '#40392c', '#352f29'); sar(-832.1, 957.6, 236, 5.6, 4.2, 2.2, 3.1, '#3b3529', '#302a25')
+
+
+PL = {'p0': (p0, (-1000., 1080.)), 'p1': (p1, (-1024., 1106.)), 'p2': (p2, (-1050., 1114.)), 'p3': (p3, (-1068., 1142.)), 'p4': (p4, (-1090., 1158.)), 'p5': (p5, (-1126., 1180.)), 'p7': (p7, (-945., 1012.)), 'p9': (p9, (-888., 975.)), 'p12': (p12, (-848., 936.))}

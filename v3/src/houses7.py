@@ -2,6 +2,7 @@
 Помощники те же, мелочи дворов в props.py."""
 from kit import *
 from houses4 import wall_frame, both, ridge
+from houses3 import slope
 from houses5 import tin, owin, weather, chim, dish
 from houses6 import pvc, under, vault, laps, case, pipech, aerial, polys
 from shapely.geometry import Point
@@ -166,7 +167,90 @@ def b1bk(k):
     for z in (-.75, -1.95): f.tube('metal', [(4.15, .95, z), (5.6, 2.05, z), (8.6, 2.05, z)], .025, R_, 5); [f.tube('metal', [(u, y, z), (u, y+.92, z)], .012, R_, 4) for u, y in [(4.2+.2*i, .02+.15*i) for i in range(8)]+[(5.7+.2*i, 1.13) for i in range(15)]]
 
 
-ZB = dict(b1k=60.2, b2k=60.15, b4k=60.1, b1ak=60.2, b1bk=60.3)                                                             # высота земли у стены, над морем
-b1k.abs = b2k.abs = b4k.abs = b1ak.abs = b1bk.abs = True
-NEG = dict(b1k=95935876, b2k=95071886, b4k=95071952, b1ak=95935846, b1bk=95935834); NAMES = {}
-ALL = [b1k, b2k, b4k, b1ak, b1bk]
+def b18k(k):
+    """Красная 18: трёхэтажный дом из серого силикатного кирпича, г-образные торцы, остеклённые лоджии с поясками красного кирпича, вальмовая крыша из профлиста со слуховым окном и ограждением, водосток на углу, номер краской.
+    Решено по 46.286424,60.769367 на 215 и 305 (2025-08) и спутнику z=21: торец к улице и угол до пикселя (окна сошлись с двух сторон кадра). Стены во двор и задний торец по виду сверху и по шагу окон."""
+    Z = ZB['b18k']; f, Q, S = wall_frame(k, (-961.88, 994.71), -48.5, Z); W, SI, LT, RB, WH, U = 'bricky', '#9c988e', '#aea999', '#7d3f2e', '#e4e6e4', '#7c8286'; L, D, E, PL, G0 = 13.35, 9.8, 9.02, .6, -.6; R = ((1.42, 2.8), (4.17, 5.6), (7.05, 8.42)); LG = ((1.5, 3.0), (4.36, 5.86), (7.26, 8.6)); GL = ('#3f4a50', '#46525a', '#39444a', '#525c5e')
+    def wins(g, xs, w=1.22):
+        q = []
+        for i, x in enumerate(xs):
+            for j, (y0, y1) in enumerate(R): br = (i*3+j*5) % 7 == 4; q.append(pvc(g, x, x+w, y0, y1, (.4 if (i+j) % 2 else .6,), GL[(i*2+j) % 4], .13, .06, '#6b4632' if br else WH, rev='#8d887b')); g.box('concrete', x-.12, x+w+.12, y1, y1+.12, -.02, .012, '#9a958a')
+        return q
+    def zub(g, x0, x1, y):                                                                                                     # поясок красного кирпича уступами
+        n = max(3, int((x1-x0)/.27)); [g.box(W, x0+(x1-x0)*i/n, x0+(x1-x0)*(i+1)/n, y+(.075 if i % 2 else 0), y+.078+(.075 if i % 2 else 0), 0, .03, RB) for i in range(n)]
+    def lodg(g, x0, x1, n=4):
+        q = []
+        for j, (y0, y1) in enumerate(LG): q.append(pvc(g, x0, x1, y0, y1, tuple((i+1)/n for i in range(n-1)), GL[(j+n) % 4], .1, .06, WH, rev='#8d887b')); zub(g, x0-.05, x1+.05, y0-.32); zub(g, x0-.05, x1+.05, y1+.2) if j < 2 else None
+        return q
+    def low(g, x0, x1): g.box('concrete', x0, x1, G0, PL, -.02, .05, '#7d8180', step=2); g.box('concrete', x0, x1, PL-.02, PL+.05, 0, .08, '#8d8f8c', step=2)
+    def wall(g, x0, x1, q, top=E, c=SI): g.wall(W, box(x0, PL, x1, top), c, q, step=.9); low(g, x0, x1)
+    # торец к улице: два окна на этаж, водосток на углу, ниша правее выступает лоджиями
+    wall(f, 0, 9.2, wins(f, (4.15, 7.12))); pipe(f, .1, .1, 9.1, '#a9b2b6', .07, .12); f.box('metal', 1.6, 1.68, .95, 1.03, 0, .05, '#6f7476')
+    d1 = 1.6; g = S(9.2, d1, 'f'); w = L-9.2+.45; wall(g, 0, w, lodg(g, .2, 3.95, 5), 8.75, LT); wall(S(9.2, 0, 'l'), 0, d1, [], 8.8, LT); wall(S(L+.45, d1, 'r'), 0, d1, [], 8.8, LT)
+    P = lambda u, d, h: Q(u, d, h); tin(k, [P(8.95, d1+.45, 8.78), P(L+.75, d1+.45, 8.78), P(L+.75, .3, 9.2), P(8.95, .3, 9.2)], '#a3adb2', U, .6); S(8.95, d1+.45, 'f').box('zinc', 0, L+.75-8.95, 8.62, 8.8, -.04, .02, '#b4bcc0', step=2)
+    both(k, [P(8.85, d1+1.9, .5), P(L+.9, d1+1.9, .5), P(L+.9, d1, 1.12), P(8.85, d1, 1.12)], '#8f9aa0', 'metal', U); S(8.95, d1+1.8, 'f').box('concrete', 0, L-8.1, G0, .46, -.15, 0, '#85878a', step=2)
+    # бок к югу от улицы: лоджия, окно, номер
+    lt = S(0, -D, 'l'); q = lodg(lt, D-6.75, D-3.1); q += wins(lt, (D-8.55,), 1.2); wall(lt, 0, D, q)
+    lt.box('sign', D-2.45, D-1.85, 2.72, 3.12, .02, .04, '#dfe5ea'); lt.text('sign', '18', D-2.15, 2.82, .2, .045, '#22324a', maxw=.4); lt.text('sign', '18', D-1.2, 1.55, .62, .006, '#5a2c22', maxw=.75)
+    # длинный корпус вдоль проезда и дальний торец
+    u0, u1, a1 = .35, 10.75, 34.9; m = S(u0, -a1, 'l'); X = lambda a: a1-a; BA = ((11.6, 16.4), (20.2, 25.0), (28.8, 33.6))
+    q = wins(m, [X(a)-.6 for a in (10.8, 18.3, 26.9)]); wall(m, 0, a1-D, q); 
+    for a, c in BA: h = S(u0-1.25, -c, 'l'); wall(h, 0, c-a, lodg(h, .35, c-a-.35, 5), 8.75, LT); wall(S(u0, -a, 'f').sub(-1.25), 0, 1.25, [], 8.75, LT); wall(S(u0, -c, 'b'), 0, 1.25, [], 8.75, LT)
+    n_ = S(u1, -D, 'r'); xs = np.arange(1.2, a1-D-1.5, 3.1); q = wins(n_, [x for i, x in enumerate(xs) if i % 4 != 2]); wall(n_, 0, a1-D, q)
+    for x in xs[2::4]: n_.box('concrete', x-.7, x+2., -.4, .18, 0, 1.6, '#8f8d86', back=True); n_.face('metal', box(x+.1, .2, x+1.2, 2.35), .02, '#4a3a34'); n_.box('concrete', x-.7, x+2., 2.6, 2.75, 0, 1.7, '#9a978e', back=True); [n_.box(W, x-.7+o, x-.45+o, .1, 2.6, .0, 1.5, SI, back=True) for o in (0, 2.45)]
+    r = S(L, 0, 'r'); wall(r, 0, D, wins(r, (1.6, 5.6))); wall(S(L, -D, 'b'), 0, L-u1, []); wall(S(u0, -D, 'b'), 0, u0, [])
+    e0, e1, v0, v1 = a1, 45.5, 1.2, 13.9; g = S(v0, -e1, 'l'); wall(g, 0, e1-e0, lodg(g, 4.0, 7.65)+wins(g, (1.4,))); g = S(v1, -e0, 'r'); wall(g, 0, e1-e0, wins(g, (1.6, 6.4))); g = S(v1, -e1, 'b'); wall(g, 0, v1-v0, wins(g, (2.2, 5.6, 9.2))); wall(S(u1, -e0, 'f'), 0, v1-u1, []); wall(S(v0, -e0, 'b'), 0, v0-u0, [])
+    # крыша: поперечные концы с вальмами, длинный корпус между ними
+    RF, RD, o, zr = '#8b959b', '#727c82', .45, 12.75; ps = lambda pts, c: both(k, pts, c, 'prof', U)
+    ap, am, ze, uk = P(6.6, -4.5, zr), P(6.6, -D-.2, zr), E+.1, 5.45; ps([P(-o, o, ze), P(L+o, o, ze), ap], RF); ps([P(-o, -D-.2, ze), P(-o, o, ze), ap, am], '#a4aeb3'); ps([P(L+o, o, ze), P(L+o, -D-.2, ze), am, ap], RD)
+    zk = 12.15; ps([P(-.1, -a1+.2, ze), P(-.1, -D+.4, ze), P(uk, -D+.4, zk), P(uk, -a1+.2, zk)], '#a4aeb3'); ps([P(u1+o, -D+.4, ze), P(u1+o, -a1+.2, ze), P(uk, -a1+.2, zk), P(uk, -D+.4, zk)], RD)
+    for a, c in BA: tin(k, [P(u0-1.65, -c-.3, 8.8), P(u0-1.65, -a+.3, 8.8), P(-.1, -a+.3, ze), P(-.1, -c-.3, ze)], '#a9b2b7', U, .6)
+    um = (v0+v1)/2; bp, bm = P(um, -e1+4.6, zr), P(um, -e0+.2, zr); ps([P(v1+o, -e1-o, ze), P(v0-o, -e1-o, ze), bp], RD); ps([P(v0-o, -e1-o, ze), P(v0-o, -e0+.2, ze), bm, bp], '#a4aeb3'); ps([P(v1+o, -e0+.2, ze), P(v1+o, -e1-o, ze), bp, bm], RD)
+    [ridge(k, p_, q_, '#9aa4a9', .07) for p_, q_ in ((P(-o, o, ze), ap), (P(L+o, o, ze), ap), (ap, am), (P(uk, -D+.4, zk), P(uk, -a1+.2, zk)), (bp, bm))]
+    for A_, B_ in ((P(-o, -D-.2, 0), P(-o, o, 0)), (P(-o, o, 0), P(L+o, o, 0)), (P(L+o, o, 0), P(L+o, -D-.2, 0)), (P(v0-o, -e1-o, 0), P(v0-o, -e0+.2, 0))):       # подзор и ограждение по краю
+        d = B_[:2]-A_[:2]; l_ = float(np.hypot(*d)); g = Frame(k, A_[:2], d/l_, Z); g.box('zinc', 0, l_, ze-.24, ze-.01, -.05, .0, '#b9c1c5', back=True, step=2); g.quad('zinc', (0, ze-.22, 0), (l_, ze-.22, 0), (l_, ze-.22, -o), (0, ze-.22, -o), '#9aa1a4'); ns = max(2, int(l_/2.4)); [g.tube('metal', [(l_*i/ns, ze+.1, -.55), (l_*i/ns, ze+.85, -.5)], .014, '#7d8488', 4) for i in range(ns+1)]; [g.tube('metal', [(.0, ze+z_, -.52), (l_, ze+z_, -.52)], .012, '#7d8488', 4) for z_ in (.45, .82)]
+    # слуховое окно
+    x0, x1, dd = 5.62, 7.2, -.75; g = S(x0, dd, 'f'); w = x1-x0; g.box('boards', 0, w, 10.0, 11.35, -.05, 0, '#8d8a80'); [g.box('trim', a, a+.6, 10.35, 11.15, 0, .03, '#d9dcda') for a in (.16, .84)]; [g.face('dark', box(a+.07, 10.42, a+.53, 11.08), .035, '#3a3d3c') for a in (.16, .84)]; [both(k, [P(x, dd, 9.95), P(x, -2.95, 11.4), P(x, dd, 11.4)], '#8d9599', 'prof', U) for x in (x0, x1)]; both(k, [P(x0-.2, dd+.25, 11.36), P(x1+.2, dd+.25, 11.36), P(x1+.2, -3.0, 11.6), P(x0-.2, -3.0, 11.6)], '#aab3b8', 'prof', U)
+    for u, a in ((3.8, 11.5), (5.0, 24.5), (6.4, 33.0)): f.box('brick', u-.35, u+.35, 11.2, 12.9, -a-.5, -a+.5, '#8d8577', back=True)
+    for u, a in ((2.6, 13.0), (7.4, 16.2)): f.tube('metal', [(u, 10.6, -a), (u, 13.4, -a)], .02, '#6a6f72', 4); [f.tube('metal', [(u-.4, z_, -a), (u+.4, z_, -a)], .01, '#6a6f72', 3) for z_ in (12.9, 13.3)]
+
+
+def b27k(k):
+    """Красная 27 на углу с Неводчикова (Неводчикова 35): длинный тёмный сруб из двух половин под общей бурой железной крышей с белёсой полосой по карнизу. На Красную пять окон: три белых пластиковых и два старых в охристых рамах, дощатый щипец с чердачным окном под резной доской, широкий тесовый отлив, две кирпичные трубы, лестница на скате, сзади дощатая пристройка.
+    Решено по 46.287500,60.768890 на 35, бок к 25 по 46.287240,60.768980 на 35 и 125 (2025-08) вместе со спутником z=21, остаток 0-7 px. Бок к Неводчикова закрыт кустами, взят по крыше и окнам видимой половины; зад виден только сверху."""
+    Z = ZB['b27k']; f, Q, S = wall_frame(k, (-866.56, 968.69), 133.65, Z); L, D, E, G0 = 9.8, 12.4, 3.12, -1.0; LG, LE, WH, GR, OC, U = '#463c34', '#3d342c', '#dcdedc', '#7d7668', '#857c6a', '#3b322b'
+    from houses5 import logends
+    def log(g, w, q, y1=E): g.wall('logs', box(0, -.35, w, y1), LG, q, step=.7); g.box('boards', 0, w, G0, -.35, -.05, .02, '#4d453b', step=2); logends(g, w, -.35, y1, LE)
+    def new(g, x0, x1, y0=.93, y1=2.24):                                       # пластик в широкой белой обкладке, сверху старая серая доска
+        q = box(x0+.1, y0+.08, x1-.1, y1-.1); h_ = q.buffer(-.075); g.edges('trim', q, -.09, 0, WH, inward=True); g.prism('trim', q.difference(h_), -.09, -.03, WH); g.face('glassl', h_, -.07, '#252b2c'); (x1-x0 > 1.05) and g.box('trim', (x0+x1)/2-.03, (x0+x1)/2+.03, y0+.1, y1-.1, -.07, -.03, WH); g.bevel('trim', box(x0, y0, x1, y1).difference(q), 0, .04, .012, WH); g.box('boards', x0-.03, x1+.03, y1, y1+.14, 0, .05, GR); g.box('trim', x0-.02, x1+.02, y0-.05, y0, 0, .07, WH); return q
+    def oldw(g, x0, x1, y0=.87, y1=2.4): return owin(g, (x0, x1, y0, y1), '#8f8a7c', OC, cw=.13, cols=2, top=.34, low=.16)
+    q = [new(f, .83, 1.82), new(f, 2.62, 3.58), new(f, 4.37, 5.36), oldw(f, 6.21, 7.2), oldw(f, 7.98, 8.96)]; log(f, L, q); f.box('logs', 5.62, 5.88, -.35, E, 0, .15, LE)
+    f.box('sign', .42, .74, 2.18, 2.5, .1, .13, '#8f8a3a'); f.text('sign', '27', .58, 2.24, .2, .132, '#e6e2c4', maxw=.27); f.prism('trim', ellipse(3.97, 1.85, .07, .07, 12), .13, .15, '#a8623c'); f.box('boards', 7.24, 7.94, 2.2, 2.4, .1, .13, '#a39d8c')
+    l, r, b = S(0, -D, 'l'), S(L, 0, 'r'), S(L, -D, 'b'); q = [new(l, D-a, D-c, 1.2, 2.5) for a, c in ((11.22, 10.39), (9.55, 8.83), (8.08, 7.33), (4.0, 2.86), (1.99, .97))]; log(l, D, q); l.box('logs', D-6.55, D-6.3, -.35, E, 0, .15, LE)
+    q = [oldw(r, a, a+1.0) for a in (1.0, 3.0, 7.4, 9.4)]; log(r, D, q); log(b, L, [])
+    # крыша: щипец к Красной, вальма сзади, белёсая полоса оцинковки по карнизу
+    o, of, ob, ze, zr, m0 = .7, .62, .45, 3.27, 6.66, L/2+.05; m = (zr-ze)/(m0+o); H = lambda u, d: Q(u, d, zr-m*abs(u-m0)); RF, RD = '#6b4338', '#8a5a4c'; dv = -D+3.4; A, B = H(m0, of), H(m0, dv); eL, eR = -o, L+o+.05
+    tin(k, [H(eL, of), A, B, Q(eL, -D-ob, ze)], RF, U, .62); tin(k, [H(eR, of), Q(eR, -D-ob, ze), B, A], RD, U, .62); tin(k, [Q(eR, -D-ob, ze), Q(eL, -D-ob, ze), B], '#7a4e42', U, .62); [ridge(k, a_, b_, '#9a938a', .05) for a_, b_ in ((A, B), (B, Q(eL, -D-ob, ze)), (B, Q(eR, -D-ob, ze)))]
+    up = lambda u, d, h=.03: H(u, d)+np.array((0, 0, h)); slope(k, [up(eL-.02, of+.01), up(eL+.55, of+.01), up(eL+.55, -D-ob+.4), up(eL-.02, -D-ob)], '#a9a9a4', 'metal'); slope(k, [up(eL+.5, of+.03), up(m0, of+.03), up(m0, of-.14), up(eL+.5, of-.14)], '#a3a39d', 'metal')
+    P = [(eL, ze), (m0, zr), (eR, H(eR, 0)[2]-Z)]
+    for z_, c in ((of-.04, '#5c5146'), (0, None)):
+        if c: S(0, z_, 'f').prism('boards', Polygon([*P, (P[2][0], P[2][1]-.17), (m0, zr-.2), (P[0][0], P[0][1]-.17)]), 0, .05, c)
+    gw = box(4.5, 4.1, 5.43, 4.82); top = lambda u: zr-m*abs(u-m0)-.06; f.wall('boards', Polygon([(0, E), (L, E), (L, top(L)), (m0, top(m0)), (0, top(0))]), '#5a4536', [gw], step=.6); window(f, 4.965, 4.1, .93, .72, 0, 2, (), frame='#8f8a80', depth=.07, sill=None, reveal='#8f8a80', wallmat='trim', dark=5); f.prism('trim', box(4.37, 3.98, 5.56, 5.3).difference(gw), 0, .04, '#8a8578')
+    f.prism('trim', shapely.union_all([box(4.46, 4.86, 5.47, 5.06), ellipse(4.965, 5.06, .3, .16, 16)]), .04, .06, '#8f8757'); [f.prism('dark', ellipse(4.965+.07*math.cos(a), 5.03+.07*math.sin(a), .018, .018, 6), .06, .065, '#2a241c') for a in np.arange(0, 6.28, .785)]
+    r0 = np.random.default_rng(27); x = eL+.12                                                                            # отлив из тёса
+    while x < eR-.15: w = r0.uniform(.16, .27); x1 = min(x+w, eR-.1); dz = r0.uniform(-.015, .02); both(k, [Q(x, of-.06, 3.05+dz), Q(x1-.02, of-.06, 3.05+dz), Q(min(max(x1-.02, 0), L), .0, 3.7), Q(min(max(x, 0), L), .0, 3.7)], ('#6b6153', '#75695a', '#5f564a', '#7d7161')[int(r0.integers(4))], 'boards', U); x += w
+    f.box('boards', eL+.1, eR-.1, 2.86, 3.03, of-.12, of-.04, '#7a7265', step=2); f.quad('boards', (0, E-.02, .02), (L, E-.02, .02), (eR-.1, 2.9, of-.12), (eL+.1, 2.9, of-.12), '#463d33')
+    for g, w in ((S(eR, of, 'r'), D+of+ob), (S(eL, -D-ob, 'l'), D+of+ob), (S(eR, -D-ob, 'b'), eR-eL)): g.box('boards', 0, w, ze-.17, ze-.02, -.05, 0, '#5c5146', step=2); g.box('boards', 0, w, ze-.2, ze-.15, -o, 0, U, step=2)
+    for d_, z1, c in ((-10.75, 7.15, '#76503f'), (-5.05, 6.85, '#735849')): u = m0-1.15; chim(k, Q, u, d_, .55, zr-m*1.15-.35, z1, c, skirt='#6a4438'); g = Frame(k, Q(u, d_, 0)[:2], f.t, Z); [g.tube('metal', [(x_, z1, z_), (x_, z1+.26, z_)], .012, '#3a3634', 4) for x_ in (-.24, .24) for z_ in (-.24, .24)]; [g.quad('metal', (-.38, z1+.26, sg*.3), (.38, z1+.26, sg*.3), (.38, z1+.4, 0), (-.38, z1+.4, 0), '#4a4340') if sg > 0 else g.quad('metal', (.38, z1+.26, -.3), (-.38, z1+.26, -.3), (-.38, z1+.4, 0), (.38, z1+.4, 0), '#4a4340') for sg in (1, -1)]; g.quad('metal', (-.38, z1+.25, -.3), (.38, z1+.25, -.3), (.38, z1+.25, .3), (-.38, z1+.25, .3), '#2f2b29')
+    for d_, z1 in ((-11.8, 7.15), (-5.85, 6.95)): u = m0+1.15; chim(k, Q, u, d_, .5, zr-m*1.15-.35, z1, '#7a5140', skirt='#6a4438')
+    T = lambda u, d, h=.07: (u, zr-m*abs(u-m0)+h, d); [f.tube('boards', [T(-.45, d_), T(m0-.9, d_)], .03, '#5d5348', 4) for d_ in (-4.3, -4.72)]; [f.tube('boards', [T(u_, -4.3), T(u_, -4.72)], .022, '#5d5348', 4) for u_ in np.arange(-.2, m0-.9, .42)]      # лестница на скате
+    f.tube('metal', [(m0+.35, zr-.1, -.6), (m0+.35, zr+1.25, -.6)], .025, '#3c3a38', 5); f.tube('metal', [(m0+.05, zr+.9, -.6), (m0+.65, zr+.9, -.6)], .018, '#3c3a38', 4)
+    # пристройка сзади: доски под бурым железом, конёк поперёк
+    x0, x1, d1, zl, za = 1.2, L-.2, -D-3.6, 2.35, 3.35; dm = -D-1.6; g = S(x0, d1, 'l'); g.wall('boardsv', Polygon([(0, G0), (3.6, G0), (3.6, 2.9), (2.0, za-.1), (0, zl)]), '#5a5045', [], step=.8); g = S(x1, -D, 'r'); g.wall('boardsv', Polygon([(0, G0), (3.6, G0), (3.6, zl), (1.6, za-.1), (0, 2.9)]), '#5a5045', [], step=.8); S(x1, d1, 'b').wall('boardsv', box(0, G0, x1-x0, zl), '#5a5045', [], step=.8)
+    tin(k, [Q(x0-.3, d1-.35, zl), Q(x0-.3, dm, za), Q(x1+.3, dm, za), Q(x1+.3, d1-.35, zl)], '#5f4a40', U, .6); tin(k, [Q(x1+.3, -D+.0, 2.85), Q(x1+.3, dm, za), Q(x0-.3, dm, za), Q(x0-.3, -D+.0, 2.85)], '#6b5347', U, .6)
+
+
+ZB = dict(b1k=60.2, b2k=60.15, b4k=60.1, b1ak=60.2, b1bk=60.3, b18k=59.6, b27k=60.55)                                                             # высота земли у стены, над морем
+b1k.abs = b2k.abs = b4k.abs = b1ak.abs = b1bk.abs = b18k.abs = b27k.abs = True
+NEG = dict(b1k=95935876, b2k=95071886, b4k=95071952, b1ak=95935846, b1bk=95935834, b18k=95071932, b27k=95935881); NAMES = {}
+ALL = [b1k, b2k, b4k, b1ak, b1bk, b18k, b27k]

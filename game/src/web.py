@@ -23,16 +23,16 @@ B = from_blend(('MT', 'DIM', 'ROUGH', 'RU', 'V3', 'CLS')); MT, DIM, ROUGH, RU, V
 #            цвет, рельеф, размер, сила, металл, оттенок, яркость, шероховатость, признак
 EXTRA = dict(glass=('glass_c', None, 1, 0, 0, 0, 1, .06, 'glass'), glassd=(None, None, 1, 0, 0, 1, 1, .12, 'lattice'), gold=(None, None, 1, 0, 1, 1, 1, .25, ''), banner=('banner_c', None, 1, 0, 0, 0, 1, .7, ''), banner2=('banner2_c', None, 1, 0, 0, 0, 1, .7, ''), glow=(None, None, 1, 0, 0, 1, 1.5, .5, 'glow'), glassl=(None, None, 1, 0, 0, 1, 1, .2, ''),
              picket=('x_picket', None, 1, 0, 0, 1, 1, .85, 'alpha'), mesh=('x_mesh', None, 1, 0, .3, 1, 1, .5, 'alpha'), bars=('x_bars', None, 1, 0, .3, 1, 1, .5, 'alpha'),
-             wood_end=('x_wood', None, 1, 0, 0, 0, 1, .9, ''), sandpile=('sand_c', 'sand_n', 3, 1, 0, 0, .8, .97, ''), garden=('soil_c', 'soil_n', 1.5, 1, 0, 0, .9, .95, 'garden'), poly=(None, None, 1, 0, 0, 1, 1, .25, ''), haze=(None, None, 1, 0, 0, 1, 1, 1, ''),
+             wood_end=('x_wood', None, 1, 0, 0, 0, 1, .9, ''), sandpile=('sand_c', 'sand_n', 3, 1, 0, 0, .8, .97, ''), garden=('soil_c', 'soil_n', 1.5, 1, 0, 0, .9, .95, 'garden'), poly=(None, None, 1, 0, 0, 1, .50, .4, ''), haze=(None, None, 1, 0, 0, 1, 1, 1, ''),
              m_asphalt=('asphalt_c', 'asphalt_n', 2.5, 1, 0, 0, .30, .86, ''), m_planks=('boards_c', 'boards_n', 2.4, 1, 0, 0, .36, .9, ''),
              m_grass=('grass_c', 'grass_n', 2, 1, 0, 0, .55, .95, ''),
-             barko=('barko_c', None, 1, 0, 0, 0, .75, .95, ''), barkb=('barkb_c', None, 1, 0, 0, 0, 1, .95, ''), barkp=('barko_c', None, 1, 0, 0, 0, .9, .95, 'pine'))
-LEAF = dict(linden=(.355, .385, .32), birch=(.47, .50, .36), spruce=(.80, .84, .80), shrub=(.46, .48, .43), pine=(.74, .77, .65), willow=(.50, .51, .48), rowan=(.46, .48, .42))
+             barko=('barko_c', None, 1, 0, 0, 0, .75, .95, ''), barkb=('barkb_c', None, 1, 0, 0, 0, 1, .95, 'birch'), barkp=('barko_c', None, 1, 0, 0, 0, .9, .95, 'pine'))
+LEAF = dict(linden=(.42, .39, .40), birch=(.60, .57, .58), spruce=(.80, .84, .80), shrub=(.44, .41, .31), pine=(.74, .77, .65), willow=(.50, .51, .48), rowan=(.84, .68, .56), weed=(.30, .38, .18))
 for k_, t_ in LEAF.items(): EXTRA['tw_'+k_] = ('tw_'+k_+'_a', None, 1, 0, 0, t_, 1, .8, 'leaf')
 EXTRA['sandp'] = ('sand_c', 'sand_n', 3, 1, 0, 1, .85, .97, '')                                     # новые материалы только в конец: номера записаны в готовых плитках
 EXTRA['bricky'] = ('brickg_c', 'brick_n', 3, 1.1, 0, 1, 1., .9, '')
 GROUND_TEX = ('grass_c', 'soil_c', 'gravel_c', 'sand_c', 'asphalt_c', 'concrete_c', 'pavers_c', 'boards_c')
-FLAG = {'': 0, 'glass': 1, 'lattice': 2, 'glow': 3, 'alpha': 4, 'leaf': 5, 'pine': 6, 'garden': 7}
+FLAG = {'': 0, 'glass': 1, 'lattice': 2, 'glow': 3, 'alpha': 4, 'leaf': 5, 'pine': 6, 'garden': 7, 'birch': 8, 'boards': 9}
 MATS = [*MT, *EXTRA]; MI = {k: i for i, k in enumerate(MATS)}
 NAMES = {**{v: k for k, v in RU.items()}, **{'Д_'+k: k for k in MATS}, 'Штакетник': 'picket', 'Сетка': 'mesh', 'Решётка ограды': 'mesh', 'Прутья': 'bars', 'Дрова': 'wood_end', 'Песок': 'sandpile', 'Огород': 'garden', 'Поликарбонат': 'poly', 'Асфальт': 'm_asphalt', 'Настил': 'm_planks', 'Газон': 'm_grass', 'Бетонка': 'concrete', 'Плитка': 'pavers'}
 mat = lambda m: MI[V3.get(m, m) if V3.get(m, m) in MI else m if m in MI else 'trim']
@@ -43,7 +43,7 @@ def materials():
     col, nor, rows = list(GROUND_TEX), [], []
     lay = lambda L, n: -1 if not n else (L.append(n) or len(L)-1 if n not in L else L.index(n))
     for k in MATS:
-        if k in MT: c, n, size, ns, met, tint = MT[k]; dim, ro, fl = DIM.get(k, 1.), ROUGH.get(k, -1. if n and k not in ('paint', 'trim', 'zinc', 'metal', 'soffit') else .55), ''
+        if k in MT: c, n, size, ns, met, tint = MT[k]; dim, ro, fl = DIM.get(k, 1.), ROUGH.get(k, -1. if n and k not in ('paint', 'trim', 'zinc', 'metal', 'soffit') else .55), 'boards' if k == 'boards' else ''
         else: c, n, size, ns, met, tint, dim, ro, fl = EXTRA[k]
         tc = tint if isinstance(tint, tuple) else (max(tint, 1.),)*3 if tint else (1., 1., 1.)
         rows.append([*tc, dim, lay(col, c), lay(nor, n), 1/size, ns, met, ro, FLAG[fl], 0 if (not tint or isinstance(tint, tuple)) else 1])
@@ -118,11 +118,65 @@ def job(a):
 
 
 # ------------------------------------------------------------------ земля
+_GM = {}
+def mesh_z(D, W):
+    """Высота готовой сетки земли в точках W: разметка ложится на сам асфальт, у обмеренных площадок он расходится с рельефом на 10-15 см."""
+    import shapely; out = W[:, 2].copy(); T_ = np.column_stack([(W[:, 1]-Y0)//T, (W[:, 0]-X0)//T]).astype(int)
+    for ti, tj in np.unique(T_, axis=0):
+        f = f'{D}/ground/{ti:02d}_{tj:02d}.npz'; m = np.flatnonzero((T_ == (ti, tj)).all(1))
+        if not os.path.exists(f): continue
+        if f not in _GM: g = np.load(f); v, F = g['v'], g['f']; _GM[f] = v, F, shapely.STRtree(shapely.polygons(v[F][:, :, :2]))
+        v, F, tr = _GM[f]; i, j = tr.query(shapely.points(W[m, 0], W[m, 1]), predicate='intersects')
+        if not len(i): continue
+        P = v[F[j]]; a, b, c = P[:, 0], P[:, 1], P[:, 2]; k = m[i]; x, y = W[k, 0], W[k, 1]; d = (b[:, 1]-c[:, 1])*(a[:, 0]-c[:, 0])+(c[:, 0]-b[:, 0])*(a[:, 1]-c[:, 1]); d = np.where(np.abs(d) < 1e-9, 1e-9, d); u = ((b[:, 1]-c[:, 1])*(x-c[:, 0])+(c[:, 0]-b[:, 0])*(y-c[:, 1]))/d; w = ((c[:, 1]-a[:, 1])*(x-c[:, 0])+(a[:, 0]-c[:, 0])*(y-c[:, 1]))/d; out[k] = a[:, 2]*u+b[:, 2]*w+c[:, 2]*(1-u-w)
+    return out
+
+
+_AX = {}
+def paths(D, P):
+    """Какие точки края принадлежат пешеходной дорожке: до оси ближайшей проезжей дороги дальше её полуширины и двух метров."""
+    from scipy.spatial import cKDTree
+    if D not in _AX:
+        S_ = pickle.load(open(D+'/net.pkl', 'rb')); A = []
+        for u in S_['W']:
+            if u['drive']: p = np.asarray(S_['X'][u['i']], float); l = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(p, axis=0).T))]); s = np.arange(0, l[-1]+1, 1.); A.append(np.column_stack([np.interp(s, l, p[:, 0]), np.interp(s, l, p[:, 1]), np.full(len(s), u['w']/2)]))
+        A = np.concatenate(A); _AX[D] = cKDTree(A[:, :2]), A[:, 2]
+    t, w = _AX[D]; d, i = t.query(P); return d > w[i]+2.
+
+
+def edge_dist(v, F, c, w, q, g, rd, D, fine=None):
+    """До края ближайшей дороги, м, в каждой вершине земли: по ним страница рисует песчаную кромку одной ширины. Треугольник, у которого все углы на краю дороги, получает вершину в середине."""
+    from scipy.spatial import cKDTree
+    E = lambda T: np.unique(np.sort(np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), 1), axis=0); e = np.full(len(v), 30.); q = dict(r=q['r'], n=q['n'])
+    if not (rd.any() and g.any()): return v, F, c, w, q, g, e
+    n = len(v); A, B = E(F[g]), E(F[rd]); k = np.intersect1d(A[:, 0]*n+A[:, 1], B[:, 0]*n+B[:, 1]); a, b = v[k//n, :2], v[k % n, :2]
+    if not len(k): return v, F, c, w, q, g, e
+    m = np.maximum(1, np.ceil(np.hypot(*(b-a).T)/.25)).astype(int); i = np.repeat(np.arange(len(k)), m+1); s = np.concatenate([np.linspace(0, 1, j+1) for j in m])[:, None]; E_ = a[i]*(1-s)+b[i]*s; tr = cKDTree(E_); pa = paths(D, E_)*.9
+    def dist(p): d_, j_ = tr.query(p); return np.minimum(d_+pa[j_], 30.)                          # у пешеходной дорожки песчаной кромки почти нет
+    e = dist(v[:, :2])
+    if fine is not None:                                                                      # на обмеренных местах узкая полоса между дорогой и дорожкой дробится, пока расстояние внутри треугольника не станет верным
+        for _ in range(4):
+            n = len(v); G = np.nonzero(g & (e[F].min(1) < 2.5))[0]; T = F[G]; K = np.sort(np.stack([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]], 1), 2); U, inv = np.unique((K[..., 0].astype(np.int64)*n+K[..., 1]).ravel(), return_inverse=True); a_, b_ = U//n, U % n; M = (v[a_]+v[b_])/2; dm = dist(M[:, :2]); mk = (np.abs(dm-(e[a_]+e[b_])/2) > .22) & (np.hypot(*(v[a_]-v[b_])[:, :2].T) > .6) & fine(M) & ~np.isin(U, k)
+            if not mk.any(): break
+            no = np.full(len(U), -1); no[mk] = n+np.arange(mk.sum()); ml = lambda x: np.concatenate([x, ((np.asarray(x[a_[mk]], float)+np.asarray(x[b_[mk]], float))/2).astype(x.dtype)]); q = dict(r=ml(q['r']), n=ml(q['n'])); w = ml(w); v = np.concatenate([v, M[mk]]); e = np.concatenate([e, dm[mk]]); H = no[inv].reshape(-1, 3); ch = (H >= 0).any(1); new, own = [], []
+            for f_, t_, (x, y, z) in zip(G[ch], T[ch].tolist(), H[ch].tolist()):
+                P_ = [t_[0]]; x >= 0 and P_.append(x); P_.append(t_[1]); y >= 0 and P_.append(y); P_.append(t_[2]); z >= 0 and P_.append(z); m_ = len(P_)
+                if m_ == 6: L_ = [(t_[0], x, z), (x, t_[1], y), (z, y, t_[2]), (x, y, z)]
+                elif m_ == 5: i0 = next(i for i in range(5) if P_[i] < n and P_[i-1] >= n and P_[(i+1) % 5] >= n); R_ = P_[i0:]+P_[:i0]; L_ = [(R_[0], R_[1], R_[4]), (R_[1], R_[2], R_[3]), (R_[1], R_[3], R_[4])]
+                else: i0 = next(i for i in range(4) if P_[i] >= n); R_ = P_[i0:]+P_[:i0]; L_ = [(R_[0], R_[1], R_[2]), (R_[0], R_[2], R_[3])]
+                new += L_; own += [f_]*len(L_)
+            kp = np.ones(len(F), bool); kp[G[ch]] = False; own = np.array(own); F = np.concatenate([F[kp], np.array(new, F.dtype)]); c = np.concatenate([c[kp], c[own]]); g = np.concatenate([g[kp], g[own]]); nn_ = len(v); k = k//n*nn_+k % n
+    n = len(v); G = np.nonzero(g & (e[F] < .62).all(1))[0]; P = v[F[G]]; l = np.stack([np.hypot(*(P[:, (j+1) % 3, :2]-P[:, (j+2) % 3, :2]).T) for j in range(3)], 1)+1e-9; o = (l/l.sum(1, keepdims=True))[:, :, None]; C = (P*o).sum(1); d = dist(C[:, :2]); ok = d > .85; G, o, C, d = G[ok], o[ok], C[ok], d[ok]
+    if len(G):
+        mid = lambda x: np.concatenate([x, (np.asarray(x[F[G]], float)*o).sum(1).astype(x.dtype)]); j = n+np.arange(len(G)); T = F[G]; q = dict(r=mid(q['r']), n=mid(q['n'])); w = mid(w); v = np.concatenate([v, C]); e = np.concatenate([e, d]); F = F.copy(); F[G] = np.column_stack([T[:, 0], T[:, 1], j]); F = np.concatenate([F, np.column_stack([T[:, 1], T[:, 2], j]), np.column_stack([T[:, 2], T[:, 0], j])]).astype(T.dtype); c = np.concatenate([c, c[G], c[G]]); g = np.concatenate([g, g[G], g[G]])
+    return v, F, c, w, q, g, e
+
+
 def ground(a):
     """Одна плитка земли с дорогами, высоты через метр для ходьбы и цвет сверху для вида издалека."""
     import cv2, obs
     out, f, D = a; ti, tj = map(int, os.path.basename(f)[:-4].split('_')); x0, y0 = X0+tj*T, Y0+ti*T; q = np.load(f); v, F, c = q['v'], q['f'], q['c']; g = np.isin(c, (0, 1, 18)); fl = File()
-    bare = obs.bare(v) if obs.AREA else np.zeros(len(v), bool); w = np.where(bare[:, None], np.array([0, 0, 255, 0], 'u1'), q['w']); e = np.zeros(len(v)); e[np.unique(F[(c >= 2) & (c <= 8) & (c != 4)])] = 1.; ng = obs.nograss(v, F[g]) if g.any() else e*0
+    bare = obs.bare(v) if obs.AREA else np.zeros(len(v), bool); w = np.where(bare[:, None], np.array([0, 0, 255, 0], 'u1'), q['w']); rd = (c >= 2) & (c <= 8) & (c != 4) | (c == 10); v, F, c, w, q, g, e = edge_dist(v, F, c, w, q, g, rd, D, obs.lush if obs.AREA else None); ng = obs.nograss(v, F[g]) if g.any() else e*0; w = np.where(obs.lush(v)[:, None], np.array([0, 0, 0, 90], 'u1'), w)
     for kd, m, uv in ((KIND['ground'], g, np.column_stack([e, ng])), (KIND['road'], ~g, q['r'])):
         if not m.any(): continue
         key = F[m].astype(np.int64)*32+c[m][:, None]; u, inv = np.unique(key, return_inverse=True); i, k = u >> 5, (u & 31).astype('u2'); n = q['n'][i]; fl.add(kd, v[i], k, n, np.zeros(len(i), 'u2'), np.clip(uv[i], -60, 60), w[i] if kd == 0 else np.full((len(i), 4), 255, 'u1'), inv.reshape(-1, 3))
@@ -156,7 +210,7 @@ def houses(D, data, only):
         if key in ('trees', 'tufts'): continue
         for m, P, Nn, U, C, I in q['parts']:
             if m == 'stain': continue
-            j = np.column_stack([I, I[:, 2]]).ravel(); M = mat({'asphalt': 'm_asphalt', 'grass': 'm_grass'}.get(m, m)); W = np.asarray(P, 'f8')[j]+q['o']; S[0].add(W, (W[:, :2] if m in ('asphalt', 'grass') else np.asarray(U)[j])*SIZE[M], (np.clip(np.asarray(C)[j, :3], 0, 1)*255).round().astype('u1'), M, num.get(key, 0), np.asarray(Nn)[j])
+            j = np.column_stack([I, I[:, 2]]).ravel(); M = mat({'asphalt': 'm_asphalt', 'grass': 'm_grass'}.get(m, m)); W = np.asarray(P, 'f8')[j]+q['o']; W = np.column_stack([W[:, :2], mesh_z(D, W)+.02]) if m == 'kraska' else W; S[0].add(W, (W[:, :2] if m in ('asphalt', 'grass') else np.asarray(U)[j])*SIZE[M], (np.clip(np.asarray(C)[j, :3], 0, 1)*255).round().astype('u1'), M, num.get(key, 0), np.asarray(Nn)[j])
     return S, L, SEEN, FAC, DT
 
 
@@ -217,9 +271,9 @@ def scene(path, tx):
 
 # ------------------------------------------------------------------ деревья
 def tree_meshes(TR):
-    """Восемь пород по три уровня, высота единица. Ствол и крона одним куском: различает их материал."""
+    """Девять пород по три уровня, высота единица. Ствол и крона одним куском: различает их материал."""
     import struct
-    import texextra; texextra.ryabina(TR, os.path.join(TR, "..", "tx")); IDX = json.load(open(TR+'/index.json')); f = File(); names = []
+    import texextra; texextra.ensure(os.path.join(TR, "..", "tx"), TR); IDX = json.load(open(TR+'/index.json')); f = File(); names = []
     for q in IDX:
         for lod in range(3):
             P, N, U, M, F, o = [], [], [], [], [], 0
@@ -283,7 +337,7 @@ def main():
     N = pickle.load(open(D+'/net.pkl', 'rb')); import shapely, mapbox_earcut as ec
     for g, z in [(N['river'].buffer(2.5), 51.0)]+[(g.buffer(2.), z) for i, g, z in N['lakes']]:
         for p in shapely.get_parts(g.simplify(.3)): r = [np.asarray(q.coords)[:-1, :2] for q in (p.exterior, *p.interiors)]; v = np.concatenate(r); ix = np.asarray(ec.triangulate_float64(v, np.cumsum([len(q) for q in r]).astype(np.uint32))).reshape(-1, 3); a, b = v[ix[:, 1]]-v[ix[:, 0]], v[ix[:, 2]]-v[ix[:, 0]]; s = a[:, 0]*b[:, 1]-a[:, 1]*b[:, 0]; ix[s < 0] = ix[s < 0][:, ::-1]; n = len(v); far.add(KIND['water'], np.column_stack([v, np.full(n, float(z))]), np.zeros(n, 'u2'), np.tile([0., 0, 1], (n, 1)), np.zeros(n, 'u2'), np.zeros((n, 2)), np.zeros((n, 3), 'u1'), ix)
-    if ring: V, F, Nn, W = ring; n = len(V); far.add(KIND['ground'], V, np.zeros(n, 'u2'), Nn, np.zeros(n, 'u2'), np.zeros((n, 2)), W, F)
+    if ring: V, F, Nn, W = ring; n = len(V); far.add(KIND['ground'], V, np.zeros(n, 'u2'), Nn, np.zeros(n, 'u2'), np.full((n, 2), 30.), W, F)
     R = np.load(D+'/relief.npy', mmap_mode='r'); h = np.asarray(R[::4, ::4], 'f4'); lo, sc = float(h.min()), float(np.ptp(h))/65535
     tf, names = tree_meshes(TR); idx = dict(v=1, size=[NX, NY, T, X0, Y0], tiles=tiles, far=write(OUT, 'far', far.data()), trees=write(OUT, 'trees', tf.data()), points=write(OUT, 'points', tree_points(D, DT, wood).tobytes()), height=write(OUT, 'height', np.round((h-lo)/sc).astype('<u2').tobytes()), hq=[lo, sc, h.shape[1], h.shape[0], 4], top=tn, kinds=names, mats=rows)
     idx['col'], idx['nor'] = textures(TX, OUT, col, nor, made); idx['houses'] = write(OUT, 'houses', json.dumps(house_list(L, SEEN, FAC, D), ensure_ascii=False, separators=(',', ':')).encode()); idx['made'] = time.strftime('%d.%m.%Y %H:%M'); idx['last'] = os.environ.get('USTYUG_LAST') or old.get('last', '')

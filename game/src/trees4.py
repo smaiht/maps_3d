@@ -122,12 +122,12 @@ def rowan(seed=41, H=7.5):
 def leafy(nm):
     """Липа, берёза, тополь, куст: тот же рост ветвей, что в v3, но берёза выше, с голым стволом внизу и свисающими прядями, как в панорамах."""
     s = dict(T3.SPEC[nm]); H = s['H']
-    if nm == 'birch': s.update(H=18, y0=4.2, prof=lambda t: 3.9*max(0, math.sin(math.pi*min(1, (t*.92+.06))**.80))**.62*(1+.16*math.sin(t*15+1)), n=1350, hole=.10, size=.84, nc=4200, trop=(0, .40, 0), inf=2.9, kill=.72); H = 18
+    if nm == 'birch': s.update(H=18, y0=3.7, prof=lambda t: 3.9*max(0, math.sin(math.pi*min(1, (t*.92+.06))**.80))**.62*(1+.16*math.sin(t*15+1)), n=1350, hole=.10, size=.84, nc=4200, trop=(0, .40, 0), inf=2.9, kill=.72); H = 18
     if nm in ('linden', 'poplar'): s.update(size=s['size']*.80, nc=4600)
     r = np.random.default_rng(s['seed']); att = crown(r, s['n'], s['y0'], H, s['prof'], hole=s.get('hole', 0)); m = int(H*s['lead']/s['step']); tr = [np.array([.12*math.sin(i*.17+s['seed'])*min(1, i/8), i*s['step'], .12*math.cos(i*.13)*min(1, i/8)-.12*min(1, i/8)]) for i in range(m)]; tr = tr[:3] if nm == 'shrub' else tr
     P, par = colonize(r, att, tr, s['step'], s['inf'], s['kill'], s['trop']); R, _ = radii(par, s['tip']); thin = np.flatnonzero((R < s['tip']*3.2) & (P[:, 1] > s['y0']*.8)); T = P-P[par]; T[0] = (0, 1, 0); T /= np.maximum(np.linalg.norm(T, axis=1), 1e-9)[:, None]
     k = r.choice(thin, s['nc'], replace=len(thin) < s['nc']); R = R*(1+.55*np.clip((R-s['tip']*4)/(s['tip']*12), 0, 1)) if nm == 'birch' else R; pos = P[k]+r.normal(0, .06, (len(k), 3)); dr = T[k]*.75+r.normal(0, .62, (len(k), 3))+np.array([0, .12, 0]); out = pos.copy(); out[:, 1] = (out[:, 1]-H*.5)*.5; out /= np.maximum(np.linalg.norm(out, axis=1), 1e-6)[:, None]; dr += .55*out; sz = s['size']*(.72+.5*r.random(len(k))); dp = s['droop']*(.5+r.random(len(k)))
-    if nm == 'birch': g = r.random(len(k)) < .50*np.clip((H*.97-pos[:, 1])/5, .1, 1); m_ = int(g.sum()); q_ = r.random(m_)**2.2*1.5; pos[g] += (out[g]*[.10, 0, .10]+[0, -1., 0])*q_[:, None]; dr[g] = np.array([0, -1., 0])+out[g]*[.34, 0, .34]+r.normal(0, .24, (m_, 3)); sz[g] *= 1.10*(.7+.6*r.random(m_)); dp[~g] *= .7; dp[g] = 0
+    if nm == 'birch': g = r.random(len(k)) < .50*np.clip((H*.97-pos[:, 1])/5, .1, 1); m_ = int(g.sum()); q_ = r.random(m_)**2.1*1.9; pos[g] += (out[g]*[.10, 0, .10]+[0, -1., 0])*q_[:, None]; dr[g] = np.array([0, -1., 0])+out[g]*[.34, 0, .34]+r.normal(0, .24, (m_, 3)); sz[g] *= 1.10*(.7+.6*r.random(m_)); dp[~g] *= .7; dp[g] = 0
     dr /= np.linalg.norm(dr, axis=1)[:, None]; wd = np.percentile(np.hypot(P[:, 0], P[:, 2]), 97); return r, P, par, R, pos, dr, sz, dp, np.array([0, (s['y0']+H)/2, 0]), np.array([wd, (H-s['y0'])/2, wd])
 
 
@@ -176,9 +176,33 @@ def willow(seed=31, H=7.):
     return r, P, par, R, pos, dr, .72*(.7+.5*r.random(len(k))), .35*(.5+r.random(len(k))), np.array([0, H*.5, 0]), np.array([3., H*.55, 3.])
 
 
-def write(nm, G, H, leaf, bark, ar):
-    r, P, par, R, pos, dr, sz, dp, cen, rad = G; C = chains(par, R); top = max(P[:, 1].max(), pos[:, 1].max()+.3)
-    for lod, (fr, gs, rm) in enumerate(((1, 1, 0), (.40, 1.45, .02), (.13, 2.3, .04))):
+def twig_weed(seed, S=1536):
+    """Пучок бурьяна: длинные травинки от земли, сухие стебли с метёлками, снизу гуще."""
+    r = np.random.default_rng(seed+90); rgb = np.zeros((S, S, 3), 'f4'); al = np.zeros((S, S), 'u1'); G_ = ((92, 118, 46), (108, 130, 58), (128, 140, 66), (84, 106, 44), (150, 146, 82)); D_ = ((176, 158, 104), (158, 138, 92), (142, 120, 84))
+    def blade(x, L, a, w, c, bend, n=9):
+        p = np.array([x, 6.]); q = [p]
+        for i in range(n): p = p+np.array([math.sin(a), math.cos(a)])*L/n; a += bend/n*(.3+1.5*i/n); q.append(p)
+        q = np.array(q); d = np.gradient(q, axis=0); d /= np.linalg.norm(d, axis=1)[:, None]; k = w*(1-(np.arange(n+1)/n)**1.8)[:, None]+1.2; s = np.column_stack([d[:, 1], -d[:, 0]])*k; poly = np.round(np.vstack([q+s, (q-s)[::-1]])*16).astype(np.int32)[:, None]; cv2.fillPoly(al, [poly], 255, cv2.LINE_AA, 4); cv2.fillPoly(rgb, [poly], tuple(float(v) for v in c), cv2.LINE_AA, 4); line(rgb, q[0], q[n//2], tuple(float(v)*1.12 for v in c), 3); return q
+    for i in range(74):
+        t = i/74; k = r.uniform(.72, 1.18); c = np.array(G_[int(r.integers(5))])*k*(.72+.38*t); x = S/2+r.normal(0, S*.15); blade(x, S*r.uniform(.42, .86)*(1-.25*(1-t)), (x-S/2)/S*1.3+r.normal(0, .13), r.uniform(5.5, 10), c, r.normal(0, .8)+(x-S/2)/S*1.6)
+    for i in range(64):                                                                       # широкие листья лопуха и крапивы в нижней половине
+        x, y = S/2+r.normal(0, S*.17), S*(.05+.52*r.beta(1.3, 1.9)); c = np.array(G_[int(r.integers(4))])*r.uniform(.55, 1.05)*(.7+.5*y/S/.57); an = float(r.uniform(-65, 65)+(90 if r.random() < .25 else 0)); a_, b_ = int(r.uniform(38, 82)), int(r.uniform(17, 38)); o = (int(x), int(y)); cv2.ellipse(al, o, (a_, b_), an, 0, 360, 255, -1, cv2.LINE_AA); cv2.ellipse(rgb, o, (a_+2, b_+2), an, 0, 360, tuple(float(v) for v in c), -1, cv2.LINE_AA); d = np.array((math.cos(math.radians(an)), math.sin(math.radians(an)))); line(rgb, np.array(o)-d*a_*.9, np.array(o)+d*a_*.9, tuple(float(v)*1.25 for v in c), 3)
+    for i in range(3):
+        x = S/2+r.normal(0, S*.15); c = np.array(D_[int(r.integers(3))])*r.uniform(.85, 1.1); q = blade(x, S*r.uniform(.70, .93), (x-S/2)/S*.8+r.normal(0, .10), 4.2, c, r.normal(0, .35)); m = int(r.integers(16, 26)); L = S*r.uniform(.10, .17); e = q[-1]; d = (q[-1]-q[-3])/np.linalg.norm(q[-1]-q[-3]); s = np.array([d[1], -d[0]])
+        for j in range(m):
+            u = j/m; o = e-d*L*(1-u)+s*r.normal(0, S*.011*(1.25-u)); o = tuple(int(v) for v in o); ax, an, f = (7, int(r.uniform(12, 20))), float(r.uniform(-25, 25)), r.uniform(.78, 1.12); cv2.ellipse(al, o, ax, an, 0, 360, 255, -1, cv2.LINE_AA); cv2.ellipse(rgb, o, (ax[0]+2, ax[1]+2), an, 0, 360, tuple(float(v)*f for v in c), -1, cv2.LINE_AA)
+    return rgb[::-1], al[::-1]
+
+
+def weed(seed=51):
+    """Бурьян: куртина высокой травы метр высотой и два шириной, пучки стоят, края ниже."""
+    r = np.random.default_rng(seed); n = 150; a = r.uniform(0, 2*np.pi, n); q = np.sqrt(r.random(n))*.60; pos = np.column_stack([q*np.cos(a), np.full(n, -.03), q*np.sin(a)]); dr = np.column_stack([r.normal(0, .10, n)+.16*q*np.cos(a), np.ones(n), r.normal(0, .10, n)+.16*q*np.sin(a)]); dr /= np.linalg.norm(dr, axis=1)[:, None]
+    P = np.array([(0, 0, 0), (.01, .2, 0), (.02, .45, .01)], float); return r, P, np.array([-1, 0, 1]), np.array([.004, .003, .002]), pos, dr, (1.16-.5*q)*r.uniform(.62, 1.1, n), np.zeros(n), np.array([0, -2.6, 0]), np.array([1., 1., 1.])
+
+
+def write(nm, G, H, leaf, bark, ar, lods=((1, 1, 0), (.40, 1.45, .02), (.13, 2.3, .04)), top=None):
+    r, P, par, R, pos, dr, sz, dp, cen, rad = G; R = R*(1+.75*R/R.max()) if nm == 'birch' else R; C = chains(par, R); top = top or max(P[:, 1].max(), pos[:, 1].max()+.3)
+    for lod, (fr, gs, rm) in enumerate(lods):
         V, N, U, I = tubes(P, R, C, rm*(.25 if nm == 'shrub' else .6 if nm == 'birch' else 1), .4); n = max(60, int(len(pos)*fr)); k = r.permutation(len(pos))[:n]; LV, LN, LU, LI = cards(r, pos[k], dr[k], sz[k]*gs, dp[k], cen, rad, ar)
         for part, (v, nn, u, i) in (('b', (V, N, U, I)), ('l', (LV, LN, LU, LI))): open(f'{OUT}/{nm}{lod}_{part}.bin', 'wb').write(struct.pack('<II', len(v), i.size)+v.astype('<f4').tobytes()+nn.astype('<f4').tobytes()+u.astype('<f4').tobytes()+i.astype('<u4').tobytes())
         print(nm, lod, 'ветки', len(I), 'хвоя' if nm == 'pine' else 'листва', len(LI), 'верх %.1f' % top, 'ширина %.1f' % (2*np.percentile(np.hypot(LV[:, 0], LV[:, 2]), 98)), flush=True)
@@ -186,6 +210,6 @@ def write(nm, G, H, leaf, bark, ar):
 
 
 if __name__ == '__main__':
-    old = T3.twig; T3.OUT, T3.TEX = OUT, TEX; T3.twig = lambda k, s: twig_pine(s) if k == 'pine' else twig_willow(s) if k == 'willow' else twig_rowan(s) if k == 'rowan' else twig_birch(s) if k == 'birch' else twig_fine(k, s) if k in FINE else old(k, s); ONLY = sys.argv[3:]; [T3.atlas(k) for k in ('pine', 'willow', 'rowan', *FINE) if not ONLY or k in ONLY]
-    A = [write(n, leafy(n), 18. if n == 'birch' else float(T3.SPEC[n]['H']), 'tw_'+T3.SPEC[n]['tex'], T3.SPEC[n]['bark'], 1. if n == 'birch' else 1.) for n in ('linden', 'birch', 'poplar', 'shrub') if not ONLY or n in ONLY]+([write('pine', pine(), 18., 'tw_pine', 'barkp', .95)] if not ONLY or 'pine' in ONLY else [])+([write('willow', willow(), 7., 'tw_willow', 'barko', .9)] if not ONLY or 'willow' in ONLY else [])+([write('rowan', rowan(), 7.5, 'tw_rowan', 'barko', 1.)] if not ONLY or 'rowan' in ONLY else [])
-    I = {q['name']: q for q in json.load(open(OUT+'/index.json'))}; I.update({q['name']: q for q in A}); json.dump([I[n] for n in ('linden', 'birch', 'spruce', 'shrub', 'poplar', 'pine', 'willow', 'rowan') if n in I], open(OUT+'/index.json', 'w')); print(list(I))
+    old = T3.twig; T3.OUT, T3.TEX = OUT, TEX; T3.twig = lambda k, s: twig_pine(s) if k == 'pine' else twig_willow(s) if k == 'willow' else twig_rowan(s) if k == 'rowan' else twig_weed(s) if k == 'weed' else twig_birch(s) if k == 'birch' else twig_fine(k, s) if k in FINE else old(k, s); ONLY = sys.argv[3:]; [T3.atlas(k) for k in ('pine', 'willow', 'rowan', 'weed', *FINE) if not ONLY or k in ONLY]
+    A = [write(n, leafy(n), 18. if n == 'birch' else float(T3.SPEC[n]['H']), 'tw_'+T3.SPEC[n]['tex'], T3.SPEC[n]['bark'], 1. if n == 'birch' else 1.) for n in ('linden', 'birch', 'poplar', 'shrub') if not ONLY or n in ONLY]+([write('pine', pine(), 18., 'tw_pine', 'barkp', .95)] if not ONLY or 'pine' in ONLY else [])+([write('willow', willow(), 7., 'tw_willow', 'barko', .9)] if not ONLY or 'willow' in ONLY else [])+([write('rowan', rowan(), 7.5, 'tw_rowan', 'barko', 1.)] if not ONLY or 'rowan' in ONLY else [])+([write('weed', weed(), 1., 'tw_weed', 'barko', .72, ((1, 1, 0), (.5, 1.25, 0), (.2, 1.6, 0)), 1.)] if not ONLY or 'weed' in ONLY else [])
+    I = {q['name']: q for q in json.load(open(OUT+'/index.json'))}; I.update({q['name']: q for q in A}); json.dump([I[n] for n in ('linden', 'birch', 'spruce', 'shrub', 'poplar', 'pine', 'willow', 'rowan', 'weed') if n in I], open(OUT+'/index.json', 'w')); print(list(I))

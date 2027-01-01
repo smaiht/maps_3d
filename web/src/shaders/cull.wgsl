@@ -11,7 +11,7 @@ const CAP = array<u32, 3>(512u, 2048u, 8192u); const AT = array<u32, 3>(0u, 512u
   for (var i = 0u; i < c.np; i++) { if dot(c.pl[i].xyz, m)+c.pl[i].w < -r { return; } }
   let d = length(m)*10./max(h, 4.); if length(p) > c.far { return; }
   var l = 3u; if d < c.lod.x { l = 0u; } else if d < c.lod.y { l = 1u; } else if d < c.lod.z { l = 2u; }
-  let k = min((q.w >> 16u) & 255u, 7u);
+  let k = min((q.w >> 16u) & 255u, 8u);
   if l < 3u { let b = k*3u+l; let i = atomicAdd(&args[b].inst, 1u); if i < CAP[l] { vis[k*10752u+AT[l]+i] = g.x; return; } atomicSub(&args[b].inst, 1u); }
-  vis[86016u+atomicAdd(&args[24].inst, 1u)] = g.x;
+  vis[96768u+atomicAdd(&args[27].inst, 1u)] = g.x;
 }

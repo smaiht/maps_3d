@@ -300,6 +300,10 @@ def embankment(N):
     say('набережная: откосы', [round(v['L']) for v in R['strips']], 'ограда, м', round(nf))
 
 
+NOMARK = np.array([(-850., 943., 23.), (-826., 917., 27.), (-874., 931., 15.), (-838., 966., 12.)])      # x, y, радиус: здесь разметка нарисована по спутнику в props.py
+marked = lambda P: (np.hypot(P[:, None, 0]-NOMARK[None, :, 0], P[:, None, 1]-NOMARK[None, :, 1]) < NOMARK[None, :, 2]).any(1)
+
+
 def street_things(N):
     """Осевая и зебры на главных улицах, перила на дамбе через овраг."""
     import roads as RD, shapely; from shapely.geometry import LineString
@@ -312,7 +316,7 @@ def street_things(N):
         if not w['drive'] or w['s'] != 'asphalt' or w['bridge'] or w['k'] not in ('secondary', 'tertiary', 'trunk', 'primary') and w['name'] not in RD.MAIN: continue
         p = X[w['i']]; z = h[w['i']]; l = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(p, axis=0).T))]); at = lambda s: np.column_stack([np.interp(s, l, p[:, 0]), np.interp(s, l, p[:, 1]), np.interp(s, l, z)]); s = np.arange(2., l[-1]-3.2, 6.)
         if len(s) and w['k'] in ('secondary', 'tertiary', 'trunk', 'primary'):
-            a, b = at(s), at(s+2.2); k = np.array([inr(*e[:2]) and not shapely.contains_xy(hole, *e[:2]) for e in a]) & (np.min(np.hypot(a[:, None, 0]-ip[None, :, 0], a[:, None, 1]-ip[None, :, 1]), 1) > 11 if len(ip) else True) & (np.random.default_rng(abs(w['id']) % 9999).random(len(a)) < .86); a, b = a[k], b[k]
+            a, b = at(s), at(s+2.2); k = np.array([inr(*e[:2]) and not shapely.contains_xy(hole, *e[:2]) for e in a]) & (np.min(np.hypot(a[:, None, 0]-ip[None, :, 0], a[:, None, 1]-ip[None, :, 1]), 1) > 11 if len(ip) else True) & (np.random.default_rng(abs(w['id']) % 9999).random(len(a)) < .86) & ~marked(a); a, b = a[k], b[k]
             if len(a): t = b[:, :2]-a[:, :2]; t /= np.hypot(*t.T)[:, None]; n = np.column_stack([-t[:, 1], t[:, 0], 0*t[:, 0]])*.06; u = np.array((0, 0, .009)); c4 = np.stack([a-n, b-n, b+n, a+n], 1); c4[..., 2] = MZ(c4[..., 0], c4[..., 1]).reshape(c4.shape[:2])+.012; q.add(c4, None, wh, 'mark'); nd += len(a)
         if w['name'] in RD.MAIN:
             for i in cross:
@@ -322,7 +326,7 @@ def street_things(N):
                     s1 = s0+sg*(ow+3.2); s2 = s1+sg*3.6
                     if not (0 < s1 < l[-1] and 0 < s2 < l[-1]): continue
                     a, b = at([min(s1, s2)])[0], at([max(s1, s2)])[0]
-                    if not inr(*a[:2]) or shapely.contains_xy(hole, *a[:2]): continue
+                    if not inr(*a[:2]) or shapely.contains_xy(hole, *a[:2]) or marked(a[None])[0]: continue
                     t = (b-a)[:2]; t /= np.hypot(*t); n = np.array([-t[1], t[0], 0])
                     for d in np.arange(-w['w']/2+.5, w['w']/2-.2, .95):                     # полоса лежит на самой земле: по высоте дороги она у перекрёстков повисала
                         e = (n*d)[:2]; f = (n*.2)[:2]

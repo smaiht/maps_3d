@@ -17,7 +17,7 @@ def _again(V):
 
 
 J = _again(json.load(open(_F, encoding='utf8'))) if J else J
-KIND = dict(linden=0, birch=1, spruce=2, shrub=3, poplar=4, pine=5, willow=6, rowan=7)
+KIND = dict(linden=0, birch=1, spruce=2, shrub=3, poplar=4, pine=5, willow=6, rowan=7, weed=8)
 CLR = shapely.union_all([Polygon(o['p']).buffer(.3) for o in J if o['k'] == 'clear']) if any(o['k'] == 'clear' for o in J) else Polygon(); shapely.prepare(CLR)
 free = lambda P: ~shapely.contains_xy(CLR, P[:, 0], P[:, 1])
 CLT = CLR.buffer(4.5); shapely.prepare(CLT)                                             # деревьям с запасом: крона шире ствола
@@ -27,7 +27,9 @@ def trees(P, gz):
     """P: x y z высота поворот вид."""
     P = P[~shapely.contains_xy(CLT, P[:, 0], P[:, 1])] if len(P) else P; r = np.random.default_rng(5); T = sorted((o for o in J if o['k'] == 'tree'), key=lambda o: 'top' not in o); seen = []; out = []; TP = [o['p'] for o in T if 'top' in o]
     for o in T:
-        if any((o['p'][0]-a)**2+(o['p'][1]-b)**2 < 2.5 for a, b in seen) or 'top' not in o and any((o['p'][0]-a)**2+(o['p'][1]-b)**2 < 12 for a, b in TP): continue                # одно дерево из двух точек съёмки
+        if o['t'] == 'weed':
+            if HARD and bare(np.array([o['p'][:2]], float))[0]: continue                      # бурьян не растёт на асфальте и дорожках
+        elif any((o['p'][0]-a)**2+(o['p'][1]-b)**2 < 2.5 for a, b in seen) or 'top' not in o and any((o['p'][0]-a)**2+(o['p'][1]-b)**2 < 12 for a, b in TP): continue                # одно дерево из двух точек съёмки
         seen.append(o['p']); out.append((*o['p'], gz(*o['p'])-.08, o['h'], r.uniform(0, 6.283), KIND[o['t']]))
     return np.concatenate([P, np.array(out)]) if out else P
 
@@ -73,9 +75,10 @@ def yard(Y, gz):
     return {**Y, **{k: np.concatenate([np.asarray(Y[k], float).reshape(-1, len(v[0])), np.array(v, float)]) for k, v in add.items() if v}}
 
 
-AREA = [(o['t'], Polygon(o['p']).buffer(0)) for o in J if o['k'] == 'area']
+AREA = [(o['t'] if o['t'] != 'grass' or not o.get('m') else 'grass!', Polygon(o['p']).buffer(0)) for o in J if o['k'] == 'area']
 _O = os.path.join(os.path.dirname(_F), 'osi.json')                                      # трава со спутника не закрывает проезд с обмеренной осью
 if os.path.exists(_O): _R = shapely.union_all([shapely.LineString(q['p']).buffer(3.4) for v in json.load(open(_O, encoding='utf8')).values() for q in v]); AREA = [(t, p) for t, g in AREA for p in ([g] if t != 'grass' or not g.intersects(_R) else shapely.get_parts(g.difference(_R)).tolist()) if p.area > 1]
+AREA = [('grass' if t == 'grass!' else t, g) for t, g in AREA]                                      # трава из tochki.txt (масштаб 0) подходит вплотную к обведённому асфальту
 def hard():
     """Твёрдые площадки без травяных: что записано позже, лежит сверху."""
     out = []; done = Polygon()
@@ -89,6 +92,13 @@ def bare(P):
     m = np.zeros(len(P), bool)
     for g in HARD: m |= shapely.contains_xy(g.buffer(.4), P[:, 0], P[:, 1])
     return m
+
+
+LUSH = shapely.union_all([g for t, g in AREA if t == 'grass']+[Polygon()]).difference(shapely.union_all(HARD+[Polygon()]).buffer(.5))
+LUSH_ = LUSH.buffer(.75)                                                                # вместе с вершинами на самом краю: иначе узкий газон между дорогой и дорожкой выходит сухим
+def lush(P):
+    """Точки обмеренной травы: сплошная зелень без песчаных и голых пятен."""
+    return shapely.contains_xy(LUSH_, P[:, 0], P[:, 1])
 
 
 def nograss(v, F):
